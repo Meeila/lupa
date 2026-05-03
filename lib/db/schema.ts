@@ -1,0 +1,129 @@
+import { sql } from "drizzle-orm";
+import {
+  integer,
+  real,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from "drizzle-orm/sqlite-core";
+
+export const pets = sqliteTable("pets", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  name: text("name").notNull(),
+  species: text("species", { enum: ["dog", "cat"] }).notNull(),
+  birthdate: text("birthdate").notNull(),
+  weightG: integer("weight_g").notNull(),
+  weightUnit: text("weight_unit", { enum: ["kg", "lb"] }).notNull().default("kg"),
+  activityLevel: text("activity_level", {
+    enum: ["sedentary", "moderate", "active", "weight_loss", "weight_gain"],
+  })
+    .notNull()
+    .default("moderate"),
+  neutered: integer("neutered", { mode: "boolean" }).notNull().default(false),
+  photoUri: text("photo_uri"),
+  createdAt: integer("created_at", { mode: "timestamp_ms" })
+    .notNull()
+    .default(sql`(unixepoch() * 1000)`),
+  archivedAt: integer("archived_at", { mode: "timestamp_ms" }),
+});
+
+export const petProfiles = sqliteTable("pet_profiles", {
+  petId: integer("pet_id")
+    .primaryKey()
+    .references(() => pets.id, { onDelete: "cascade" }),
+  firstTimeOnRaw: integer("first_time_on_raw", { mode: "boolean" })
+    .notNull()
+    .default(false),
+  feedsBones: integer("feeds_bones", { mode: "boolean" })
+    .notNull()
+    .default(true),
+  hasVeggies: integer("has_veggies", { mode: "boolean" })
+    .notNull()
+    .default(true),
+  daysPerPurchase: integer("days_per_purchase").notNull().default(7),
+  dailyGramsOverride: integer("daily_grams_override"),
+  notes: text("notes"),
+});
+
+export const allergies = sqliteTable("allergies", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  petId: integer("pet_id")
+    .notNull()
+    .references(() => pets.id, { onDelete: "cascade" }),
+  ingredient: text("ingredient").notNull(),
+});
+
+export const proteinPrefs = sqliteTable("protein_prefs", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  petId: integer("pet_id")
+    .notNull()
+    .references(() => pets.id, { onDelete: "cascade" }),
+  protein: text("protein").notNull(),
+  stance: text("stance", { enum: ["prefer", "avoid"] }).notNull(),
+});
+
+export const purchases = sqliteTable("purchases", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  petId: integer("pet_id")
+    .notNull()
+    .references(() => pets.id, { onDelete: "cascade" }),
+  purchasedAt: integer("purchased_at", { mode: "timestamp_ms" }).notNull(),
+  grams: integer("grams").notNull(),
+  sourceNote: text("source_note"),
+  coversDaysPlanned: real("covers_days_planned"),
+  runoutDate: integer("runout_date", { mode: "timestamp_ms" }),
+});
+
+export const stockState = sqliteTable("stock_state", {
+  petId: integer("pet_id")
+    .primaryKey()
+    .references(() => pets.id, { onDelete: "cascade" }),
+  currentGrams: integer("current_grams").notNull().default(0),
+  lastPurchaseId: integer("last_purchase_id").references(() => purchases.id, {
+    onDelete: "set null",
+  }),
+  runoutDate: integer("runout_date", { mode: "timestamp_ms" }),
+  notifId: text("notif_id"),
+  notifScheduledFor: integer("notif_scheduled_for", { mode: "timestamp_ms" }),
+});
+
+export const healthLogs = sqliteTable(
+  "health_logs",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    petId: integer("pet_id")
+      .notNull()
+      .references(() => pets.id, { onDelete: "cascade" }),
+    loggedAt: integer("logged_at", { mode: "timestamp_ms" }).notNull(),
+    bristol: integer("bristol"),
+    vomitCount: integer("vomit_count").notNull().default(0),
+    energy: integer("energy"),
+    note: text("note"),
+  },
+  (t) => ({
+    byPetTime: uniqueIndex("health_logs_pet_time").on(t.petId, t.loggedAt, t.id),
+  }),
+);
+
+export const settings = sqliteTable("settings", {
+  id: integer("id").primaryKey().default(1),
+  weightUnitDefault: text("weight_unit_default", { enum: ["kg", "lb"] })
+    .notNull()
+    .default("kg"),
+  notifLeadDays: integer("notif_lead_days").notNull().default(3),
+  notifHour: integer("notif_hour").notNull().default(9),
+  activePetId: integer("active_pet_id").references(() => pets.id, {
+    onDelete: "set null",
+  }),
+});
+
+export type Pet = typeof pets.$inferSelect;
+export type NewPet = typeof pets.$inferInsert;
+export type PetProfile = typeof petProfiles.$inferSelect;
+export type NewPetProfile = typeof petProfiles.$inferInsert;
+export type Purchase = typeof purchases.$inferSelect;
+export type NewPurchase = typeof purchases.$inferInsert;
+export type StockState = typeof stockState.$inferSelect;
+export type HealthLog = typeof healthLogs.$inferSelect;
+export type NewHealthLog = typeof healthLogs.$inferInsert;
+export type Settings = typeof settings.$inferSelect;
