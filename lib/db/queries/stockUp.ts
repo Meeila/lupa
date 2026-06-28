@@ -109,6 +109,22 @@ export async function archiveStockUp(id: number) {
   await db.update(stockUpPlans).set({ archivedAt: new Date() }).where(eq(stockUpPlans.id, id));
 }
 
+export async function updateStockUpTargets(
+  id: number,
+  targetDays: number,
+  targets: ComponentTargets,
+) {
+  await db.update(stockUpPlans).set({
+    targetDays,
+    targetMuscleG: targets.muscleG,
+    targetBoneG: targets.boneG,
+    targetOrgansG: targets.organsG,
+    targetLiverG: targets.liverG,
+    targetVegG: targets.vegG,
+    targetFruitsG: targets.fruitsG,
+  }).where(eq(stockUpPlans.id, id));
+}
+
 export async function deleteStockUp(id: number) {
   // Detach purchases first so FK ON DELETE SET NULL semantics are explicit in app code.
   await db.update(purchases).set({ stockUpId: null }).where(eq(purchases.stockUpId, id));

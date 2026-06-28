@@ -1,0 +1,1 @@
+ALTER TABLE `stock_up_plans` ADD `started_at` integer;

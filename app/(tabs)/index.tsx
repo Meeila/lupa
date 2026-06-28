@@ -1,11 +1,12 @@
 import { router } from "expo-router";
 import { useMemo } from "react";
 import { ActivityIndicator, RefreshControl, ScrollView, Text, TouchableOpacity, View } from "react-native";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Calendar } from "react-native-calendars";
 import { format } from "date-fns";
 
 import { calculateBarf, parseCompositionOverride } from "../../lib/domain/barf";
+import { listStockUps } from "../../lib/db/queries/stockUp";
 import { useActivePetId } from "../../lib/hooks/useActivePet";
 import { usePet, usePets } from "../../lib/hooks/usePets";
 import { useStock } from "../../lib/hooks/useStock";
@@ -20,6 +21,16 @@ export default function Today() {
   const activeId = useActivePetId();
   const pet = usePet(activeId.data ?? null);
   const stock = useStock(activeId.data ?? null);
+
+  const activePlan = useQuery({
+    queryKey: ["active-plan", activeId.data],
+    queryFn: async () => {
+      if (!activeId.data) return null;
+      const plans = await listStockUps(activeId.data);
+      return plans.find((p) => p.startedAt != null) ?? null;
+    },
+    enabled: activeId.data != null,
+  });
 
   const calc = useMemo(() => {
     if (!pet.data) return null;
@@ -65,6 +76,8 @@ export default function Today() {
         currentGrams={stock.data?.currentGrams ?? 0}
         daysLeft={stock.data?.daysLeft ?? null}
         runoutDate={stock.data?.runoutDate ?? null}
+        startedAt={activePlan.data?.startedAt ?? null}
+        targetDays={activePlan.data?.targetDays ?? null}
         onLogPurchase={() => router.push(`/purchase/new?petId=${activePet.id}`)}
       />
 
@@ -78,18 +91,31 @@ function toISODate(d: Date): string {
 
 function ScheduleCard({
   currentGrams,
-  daysLeft,
+  daysLeft: stockDaysLeft,
   runoutDate,
+  startedAt,
+  targetDays,
   onLogPurchase,
 }: {
   currentGrams: number;
   daysLeft: number | null;
   runoutDate: Date | null;
+  startedAt: Date | null;
+  targetDays: number | null;
   onLogPurchase: () => void;
 }) {
   const today = new Date();
   const todayISO = toISODate(today);
-  const runoutISO = runoutDate ? toISODate(runoutDate) : null;
+
+  // When a start day is set, count days remaining from start rather than from last purchase.
+  const daysSinceStart =
+    startedAt != null
+      ? Math.floor((today.getTime() - startedAt.getTime()) / (1000 * 60 * 60 * 24))
+      : null;
+  const daysLeft =
+    startedAt != null && targetDays != null
+      ? Math.max(0, targetDays - daysSinceStart!)
+      : stockDaysLeft;
 
   const tone =
     daysLeft == null
@@ -102,6 +128,9 @@ function ScheduleCard({
   const dayNumberColor =
     tone === "bad" ? "#dc2626" : tone === "warn" ? "#d97706" : tone === "good" ? "#16a34a" : "#171717";
 
+  const startISO = startedAt ? toISODate(startedAt) : null;
+  const runoutISO = runoutDate && !startedAt ? toISODate(runoutDate) : null;
+
   const markedDates: Record<string, any> = {
     [todayISO]: {
       selected: true,
@@ -109,6 +138,13 @@ function ScheduleCard({
       selectedTextColor: "#ffffff",
     },
   };
+  if (startISO && startISO !== todayISO) {
+    markedDates[startISO] = {
+      selected: true,
+      selectedColor: "#16a34a",
+      selectedTextColor: "#ffffff",
+    };
+  }
   if (runoutISO && runoutISO !== todayISO) {
     markedDates[runoutISO] = {
       selected: true,
@@ -128,10 +164,12 @@ function ScheduleCard({
         </Text>
       </View>
       <Text className="text-xs text-muted">
-        {currentGrams > 0
-          ? `${(currentGrams / 1000).toFixed(2)} kg remaining`
-          : "No stock — log a purchase to track."}
-        {runoutDate ? ` · runs out ${format(runoutDate, "EEE, MMM d")}` : null}
+        {startedAt
+          ? `Started ${format(startedAt, "EEE, MMM d")} · day ${(daysSinceStart ?? 0) + 1} of ${targetDays}`
+          : currentGrams > 0
+            ? `${(currentGrams / 1000).toFixed(2)} kg remaining`
+            : "No stock — log a purchase to track."}
+        {!startedAt && runoutDate ? ` · runs out ${format(runoutDate, "EEE, MMM d")}` : null}
       </Text>
 
       <View className="mt-1 overflow-hidden rounded-2xl border border-border">
@@ -160,7 +198,13 @@ function ScheduleCard({
           <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: "#7c3aed" }} />
           <Text className="text-xs text-muted">Today</Text>
         </View>
-        {runoutDate && (
+        {startedAt && (
+          <View className="flex-row items-center gap-1.5">
+            <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: "#16a34a" }} />
+            <Text className="text-xs text-muted">Started</Text>
+          </View>
+        )}
+        {runoutDate && !startedAt && (
           <View className="flex-row items-center gap-1.5">
             <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: "#dc2626" }} />
             <Text className="text-xs text-muted">Runs out</Text>

@@ -1,6 +1,7 @@
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { usePet } from "../../lib/hooks/usePets";
 import { format } from "date-fns";
 import { ActivityIndicator, Alert, FlatList, Text, TouchableOpacity, View } from "react-native";
 import ReanimatedSwipeable, {
@@ -15,11 +16,14 @@ import {
   getStockUpPurchases,
   purchaseTotalsForStockUp,
   setStockUpStartedAt,
+  updateStockUpTargets,
 } from "../../lib/db/queries/stockUp";
+import { ageMonths, compositionFor, parseCompositionOverride } from "../../lib/domain/barf";
 import { getAnimalPart } from "../../lib/domain/animalParts";
 import { recomputeStock } from "../../lib/domain/stock";
 import { recomputeStockUpStatus } from "../../lib/domain/recomputeStockUpStatus";
 import {
+  computeTargets,
   planProgress,
   ROW_COLOR,
   ROW_LABEL,
@@ -41,6 +45,8 @@ export default function StockUpDetail() {
     queryFn: () => getStockUp(planId),
     enabled: Number.isFinite(planId),
   });
+
+  const pet = usePet(plan.data?.petId ?? null);
 
   const totals = useQuery({
     queryKey: ["stock-up-totals", planId],
@@ -96,6 +102,40 @@ export default function StockUpDetail() {
             await archiveStockUp(data.id);
             void qc.invalidateQueries();
             router.back();
+          },
+        },
+      ],
+    );
+  };
+
+  const adjustDaysToActual = () => {
+    if (!pet.data || !totals.data) return;
+    const totalCurrentG = Object.values(progress.totals).reduce((s, v) => s + v, 0);
+    if (totalCurrentG <= 0) {
+      Alert.alert("No purchases logged yet", "Log purchases first.");
+      return;
+    }
+    const newDays = Math.max(1, Math.floor(totalCurrentG / data.dailyGramsSnapshot));
+    if (newDays === data.targetDays) {
+      Alert.alert("Already accurate", `Target is already ${newDays} days.`);
+      return;
+    }
+    Alert.alert(
+      `Adjust to ${newDays} days?`,
+      `Based on ${(totalCurrentG / 1000).toFixed(2)} kg logged at ${data.dailyGramsSnapshot} g/day.`,
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Adjust",
+          onPress: async () => {
+            const isPuppy = ageMonths(pet.data!.birthdate) < 12;
+            const ratios =
+              parseCompositionOverride(pet.data!.profile.compositionOverride) ??
+              compositionFor(pet.data!.species, pet.data!.profile.feedsBones, pet.data!.profile.hasVeggies, isPuppy);
+            const newTargets = computeTargets(data.dailyGramsSnapshot, newDays, ratios);
+            await updateStockUpTargets(data.id, newDays, newTargets);
+            await recomputeStockUpStatus(data);
+            void qc.invalidateQueries();
           },
         },
       ],
@@ -170,7 +210,7 @@ export default function StockUpDetail() {
               })}
             </Card>
 
-            {progress.complete && !data.archivedAt && (
+            {!data.archivedAt && (
               <StartDayCard
                 startedAt={data.startedAt ?? null}
                 onSet={async (date) => {
@@ -185,6 +225,14 @@ export default function StockUpDetail() {
               <Button
                 label="Log a purchase"
                 onPress={() => router.push(`/purchase/new?stockUpId=${data.id}` as any)}
+              />
+            )}
+
+            {!data.archivedAt && totalCurrentG > 0 && (
+              <Button
+                label={`Adjust target to ${Math.max(1, Math.floor(totalCurrentG / data.dailyGramsSnapshot))} days (from purchases)`}
+                variant="secondary"
+                onPress={adjustDaysToActual}
               />
             )}
 

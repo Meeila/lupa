@@ -1,10 +1,12 @@
 import { router } from "expo-router";
-import { useMemo } from "react";
-import { useQueries, useQuery } from "@tanstack/react-query";
+import { useMemo, useRef } from "react";
+import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
-import { ActivityIndicator, FlatList, Text, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, Alert, FlatList, Text, TouchableOpacity, View } from "react-native";
+import ReanimatedSwipeable, { type SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
 
-import { listPurchases } from "../../lib/db/queries/purchases";
+import { deletePurchase, listPurchases } from "../../lib/db/queries/purchases";
+import { recomputeStock } from "../../lib/domain/stock";
 import {
   listStockUps,
   purchaseTotalsForStockUp,
@@ -28,6 +30,7 @@ import { Pill } from "../../lib/ui/Pill";
 export default function Stock() {
   const activeId = useActivePetId();
   const pet = usePet(activeId.data ?? null);
+  const qc = useQueryClient();
 
   const plans = useQuery({
     queryKey: ["stock-ups", activeId.data],
@@ -182,25 +185,95 @@ export default function Stock() {
             {allPurchases.data.map((p) => {
               const part = p.animalPartId ? getAnimalPart(p.animalPartId) : null;
               return (
-                <Card key={p.id} className="flex-row items-center justify-between">
-                  <View className="flex-1 pr-3">
-                    <Text className="text-sm font-semibold text-ink">
-                      {part ? part.label : "Unspecified"}
+                <HistoryPurchaseRow
+                  key={p.id}
+                  onEdit={() => router.push(`/purchase/new?purchaseId=${p.id}` as any)}
+                  onDelete={async () => {
+                    await deletePurchase(p.id);
+                    if (activeId.data) await recomputeStock(activeId.data);
+                    void qc.invalidateQueries();
+                  }}
+                >
+                  <Card className="flex-row items-center justify-between">
+                    <View className="flex-1 pr-3">
+                      <Text className="text-sm font-semibold text-ink">
+                        {part ? part.label : "Unspecified"}
+                      </Text>
+                      <Text className="text-xs text-muted">
+                        {format(p.purchasedAt, "EEE, MMM d · HH:mm")}
+                      </Text>
+                    </View>
+                    <Text className="text-base font-semibold text-ink">
+                      {(p.grams / 1000).toFixed(2)} kg
                     </Text>
-                    <Text className="text-xs text-muted">
-                      {format(p.purchasedAt, "EEE, MMM d · HH:mm")}
-                    </Text>
-                  </View>
-                  <Text className="text-base font-semibold text-ink">
-                    {(p.grams / 1000).toFixed(2)} kg
-                  </Text>
-                </Card>
+                  </Card>
+                </HistoryPurchaseRow>
               );
             })}
           </View>
         ) : null
       }
     />
+  );
+}
+
+function HistoryPurchaseRow({
+  children,
+  onEdit,
+  onDelete,
+}: {
+  children: React.ReactNode;
+  onEdit: () => void;
+  onDelete: () => Promise<void>;
+}) {
+  const ref = useRef<SwipeableMethods | null>(null);
+  const close = () => ref.current?.close();
+
+  const handleDelete = () => {
+    Alert.alert("Delete this purchase?", "It will be removed from history.", [
+      { text: "Cancel", style: "cancel", onPress: close },
+      {
+        text: "Delete",
+        style: "destructive",
+        onPress: async () => {
+          try {
+            await onDelete();
+          } catch (e: any) {
+            Alert.alert("Couldn't delete", e?.message ?? "Try again.");
+            close();
+          }
+        },
+      },
+    ]);
+  };
+
+  return (
+    <ReanimatedSwipeable
+      ref={ref}
+      friction={2}
+      rightThreshold={32}
+      overshootRight={false}
+      renderRightActions={() => (
+        <View style={{ flexDirection: "row", alignItems: "stretch", paddingLeft: 8 }}>
+          <TouchableOpacity
+            activeOpacity={0.8}
+            onPress={() => { close(); onEdit(); }}
+            style={{ width: 80, backgroundColor: "#7c3aed", borderRadius: 16, alignItems: "center", justifyContent: "center", marginRight: 8 }}
+          >
+            <Text style={{ color: "#fff", fontWeight: "600" }}>Edit</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            activeOpacity={0.8}
+            onPress={handleDelete}
+            style={{ width: 80, backgroundColor: "#dc2626", borderRadius: 16, alignItems: "center", justifyContent: "center" }}
+          >
+            <Text style={{ color: "#fff", fontWeight: "600" }}>Delete</Text>
+          </TouchableOpacity>
+        </View>
+      )}
+    >
+      {children}
+    </ReanimatedSwipeable>
   );
 }
 
