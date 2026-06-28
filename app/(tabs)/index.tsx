@@ -5,7 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Calendar } from "react-native-calendars";
 import { format } from "date-fns";
 
-import { calculateBarf, COMPONENT_LABEL, parseCompositionOverride, type Component } from "../../lib/domain/barf";
+import { calculateBarf, parseCompositionOverride } from "../../lib/domain/barf";
 import { useActivePetId } from "../../lib/hooks/useActivePet";
 import { usePet, usePets } from "../../lib/hooks/usePets";
 import { useStock } from "../../lib/hooks/useStock";
@@ -61,53 +61,12 @@ export default function Today() {
         activeId={activeId.data ?? null}
       />
 
-      <Card className="gap-3">
-        <Text className="text-xs uppercase tracking-wider text-muted">Daily portion</Text>
-        <View className="flex-row items-end gap-2">
-          <Text className="text-5xl font-bold text-ink">{calc?.dailyGrams ?? 0}</Text>
-          <Text className="pb-2 text-base text-muted">grams</Text>
-        </View>
-        <View className="flex-row items-center gap-2 flex-wrap">
-          {calc && (
-            <Pill
-              label={`${(calc.percent * 100).toFixed(1)}% of bodyweight`}
-              tone="brand"
-            />
-          )}
-          <TouchableOpacity
-            activeOpacity={0.7}
-            onPress={() => router.push(`/portion/${activePet.id}` as any)}
-            className="rounded-full border border-border bg-card px-3 py-1"
-          >
-            <Text className="text-xs font-semibold text-brand">Edit</Text>
-          </TouchableOpacity>
-          {calc?.isPuppy && <Pill label="Puppy band" tone="warn" />}
-          {activePet.profile.dailyGramsOverride && (
-            <Pill label="Manual override" tone="neutral" />
-          )}
-        </View>
-      </Card>
-
       <ScheduleCard
         currentGrams={stock.data?.currentGrams ?? 0}
         daysLeft={stock.data?.daysLeft ?? null}
         runoutDate={stock.data?.runoutDate ?? null}
         onLogPurchase={() => router.push(`/purchase/new?petId=${activePet.id}`)}
       />
-
-      {calc && (
-        <Card className="gap-3">
-          <Text className="text-sm font-semibold text-ink">Composition (per day)</Text>
-          {(["muscle", "bone", "organs", "liver", "fruits", "veg"] as Component[])
-            .filter((k) => calc.breakdown[k] > 0)
-            .map((k) => (
-              <View key={k} className="flex-row items-center justify-between">
-                <Text className="text-sm text-ink">{COMPONENT_LABEL[k]}</Text>
-                <Text className="text-sm font-medium text-ink">{calc.breakdown[k]} g</Text>
-              </View>
-            ))}
-        </Card>
-      )}
 
     </ScrollView>
   );

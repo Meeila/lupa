@@ -4,14 +4,11 @@ import { ActivityIndicator, FlatList, Text, TouchableOpacity, View } from "react
 import type { PetWithProfile } from "../../../lib/db/queries/pets";
 import { calculateBarf, parseCompositionOverride } from "../../../lib/domain/barf";
 import { usePets } from "../../../lib/hooks/usePets";
-import { useOnboardingStore } from "../../../lib/store/onboarding";
-import { Button } from "../../../lib/ui/Button";
 import { Card } from "../../../lib/ui/Card";
 import { PhotoAvatar } from "../../../lib/ui/PhotoAvatar";
 
 export default function PetsIndex() {
   const pets = usePets();
-  const reset = useOnboardingStore((s) => s.reset);
 
   if (pets.isLoading) {
     return (
@@ -33,14 +30,6 @@ export default function PetsIndex() {
             <Text className="text-sm text-muted">No pets yet.</Text>
           </Card>
         }
-      />
-      <Button
-        label="Add another pet"
-        variant="secondary"
-        onPress={() => {
-          reset();
-          router.push("/(onboarding)/pet/name");
-        }}
       />
     </View>
   );
