@@ -1,11 +1,5 @@
 import { sql } from "drizzle-orm";
-import {
-  integer,
-  real,
-  sqliteTable,
-  text,
-  uniqueIndex,
-} from "drizzle-orm/sqlite-core";
+import { integer, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 export const pets = sqliteTable("pets", {
   id: integer("id").primaryKey({ autoIncrement: true }),
@@ -42,6 +36,9 @@ export const petProfiles = sqliteTable("pet_profiles", {
     .default(true),
   daysPerPurchase: integer("days_per_purchase").notNull().default(7),
   dailyGramsOverride: integer("daily_grams_override"),
+  percentOverride: real("percent_override"),
+  /** JSON: { muscle, bone, organs, liver, veg, fruits } fractions summing to 1. Null = use defaults. */
+  compositionOverride: text("composition_override"),
   notes: text("notes"),
 });
 
@@ -69,9 +66,38 @@ export const purchases = sqliteTable("purchases", {
     .references(() => pets.id, { onDelete: "cascade" }),
   purchasedAt: integer("purchased_at", { mode: "timestamp_ms" }).notNull(),
   grams: integer("grams").notNull(),
+  animalPartId: text("animal_part_id"),
+  meatG: integer("meat_g"),
+  boneG: integer("bone_g"),
+  organsG: integer("organs_g"),
+  liverG: integer("liver_g"),
+  vegG: integer("veg_g"),
+  fruitsG: integer("fruits_g"),
   sourceNote: text("source_note"),
   coversDaysPlanned: real("covers_days_planned"),
   runoutDate: integer("runout_date", { mode: "timestamp_ms" }),
+  stockUpId: integer("stock_up_id"),
+});
+
+export const stockUpPlans = sqliteTable("stock_up_plans", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  petId: integer("pet_id")
+    .notNull()
+    .references(() => pets.id, { onDelete: "cascade" }),
+  targetDays: integer("target_days").notNull(),
+  dailyGramsSnapshot: integer("daily_grams_snapshot").notNull(),
+  targetMuscleG: integer("target_muscle_g").notNull(),
+  targetBoneG: integer("target_bone_g").notNull(),
+  targetOrgansG: integer("target_organs_g").notNull(),
+  targetLiverG: integer("target_liver_g").notNull(),
+  targetVegG: integer("target_veg_g").notNull(),
+  targetFruitsG: integer("target_fruits_g").notNull(),
+  createdAt: integer("created_at", { mode: "timestamp_ms" })
+    .notNull()
+    .default(sql`(unixepoch() * 1000)`),
+  completedAt: integer("completed_at", { mode: "timestamp_ms" }),
+  startedAt: integer("started_at", { mode: "timestamp_ms" }),
+  archivedAt: integer("archived_at", { mode: "timestamp_ms" }),
 });
 
 export const stockState = sqliteTable("stock_state", {
@@ -86,24 +112,6 @@ export const stockState = sqliteTable("stock_state", {
   notifId: text("notif_id"),
   notifScheduledFor: integer("notif_scheduled_for", { mode: "timestamp_ms" }),
 });
-
-export const healthLogs = sqliteTable(
-  "health_logs",
-  {
-    id: integer("id").primaryKey({ autoIncrement: true }),
-    petId: integer("pet_id")
-      .notNull()
-      .references(() => pets.id, { onDelete: "cascade" }),
-    loggedAt: integer("logged_at", { mode: "timestamp_ms" }).notNull(),
-    bristol: integer("bristol"),
-    vomitCount: integer("vomit_count").notNull().default(0),
-    energy: integer("energy"),
-    note: text("note"),
-  },
-  (t) => ({
-    byPetTime: uniqueIndex("health_logs_pet_time").on(t.petId, t.loggedAt, t.id),
-  }),
-);
 
 export const settings = sqliteTable("settings", {
   id: integer("id").primaryKey().default(1),
@@ -124,6 +132,6 @@ export type NewPetProfile = typeof petProfiles.$inferInsert;
 export type Purchase = typeof purchases.$inferSelect;
 export type NewPurchase = typeof purchases.$inferInsert;
 export type StockState = typeof stockState.$inferSelect;
-export type HealthLog = typeof healthLogs.$inferSelect;
-export type NewHealthLog = typeof healthLogs.$inferInsert;
+export type StockUpPlan = typeof stockUpPlans.$inferSelect;
+export type NewStockUpPlan = typeof stockUpPlans.$inferInsert;
 export type Settings = typeof settings.$inferSelect;

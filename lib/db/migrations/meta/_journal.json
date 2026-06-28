@@ -8,6 +8,55 @@
       "when": 1777833521009,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1782144309726,
+      "tag": "0001_add_percent_override",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1782145469577,
+      "tag": "0002_purchase_split_drop_health",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1782146967301,
+      "tag": "0003_purchase_organs_liver",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1782147724470,
+      "tag": "0004_purchase_veg_fruits",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1782241437284,
+      "tag": "0005_add_composition_override",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1782243148302,
+      "tag": "0006_add_stock_up_plans",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1782244454770,
+      "tag": "0007_add_started_at",
+      "breakpoints": true
     }
   ]
 }

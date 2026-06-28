@@ -23,10 +23,17 @@ export type CalcInput = {
   activityLevel: ActivityLevel;
   feedsBones: boolean;
   hasVeggies: boolean;
+  /** Manual gram override — takes precedence over everything else. */
   override?: number | null;
+  /** Manual percent override (e.g. 0.025 = 2.5%). Used if `override` is null. */
+  percentOverride?: number | null;
+  /** Per-component fraction override; supersedes the species/age defaults when set. */
+  compositionOverride?: Breakdown | null;
   /** for tests; defaults to current date */
   now?: Date;
 };
+
+export type PercentRange = { min: number; max: number; default: number };
 
 export type CalcResult = {
   dailyGrams: number;
@@ -44,6 +51,21 @@ const DOG_DEFAULT: Breakdown = {
   liver: 0.05,
   fruits: 0.05,
   veg: 0.1,
+};
+
+/**
+ * Puppy BARF ratio — slightly higher bone share to support skeletal growth,
+ * slightly more muscle meat, less organ share, fewer veg/fruits.
+ * Source: standard BARF puppy guidelines (muscle 55-70 / bone 15-17 /
+ * organs+liver 10-15 / veg+fruits 7-10), midpoint values that sum to 1.0.
+ */
+const DOG_PUPPY: Breakdown = {
+  muscle: 0.63,
+  bone: 0.16,
+  organs: 0.08,
+  liver: 0.04,
+  fruits: 0.03,
+  veg: 0.06,
 };
 
 const CAT_DEFAULT: Breakdown = {
@@ -73,7 +95,8 @@ export function dailyPercentFor(input: Omit<CalcInput, "feedsBones" | "hasVeggie
   if (input.species === "dog") {
     if (months < 4) return { percent: 0.09, isPuppy: true, months };
     if (months < 6) return { percent: 0.07, isPuppy: true, months };
-    if (months < 12) return { percent: 0.05, isPuppy: true, months };
+    if (months < 8) return { percent: 0.05, isPuppy: true, months };
+    if (months < 12) return { percent: 0.035, isPuppy: true, months };
     const adult: Record<ActivityLevel, number> = {
       sedentary: 0.02,
       moderate: 0.025,
@@ -100,8 +123,10 @@ export function compositionFor(
   species: Species,
   feedsBones: boolean,
   hasVeggies: boolean,
+  isPuppy = false,
 ): Breakdown {
-  const base: Breakdown = species === "dog" ? { ...DOG_DEFAULT } : { ...CAT_DEFAULT };
+  const dogRatios = isPuppy ? DOG_PUPPY : DOG_DEFAULT;
+  const base: Breakdown = species === "dog" ? { ...dogRatios } : { ...CAT_DEFAULT };
 
   if (!feedsBones) {
     base.muscle += base.bone;
@@ -114,12 +139,50 @@ export function compositionFor(
   return base;
 }
 
-export function calculateBarf(input: CalcInput): CalcResult {
-  const { percent, isPuppy, months } = dailyPercentFor(input);
-  const calculated = Math.round(input.weightG * percent);
-  const dailyGrams = input.override && input.override > 0 ? input.override : calculated;
+export function recommendedPercentRange(
+  species: Species,
+  birthdate: string,
+  now: Date = new Date(),
+): PercentRange {
+  const months = ageMonths(birthdate, now);
+  if (species === "dog") {
+    if (months < 4) return { min: 0.08, max: 0.10, default: 0.09 };
+    if (months < 6) return { min: 0.06, max: 0.08, default: 0.07 };
+    if (months < 8) return { min: 0.04, max: 0.06, default: 0.05 };
+    if (months < 12) return { min: 0.03, max: 0.04, default: 0.035 };
+    return { min: 0.015, max: 0.04, default: 0.025 };
+  }
+  // cat
+  if (months < 12) return { min: 0.05, max: 0.07, default: 0.06 };
+  return { min: 0.02, max: 0.04, default: 0.03 };
+}
 
-  const ratios = compositionFor(input.species, input.feedsBones, input.hasVeggies);
+/** Full slider range — wider than the recommended band so users can tune. */
+export function sliderRange(species: Species, birthdate: string, now: Date = new Date()): {
+  min: number;
+  max: number;
+} {
+  const months = ageMonths(birthdate, now);
+  const isPuppy =
+    (species === "dog" && months < 12) || (species === "cat" && months < 12);
+  return isPuppy ? { min: 0.02, max: 0.12 } : { min: 0.005, max: 0.06 };
+}
+
+export function calculateBarf(input: CalcInput): CalcResult {
+  const { percent: bandPercent, isPuppy, months } = dailyPercentFor(input);
+  const effectivePercent =
+    input.percentOverride && input.percentOverride > 0
+      ? input.percentOverride
+      : bandPercent;
+  const calculated = Math.round(input.weightG * effectivePercent);
+  const dailyGrams = input.override && input.override > 0 ? input.override : calculated;
+  const percent = input.override && input.override > 0 && input.weightG > 0
+    ? input.override / input.weightG
+    : effectivePercent;
+
+  const ratios = input.compositionOverride
+    ? input.compositionOverride
+    : compositionFor(input.species, input.feedsBones, input.hasVeggies, isPuppy);
   const breakdown: Breakdown = {
     muscle: Math.round(dailyGrams * ratios.muscle),
     bone: Math.round(dailyGrams * ratios.bone),
@@ -137,6 +200,24 @@ export function calculateBarf(input: CalcInput): CalcResult {
     breakdown,
     totalForDays: (days: number) => Math.ceil(dailyGrams * days),
   };
+}
+
+/** Parse a JSON-string composition override safely; returns null on any malformed input. */
+export function parseCompositionOverride(raw: string | null | undefined): Breakdown | null {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as Partial<Breakdown>;
+    const keys: (keyof Breakdown)[] = ["muscle", "bone", "organs", "liver", "fruits", "veg"];
+    const out = {} as Breakdown;
+    for (const k of keys) {
+      const v = parsed[k];
+      if (typeof v !== "number" || !Number.isFinite(v)) return null;
+      out[k] = v;
+    }
+    return out;
+  } catch {
+    return null;
+  }
 }
 
 export const COMPONENT_LABEL: Record<Component, string> = {

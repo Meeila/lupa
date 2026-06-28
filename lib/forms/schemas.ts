@@ -21,6 +21,7 @@ export const petSchema = z.object({
   weightUnit: weightUnitSchema,
   activityLevel: activityLevelSchema,
   neutered: z.boolean(),
+  photoUri: z.string().nullable().optional(),
 });
 
 export const profileSchema = z.object({
@@ -29,6 +30,7 @@ export const profileSchema = z.object({
   hasVeggies: z.boolean(),
   daysPerPurchase: z.number().int().min(1).max(60),
   dailyGramsOverride: z.number().int().positive().nullable(),
+  percentOverride: z.number().positive().max(0.2).nullable(),
   notes: z.string().nullable(),
 });
 
@@ -49,15 +51,6 @@ export const purchaseSchema = z.object({
   sourceNote: z.string().nullable(),
 });
 
-export const healthLogSchema = z.object({
-  petId: z.number().int().positive(),
-  loggedAt: z.date(),
-  bristol: z.number().int().min(1).max(7).nullable(),
-  vomitCount: z.number().int().min(0).max(20).default(0),
-  energy: z.number().int().min(1).max(5).nullable(),
-  note: z.string().nullable(),
-});
-
 export const settingsSchema = z.object({
   weightUnitDefault: weightUnitSchema,
   notifLeadDays: z.number().int().min(0).max(14),
@@ -67,7 +60,6 @@ export const settingsSchema = z.object({
 export type PetFormData = z.infer<typeof petSchema>;
 export type ProfileFormData = z.infer<typeof profileSchema>;
 export type PurchaseFormData = z.infer<typeof purchaseSchema>;
-export type HealthLogFormData = z.infer<typeof healthLogSchema>;
 export type SettingsFormData = z.infer<typeof settingsSchema>;
 
 export const PROTEIN_OPTIONS = [

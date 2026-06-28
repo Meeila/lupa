@@ -1,12 +1,15 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useMemo } from "react";
 import { ActivityIndicator, Alert, ScrollView, Text, View } from "react-native";
-import { archivePet } from "../../../../lib/db/queries/pets";
-import { calculateBarf, COMPONENT_LABEL, type Component } from "../../../../lib/domain/barf";
+import { useQueryClient } from "@tanstack/react-query";
+import { deletePet, listActivePets } from "../../../../lib/db/queries/pets";
+import { updateSettings } from "../../../../lib/db/queries/settings";
+import { calculateBarf, COMPONENT_LABEL, parseCompositionOverride, type Component } from "../../../../lib/domain/barf";
 import { usePet } from "../../../../lib/hooks/usePets";
 import { useStock } from "../../../../lib/hooks/useStock";
 import { Button } from "../../../../lib/ui/Button";
 import { Card } from "../../../../lib/ui/Card";
+import { PhotoAvatar } from "../../../../lib/ui/PhotoAvatar";
 import { Pill } from "../../../../lib/ui/Pill";
 
 export default function PetDetail() {
@@ -14,6 +17,7 @@ export default function PetDetail() {
   const petId = Number(id);
   const pet = usePet(petId);
   const stock = useStock(petId);
+  const qc = useQueryClient();
 
   const calc = useMemo(() => {
     if (!pet.data) return null;
@@ -25,6 +29,8 @@ export default function PetDetail() {
       feedsBones: pet.data.profile.feedsBones,
       hasVeggies: pet.data.profile.hasVeggies,
       override: pet.data.profile.dailyGramsOverride,
+      percentOverride: pet.data.profile.percentOverride,
+      compositionOverride: parseCompositionOverride(pet.data.profile.compositionOverride),
     });
   }, [pet.data]);
 
@@ -39,10 +45,9 @@ export default function PetDetail() {
 
   return (
     <ScrollView className="bg-bg" contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 40 }}>
-      <View className="gap-1">
-        <Text className="text-3xl font-bold text-ink">
-          {data.species === "dog" ? "🐶" : "🐱"} {data.name}
-        </Text>
+      <View className="items-center gap-2">
+        <PhotoAvatar uri={data.photoUri} species={data.species} size="xl" />
+        <Text className="text-3xl font-bold text-ink">{data.name}</Text>
         <Text className="text-sm capitalize text-muted">
           {(data.weightG / 1000).toFixed(2)} kg · {data.activityLevel.replace("_", " ")} · born {data.birthdate}
         </Text>
@@ -84,20 +89,30 @@ export default function PetDetail() {
 
       <Button label="Edit pet" variant="secondary" onPress={() => router.push(`/(tabs)/pets/${data.id}/edit` as any)} />
       <Button
-        label="Archive pet"
+        label="Delete pet"
         variant="danger"
         onPress={() =>
-          Alert.alert("Archive pet?", "Their data stays, but they'll be hidden and notifications will stop.", [
-            { text: "Cancel", style: "cancel" },
-            {
-              text: "Archive",
-              style: "destructive",
-              onPress: async () => {
-                await archivePet(data.id);
-                router.back();
+          Alert.alert(
+            `Delete ${data.name}?`,
+            "This permanently removes the pet, all purchases, and the running totals. This can't be undone.",
+            [
+              { text: "Cancel", style: "cancel" },
+              {
+                text: "Delete",
+                style: "destructive",
+                onPress: async () => {
+                  await deletePet(data.id);
+                  // If this was the active pet, pick another (or clear).
+                  const remaining = await listActivePets();
+                  await updateSettings({
+                    activePetId: remaining[0]?.id ?? null,
+                  });
+                  void qc.invalidateQueries();
+                  router.replace(remaining.length ? "/(tabs)" : "/(onboarding)/welcome");
+                },
               },
-            },
-          ])
+            ],
+          )
         }
       />
     </ScrollView>

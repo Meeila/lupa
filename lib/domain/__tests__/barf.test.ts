@@ -63,16 +63,65 @@ describe("dailyPercent — puppy dog age bands", () => {
     expect(r.percent).toBeCloseTo(0.07);
   });
 
-  it("6–12 months: 5%", () => {
+  it("6–8 months: 5%", () => {
+    const r = calculateBarf({ ...base, birthdate: "2025-11-01" });
+    expect(r.isPuppy).toBe(true);
+    expect(r.ageMonths).toBeGreaterThanOrEqual(6);
+    expect(r.ageMonths).toBeLessThan(8);
+    expect(r.percent).toBeCloseTo(0.05);
+  });
+
+  it("8–12 months: 3.5%", () => {
     const r = calculateBarf({ ...base, birthdate: "2025-09-01" });
     expect(r.isPuppy).toBe(true);
-    expect(r.percent).toBeCloseTo(0.05);
+    expect(r.ageMonths).toBeGreaterThanOrEqual(8);
+    expect(r.ageMonths).toBeLessThan(12);
+    expect(r.percent).toBeCloseTo(0.035);
   });
 
   it("12+ months falls back to adult activity table", () => {
     const r = calculateBarf({ ...base, birthdate: "2025-04-01" });
     expect(r.isPuppy).toBe(false);
     expect(r.percent).toBeCloseTo(0.025);
+  });
+});
+
+describe("composition — puppies use puppy ratios", () => {
+  it("under 12 months uses 63/16/8/4/3/6", () => {
+    const r = calculateBarf({
+      species: "dog",
+      weightG: 5_000,
+      birthdate: "2025-11-01", // 6 months on TODAY
+      activityLevel: "moderate",
+      feedsBones: true,
+      hasVeggies: true,
+      now: TODAY,
+    });
+    expect(r.isPuppy).toBe(true);
+    // daily = 5000 * 0.05 = 250
+    expect(r.dailyGrams).toBe(250);
+    // ratios are 0.63 / 0.16 / 0.08 / 0.04 / 0.03 / 0.06 — all sum to 250 with rounding
+    expect(r.breakdown.muscle).toBe(158); // 0.63 * 250 = 157.5 → 158
+    expect(r.breakdown.bone).toBe(40); // 0.16 * 250 = 40
+    expect(r.breakdown.organs).toBe(20); // 0.08 * 250 = 20
+    expect(r.breakdown.liver).toBe(10); // 0.04 * 250 = 10
+    expect(r.breakdown.fruits).toBe(8); // 0.03 * 250 = 7.5 → 8
+    expect(r.breakdown.veg).toBe(15); // 0.06 * 250 = 15
+  });
+
+  it("12+ months uses the adult 50/15/15/5/5/10 ratio", () => {
+    const r = calculateBarf({
+      species: "dog",
+      weightG: 20_000,
+      birthdate: "2020-01-01",
+      activityLevel: "moderate",
+      feedsBones: true,
+      hasVeggies: true,
+      now: TODAY,
+    });
+    expect(r.isPuppy).toBe(false);
+    expect(r.breakdown.muscle).toBe(250);
+    expect(r.breakdown.bone).toBe(75);
   });
 });
 

@@ -1,0 +1,434 @@
+import { router, Stack, useLocalSearchParams } from "expo-router";
+import { useRef } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { format } from "date-fns";
+import { ActivityIndicator, Alert, FlatList, Text, TouchableOpacity, View } from "react-native";
+import ReanimatedSwipeable, {
+  type SwipeableMethods,
+} from "react-native-gesture-handler/ReanimatedSwipeable";
+
+import { deletePurchase } from "../../lib/db/queries/purchases";
+import {
+  archiveStockUp,
+  deleteStockUp as deletePlanQuery,
+  getStockUp,
+  getStockUpPurchases,
+  purchaseTotalsForStockUp,
+  setStockUpStartedAt,
+} from "../../lib/db/queries/stockUp";
+import { getAnimalPart } from "../../lib/domain/animalParts";
+import { recomputeStock } from "../../lib/domain/stock";
+import { recomputeStockUpStatus } from "../../lib/domain/recomputeStockUpStatus";
+import {
+  planProgress,
+  ROW_COLOR,
+  ROW_LABEL,
+  ROW_ORDER,
+  type RowKey,
+} from "../../lib/domain/stockUp";
+import { BirthdateField } from "../../lib/ui/BirthdateField";
+import { Button } from "../../lib/ui/Button";
+import { Card } from "../../lib/ui/Card";
+import { Pill } from "../../lib/ui/Pill";
+
+export default function StockUpDetail() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const planId = Number(id);
+  const qc = useQueryClient();
+
+  const plan = useQuery({
+    queryKey: ["stock-up", planId],
+    queryFn: () => getStockUp(planId),
+    enabled: Number.isFinite(planId),
+  });
+
+  const totals = useQuery({
+    queryKey: ["stock-up-totals", planId],
+    queryFn: () => purchaseTotalsForStockUp(planId),
+    enabled: Number.isFinite(planId),
+  });
+
+  const purchases = useQuery({
+    queryKey: ["stock-up-purchases", planId],
+    queryFn: () => getStockUpPurchases(planId),
+    enabled: Number.isFinite(planId),
+  });
+
+  if (plan.isLoading || totals.isLoading || purchases.isLoading) {
+    return (
+      <View className="flex-1 items-center justify-center bg-bg">
+        <ActivityIndicator />
+      </View>
+    );
+  }
+  if (!plan.data) {
+    return (
+      <View className="flex-1 items-center justify-center bg-bg p-6">
+        <Text className="text-sm text-muted">This plan no longer exists.</Text>
+      </View>
+    );
+  }
+
+  const data = plan.data;
+  const progress = planProgress(data, totals.data!);
+
+  const targets: Record<RowKey, number> = {
+    muscleG: data.targetMuscleG,
+    boneG: data.targetBoneG,
+    organsG: data.targetOrgansG,
+    liverG: data.targetLiverG,
+    vegG: data.targetVegG,
+    fruitsG: data.targetFruitsG,
+  };
+
+  const totalTargetG = Object.values(targets).reduce((s, v) => s + v, 0);
+  const totalCurrentG = Object.values(progress.totals).reduce((s, v) => s + v, 0);
+
+  const confirmArchive = () => {
+    Alert.alert(
+      "Archive this plan?",
+      "It will be hidden from the active list but stays in history.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Archive",
+          onPress: async () => {
+            await archiveStockUp(data.id);
+            void qc.invalidateQueries();
+            router.back();
+          },
+        },
+      ],
+    );
+  };
+
+  const confirmDelete = () => {
+    Alert.alert(
+      "Delete this plan?",
+      "The plan is removed. Linked purchases stay in your history but lose the plan link.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: async () => {
+            await deletePlanQuery(data.id);
+            await recomputeStock(data.petId);
+            void qc.invalidateQueries();
+            router.back();
+          },
+        },
+      ],
+    );
+  };
+
+  return (
+    <>
+      <Stack.Screen options={{ title: `${data.targetDays}-day stock-up` }} />
+      <FlatList
+        data={purchases.data ?? []}
+        keyExtractor={(p) => String(p.id)}
+        contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 40 }}
+        ListHeaderComponent={
+          <View style={{ gap: 12 }}>
+            <Card className="gap-2">
+              <View className="flex-row items-center justify-between">
+                <Text className="text-xs uppercase tracking-wider text-muted">
+                  Stock-up · {data.targetDays} days
+                </Text>
+                {progress.complete && <Pill label="Complete ✓" tone="good" />}
+                {data.archivedAt && <Pill label="Archived" tone="neutral" />}
+              </View>
+              <View className="flex-row items-end gap-2">
+                <Text className="text-4xl font-bold text-ink">
+                  {(totalCurrentG / 1000).toFixed(2)}
+                </Text>
+                <Text className="pb-2 text-base text-muted">
+                  / {(totalTargetG / 1000).toFixed(2)} kg
+                </Text>
+              </View>
+              <Text className="text-xs text-muted">
+                Created {format(data.createdAt, "MMM d, yyyy")}
+              </Text>
+            </Card>
+
+            <Card className="gap-3">
+              <Text className="text-sm font-semibold text-ink">Targets</Text>
+              {ROW_ORDER.map((k) => {
+                const target = targets[k];
+                if (target <= 0) return null;
+                return (
+                  <PlanTargetRow
+                    key={k}
+                    label={ROW_LABEL[k]}
+                    color={ROW_COLOR[k]}
+                    currentG={progress.totals[k]}
+                    targetG={target}
+                    done={progress.completedRows[k]}
+                  />
+                );
+              })}
+            </Card>
+
+            {progress.complete && !data.archivedAt && (
+              <StartDayCard
+                startedAt={data.startedAt ?? null}
+                onSet={async (date) => {
+                  await setStockUpStartedAt(data.id, date);
+                  void qc.invalidateQueries({ queryKey: ["stock-up", data.id] });
+                  void qc.invalidateQueries({ queryKey: ["stock-ups", data.petId] });
+                }}
+              />
+            )}
+
+            {!data.archivedAt && (
+              <Button
+                label="Log a purchase"
+                onPress={() => router.push(`/purchase/new?stockUpId=${data.id}` as any)}
+              />
+            )}
+
+            {purchases.data && purchases.data.length > 0 && (
+              <Text className="px-1 text-xs uppercase tracking-wider text-muted mt-2">
+                Purchases in this plan
+              </Text>
+            )}
+          </View>
+        }
+        renderItem={({ item }) => {
+          const part = item.animalPartId ? getAnimalPart(item.animalPartId) : null;
+          return (
+            <PlanPurchaseRow
+              onEdit={() => router.push(`/purchase/new?purchaseId=${item.id}` as any)}
+              onDelete={async () => {
+                await deletePurchase(item.id);
+                if (plan.data) {
+                  await recomputeStockUpStatus(plan.data);
+                  await recomputeStock(plan.data.petId);
+                }
+                void qc.invalidateQueries();
+              }}
+            >
+              <Card className="gap-2">
+                <View className="flex-row items-start justify-between">
+                  <View className="flex-1 pr-3">
+                    <Text className="text-sm font-semibold text-ink">
+                      {part ? part.label : "Unspecified meat"}
+                      {part?.note ? <Text className="text-muted"> · {part.note}</Text> : null}
+                    </Text>
+                    <Text className="text-xs text-muted">
+                      {format(item.purchasedAt, "EEE, MMM d · HH:mm")}
+                    </Text>
+                  </View>
+                  <Text className="text-base font-semibold text-ink">
+                    {(item.grams / 1000).toFixed(2)} kg
+                  </Text>
+                </View>
+                {(item.meatG || item.boneG || item.organsG || item.liverG || item.vegG || item.fruitsG) ? (
+                  <View className="flex-row flex-wrap gap-2">
+                    {!!item.meatG && <Pill label={`${item.meatG} g muscle`} tone="brand" />}
+                    {!!item.boneG && <Pill label={`${item.boneG} g bone`} tone="neutral" />}
+                    {!!item.liverG && <Pill label={`${item.liverG} g liver`} tone="bad" />}
+                    {!!item.organsG && <Pill label={`${item.organsG} g organs`} tone="warn" />}
+                    {!!item.vegG && <Pill label={`${item.vegG} g veg`} tone="good" />}
+                    {!!item.fruitsG && <Pill label={`${item.fruitsG} g fruit`} tone="good" />}
+                  </View>
+                ) : null}
+              </Card>
+            </PlanPurchaseRow>
+          );
+        }}
+        ListFooterComponent={
+          <View style={{ gap: 8, marginTop: 16 }}>
+            {!data.archivedAt && (
+              <Button label="Archive plan" variant="ghost" onPress={confirmArchive} />
+            )}
+            <Button label="Delete plan" variant="danger" onPress={confirmDelete} />
+          </View>
+        }
+      />
+    </>
+  );
+}
+
+function StartDayCard({
+  startedAt,
+  onSet,
+}: {
+  startedAt: Date | null;
+  onSet: (date: Date | null) => Promise<void>;
+}) {
+  // BirthdateField uses YYYY-MM-DD; format / parse around it.
+  const isoValue = startedAt ? format(startedAt, "yyyy-MM-dd") : null;
+  return (
+    <Card className="gap-2">
+      {startedAt ? (
+        <>
+          <Text className="text-sm font-semibold text-ink">Feeding from this plan</Text>
+          <Text className="text-xs text-muted">
+            Started {format(startedAt, "EEE, MMM d, yyyy")}
+          </Text>
+          <BirthdateField
+            value={isoValue}
+            onChange={async (v) => {
+              const [y, m, d] = v.split("-").map((s) => parseInt(s, 10));
+              if (Number.isFinite(y) && Number.isFinite(m) && Number.isFinite(d)) {
+                await onSet(new Date(y, m - 1, d));
+              }
+            }}
+            placeholder="Change start day"
+          />
+        </>
+      ) : (
+        <>
+          <Text className="text-sm font-semibold text-ink">Set a start day</Text>
+          <Text className="text-xs text-muted">
+            Mark when you actually start feeding this batch — it'll unlock day-by-day tracking later.
+          </Text>
+          <BirthdateField
+            value={null}
+            onChange={async (v) => {
+              const [y, m, d] = v.split("-").map((s) => parseInt(s, 10));
+              if (Number.isFinite(y) && Number.isFinite(m) && Number.isFinite(d)) {
+                await onSet(new Date(y, m - 1, d));
+              }
+            }}
+            placeholder="Tap to pick a date"
+          />
+        </>
+      )}
+    </Card>
+  );
+}
+
+function PlanTargetRow({
+  label,
+  color,
+  currentG,
+  targetG,
+  done,
+}: {
+  label: string;
+  color: string;
+  currentG: number;
+  targetG: number;
+  done: boolean;
+}) {
+  const pct = targetG > 0 ? Math.min(1, currentG / targetG) : 1;
+  return (
+    <View className="gap-1">
+      <View className="flex-row items-center justify-between">
+        <View className="flex-row items-center gap-2">
+          <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: color }} />
+          <Text className="text-sm text-ink">{label}</Text>
+          {done && (
+            <View
+              style={{
+                width: 18,
+                height: 18,
+                borderRadius: 9,
+                backgroundColor: "#16a34a",
+                alignItems: "center",
+                justifyContent: "center",
+                marginLeft: 4,
+              }}
+            >
+              <Text style={{ fontSize: 11, color: "#ffffff", fontWeight: "700" }}>✓</Text>
+            </View>
+          )}
+        </View>
+        <Text
+          className="text-sm font-medium"
+          style={{ color: done ? "#16a34a" : "#171717" }}
+        >
+          {currentG} / {targetG} g
+        </Text>
+      </View>
+      <View
+        style={{
+          height: 6,
+          borderRadius: 4,
+          backgroundColor: "#e5e5e5",
+          overflow: "hidden",
+        }}
+      >
+        <View style={{ width: `${pct * 100}%`, height: "100%", backgroundColor: done ? "#16a34a" : color }} />
+      </View>
+    </View>
+  );
+}
+
+function PlanPurchaseRow({
+  children,
+  onEdit,
+  onDelete,
+}: {
+  children: React.ReactNode;
+  onEdit: () => void;
+  onDelete: () => Promise<void> | void;
+}) {
+  const ref = useRef<SwipeableMethods | null>(null);
+  const close = () => ref.current?.close();
+  const handleDelete = () => {
+    Alert.alert("Delete this purchase?", "It will be removed from the plan and history.", [
+      { text: "Cancel", style: "cancel", onPress: close },
+      {
+        text: "Delete",
+        style: "destructive",
+        onPress: async () => {
+          try {
+            await onDelete();
+          } catch (e: any) {
+            Alert.alert("Couldn't delete", e?.message ?? "Try again.");
+            close();
+          }
+        },
+      },
+    ]);
+  };
+
+  return (
+    <ReanimatedSwipeable
+      ref={ref}
+      friction={2}
+      rightThreshold={32}
+      overshootRight={false}
+      renderRightActions={() => (
+        <View style={{ flexDirection: "row", alignItems: "stretch", paddingLeft: 8 }}>
+          <TouchableOpacity
+            activeOpacity={0.8}
+            onPress={() => {
+              close();
+              onEdit();
+            }}
+            style={{
+              width: 80,
+              backgroundColor: "#7c3aed",
+              borderRadius: 16,
+              alignItems: "center",
+              justifyContent: "center",
+              marginRight: 8,
+            }}
+          >
+            <Text style={{ color: "#fff", fontWeight: "600" }}>Edit</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            activeOpacity={0.8}
+            onPress={handleDelete}
+            style={{
+              width: 80,
+              backgroundColor: "#dc2626",
+              borderRadius: 16,
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <Text style={{ color: "#fff", fontWeight: "600" }}>Delete</Text>
+          </TouchableOpacity>
+        </View>
+      )}
+    >
+      {children}
+    </ReanimatedSwipeable>
+  );
+}

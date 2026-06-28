@@ -77,6 +77,18 @@ export default function RootLayout() {
               name="purchase/new"
               options={{ presentation: "modal", title: "Log a purchase" }}
             />
+            <Stack.Screen
+              name="portion/[petId]"
+              options={{ presentation: "modal", title: "Daily portion" }}
+            />
+            <Stack.Screen
+              name="stock-up/new"
+              options={{ presentation: "modal", title: "Plan a stock-up" }}
+            />
+            <Stack.Screen
+              name="stock-up/[id]"
+              options={{ title: "Stock-up" }}
+            />
           </Stack>
         </QueryClientProvider>
       </SafeAreaProvider>

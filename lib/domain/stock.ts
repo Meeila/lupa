@@ -3,7 +3,7 @@ import { getPet } from "../db/queries/pets";
 import { getSettings } from "../db/queries/settings";
 import { getStockState, upsertStockState } from "../db/queries/stock";
 import { cancelStockNotif, scheduleStockNotif } from "../notifications/scheduler";
-import { calculateBarf } from "./barf";
+import { calculateBarf, parseCompositionOverride } from "./barf";
 import { scheduledTriggerFor, snapshotFromInputs } from "./runout";
 
 export { scheduledTriggerFor, snapshotFromInputs } from "./runout";
@@ -30,6 +30,8 @@ export async function recomputeStock(petId: number, now: Date = new Date()): Pro
     feedsBones: pet.profile.feedsBones,
     hasVeggies: pet.profile.hasVeggies,
     override: pet.profile.dailyGramsOverride,
+    percentOverride: pet.profile.percentOverride,
+    compositionOverride: parseCompositionOverride(pet.profile.compositionOverride),
     now,
   });
   const dailyGrams = calc.dailyGrams;

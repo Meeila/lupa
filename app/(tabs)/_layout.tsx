@@ -34,11 +34,10 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
-        name="log"
+        name="stock"
         options={{
-          title: "Log",
-          tabBarIcon: ({ focused }) => <TabIcon label="📓" focused={focused} />,
-          headerShown: false,
+          title: "Stock",
+          tabBarIcon: ({ focused }) => <TabIcon label="📦" focused={focused} />,
         }}
       />
       <Tabs.Screen

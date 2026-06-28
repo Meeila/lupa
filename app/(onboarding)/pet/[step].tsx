@@ -4,16 +4,24 @@ import { Alert, KeyboardAvoidingView, Platform, ScrollView, Switch, Text, View }
 
 import { createPetWithProfile } from "../../../lib/db/queries/pets";
 import { getSettings, updateSettings } from "../../../lib/db/queries/settings";
-import { calculateBarf } from "../../../lib/domain/barf";
+import {
+  ageMonths,
+  calculateBarf,
+  compositionFor,
+  recommendedPercentRange,
+  sliderRange,
+} from "../../../lib/domain/barf";
 import { useOnboardingStore } from "../../../lib/store/onboarding";
+import { BirthdateField } from "../../../lib/ui/BirthdateField";
 import { Button } from "../../../lib/ui/Button";
 import { Card } from "../../../lib/ui/Card";
 import { Field, Input } from "../../../lib/ui/Field";
+import { PhotoField } from "../../../lib/ui/PhotoField";
 import { Pill } from "../../../lib/ui/Pill";
+import { PortionSlider } from "../../../lib/ui/PortionSlider";
+import { RecipeEditor } from "../../../lib/ui/RecipeEditor";
 import { SegmentedControl } from "../../../lib/ui/SegmentedControl";
-import { PROTEIN_OPTIONS } from "../../../lib/forms/schemas";
-
-const STEPS = ["name", "weight", "age", "diet", "allergies", "proteins", "stock", "review"] as const;
+const STEPS = ["name", "weight", "age", "diet", "allergies", "review"] as const;
 type Step = (typeof STEPS)[number];
 
 function isStep(s: string | undefined): s is Step {
@@ -35,14 +43,12 @@ export default function OnboardingPetStep() {
         contentContainerStyle={{ flexGrow: 1, padding: 24, gap: 24 }}
         keyboardShouldPersistTaps="handled"
       >
-        <Progress idx={idx} />
+        {step !== "review" && <Progress idx={idx} />}
         {step === "name" && <NameStep onNext={goNext} />}
         {step === "weight" && <WeightStep onNext={goNext} />}
         {step === "age" && <AgeStep onNext={goNext} />}
         {step === "diet" && <DietStep onNext={goNext} />}
         {step === "allergies" && <AllergiesStep onNext={goNext} />}
-        {step === "proteins" && <ProteinsStep onNext={goNext} />}
-        {step === "stock" && <StockStep onNext={goNext} />}
         {step === "review" && <ReviewStep />}
       </ScrollView>
     </KeyboardAvoidingView>
@@ -70,6 +76,11 @@ function NameStep({ onNext }: { onNext: () => void }) {
   return (
     <View className="gap-6">
       <Text className="text-2xl font-bold text-ink">Who are we feeding?</Text>
+      <PhotoField
+        uri={pet.photoUri}
+        species={pet.species}
+        onChange={(uri) => setPet({ photoUri: uri })}
+      />
       <Field label="Pet name" error={error}>
         <Input
           value={pet.name ?? ""}
@@ -154,43 +165,69 @@ function WeightStep({ onNext }: { onNext: () => void }) {
   );
 }
 
+type Activity = "sedentary" | "moderate" | "active";
+type WeightGoal = "maintain" | "weight_loss" | "weight_gain";
+
+function decomposeActivity(raw: string | undefined): { activity: Activity; goal: WeightGoal } {
+  if (raw === "weight_loss" || raw === "weight_gain") {
+    return { activity: "moderate", goal: raw };
+  }
+  if (raw === "sedentary" || raw === "active") {
+    return { activity: raw, goal: "maintain" };
+  }
+  return { activity: "moderate", goal: "maintain" };
+}
+
+function composeActivity(activity: Activity, goal: WeightGoal): Activity | "weight_loss" | "weight_gain" {
+  return goal === "maintain" ? activity : goal;
+}
+
 function AgeStep({ onNext }: { onNext: () => void }) {
   const pet = useOnboardingStore((s) => s.pet);
   const setPet = useOnboardingStore((s) => s.setPet);
   const [error, setError] = useState<string | undefined>();
 
+  const { activity, goal } = decomposeActivity(pet.activityLevel);
+
+  const setActivity = (v: Activity) => setPet({ activityLevel: composeActivity(v, goal) });
+  const setGoal = (v: WeightGoal) => setPet({ activityLevel: composeActivity(activity, v) });
+
   return (
     <View className="gap-6">
       <Text className="text-2xl font-bold text-ink">Age & lifestyle</Text>
-      <Field label="Birthdate" hint="Format: YYYY-MM-DD" error={error}>
-        <Input
-          value={pet.birthdate ?? ""}
-          onChangeText={(v) => setPet({ birthdate: v })}
-          placeholder="2022-04-15"
-          autoCapitalize="none"
-          autoCorrect={false}
+      <Field label="Birthdate" hint="Tap to pick a date" error={error}>
+        <BirthdateField
+          value={pet.birthdate}
+          onChange={(v) => {
+            setPet({ birthdate: v });
+            setError(undefined);
+          }}
         />
       </Field>
       <Field label="Activity level">
-        <View className="gap-2">
-          <SegmentedControl
-            value={pet.activityLevel ?? "moderate"}
-            onChange={(v) => setPet({ activityLevel: v })}
-            options={[
-              { label: "Sedentary", value: "sedentary" },
-              { label: "Moderate", value: "moderate" },
-              { label: "Active", value: "active" },
-            ]}
-          />
-          <SegmentedControl
-            value={pet.activityLevel ?? "moderate"}
-            onChange={(v) => setPet({ activityLevel: v })}
-            options={[
-              { label: "Weight loss", value: "weight_loss" },
-              { label: "Weight gain", value: "weight_gain" },
-            ]}
-          />
-        </View>
+        <SegmentedControl
+          value={activity}
+          onChange={setActivity}
+          options={[
+            { label: "Sedentary", value: "sedentary" },
+            { label: "Moderate", value: "moderate" },
+            { label: "Active", value: "active" },
+          ]}
+        />
+      </Field>
+      <Field
+        label="Weight goal"
+        hint="Loss / gain overrides the activity-based portion. Maintain keeps the activity portion."
+      >
+        <SegmentedControl
+          value={goal}
+          onChange={setGoal}
+          options={[
+            { label: "Weight loss", value: "weight_loss" },
+            { label: "Maintain", value: "maintain" },
+            { label: "Weight gain", value: "weight_gain" },
+          ]}
+        />
       </Field>
       <Field label="Neutered / spayed">
         <View className="flex-row items-center justify-between rounded-2xl border border-border bg-card px-4 py-3">
@@ -206,7 +243,7 @@ function AgeStep({ onNext }: { onNext: () => void }) {
         label="Continue"
         onPress={() => {
           if (!pet.birthdate || !/^\d{4}-\d{2}-\d{2}$/.test(pet.birthdate)) {
-            setError("Use the format YYYY-MM-DD");
+            setError("Pick a birthdate");
             return;
           }
           onNext();
@@ -298,92 +335,10 @@ function AllergiesStep({ onNext }: { onNext: () => void }) {
   );
 }
 
-function ProteinsStep({ onNext }: { onNext: () => void }) {
-  const proteinPrefs = useOnboardingStore((s) => s.proteinPrefs);
-  const setProteinPrefs = useOnboardingStore((s) => s.setProteinPrefs);
-
-  const stanceFor = (p: string) => proteinPrefs.find((x) => x.protein === p)?.stance;
-  const setStance = (p: string, stance: "prefer" | "avoid" | undefined) => {
-    const without = proteinPrefs.filter((x) => x.protein !== p);
-    setProteinPrefs(stance ? [...without, { protein: p, stance }] : without);
-  };
-
-  return (
-    <View className="gap-6">
-      <Text className="text-2xl font-bold text-ink">Proteins</Text>
-      <Text className="text-sm text-muted">Pick what to prefer or avoid. Tap a row again to clear.</Text>
-      <View className="gap-2">
-        {PROTEIN_OPTIONS.map((p) => {
-          const s = stanceFor(p);
-          return (
-            <View
-              key={p}
-              className="flex-row items-center justify-between rounded-2xl border border-border bg-card px-4 py-3"
-            >
-              <Text className="text-sm capitalize text-ink">{p}</Text>
-              <View className="w-44">
-                <SegmentedControl
-                  value={s ?? ("none" as "prefer" | "avoid" | "none")}
-                  onChange={(v) => setStance(p, v === "none" ? undefined : (v as "prefer" | "avoid"))}
-                  options={[
-                    { label: "—", value: "none" },
-                    { label: "Prefer", value: "prefer" },
-                    { label: "Avoid", value: "avoid" },
-                  ]}
-                />
-              </View>
-            </View>
-          );
-        })}
-      </View>
-      <View className="flex-1" />
-      <Button label="Continue" onPress={onNext} />
-    </View>
-  );
-}
-
-function StockStep({ onNext }: { onNext: () => void }) {
-  const profile = useOnboardingStore((s) => s.profile);
-  const setProfile = useOnboardingStore((s) => s.setProfile);
-  const [text, setText] = useState(String(profile.daysPerPurchase ?? 7));
-  const [error, setError] = useState<string | undefined>();
-
-  return (
-    <View className="gap-6">
-      <Text className="text-2xl font-bold text-ink">Stocking up</Text>
-      <Field
-        label="Days per purchase"
-        hint="How many days does one batch typically need to last?"
-        error={error}
-      >
-        <Input
-          value={text}
-          onChangeText={setText}
-          keyboardType="number-pad"
-          inputMode="numeric"
-          placeholder="7"
-        />
-      </Field>
-      <View className="flex-1" />
-      <Button
-        label="Continue"
-        onPress={() => {
-          const days = parseInt(text, 10);
-          if (!Number.isFinite(days) || days < 1 || days > 60) {
-            setError("Pick between 1 and 60 days");
-            return;
-          }
-          setProfile({ daysPerPurchase: days });
-          onNext();
-        }}
-      />
-    </View>
-  );
-}
-
 function ReviewStep() {
   const draft = useOnboardingStore();
   const reset = useOnboardingStore((s) => s.reset);
+  const setCompositionOverride = useOnboardingStore((s) => s.setCompositionOverride);
   const [submitting, setSubmitting] = useState(false);
 
   const calc = useMemo(() => {
@@ -395,12 +350,30 @@ function ReviewStep() {
       activityLevel: draft.pet.activityLevel ?? "moderate",
       feedsBones: draft.profile.feedsBones ?? true,
       hasVeggies: draft.profile.hasVeggies ?? true,
+      percentOverride: draft.profile.percentOverride,
+      compositionOverride: draft.compositionOverride,
     });
   }, [draft]);
 
-  const totalForBatch = calc && draft.profile.daysPerPurchase
-    ? calc.totalForDays(draft.profile.daysPerPurchase)
-    : null;
+  const sliderConfig = useMemo(() => {
+    if (!draft.pet.birthdate || !draft.pet.species) return null;
+    const range = recommendedPercentRange(draft.pet.species, draft.pet.birthdate);
+    const slider = sliderRange(draft.pet.species, draft.pet.birthdate);
+    const currentPercent = calc?.percent ?? range.default;
+    return { range, slider, currentPercent };
+  }, [draft.pet.birthdate, draft.pet.species, calc?.percent]);
+
+  const defaultRatios = useMemo(() => {
+    if (!draft.pet.birthdate || !draft.pet.species) return null;
+    const months = ageMonths(draft.pet.birthdate);
+    const isPuppy = months < 12;
+    return compositionFor(
+      draft.pet.species,
+      draft.profile.feedsBones ?? true,
+      draft.profile.hasVeggies ?? true,
+      isPuppy,
+    );
+  }, [draft.pet.birthdate, draft.pet.species, draft.profile.feedsBones, draft.profile.hasVeggies]);
 
   const submit = async () => {
     if (!draft.pet.name || !draft.pet.species || !draft.pet.weightG || !draft.pet.birthdate) {
@@ -418,6 +391,7 @@ function ReviewStep() {
           birthdate: draft.pet.birthdate,
           activityLevel: draft.pet.activityLevel ?? "moderate",
           neutered: draft.pet.neutered ?? false,
+          photoUri: draft.pet.photoUri ?? null,
         },
         {
           firstTimeOnRaw: draft.profile.firstTimeOnRaw ?? false,
@@ -425,9 +399,13 @@ function ReviewStep() {
           hasVeggies: draft.profile.hasVeggies ?? true,
           daysPerPurchase: draft.profile.daysPerPurchase ?? 7,
           dailyGramsOverride: null,
+          percentOverride: draft.profile.percentOverride ?? null,
+          compositionOverride: draft.compositionOverride
+            ? JSON.stringify(draft.compositionOverride)
+            : null,
           notes: null,
         },
-        { allergyList: draft.allergies, proteinList: draft.proteinPrefs },
+        { allergyList: draft.allergies },
       );
       await updateSettings({ activePetId: petId });
       reset();
@@ -440,7 +418,7 @@ function ReviewStep() {
 
   return (
     <View className="gap-4">
-      <Text className="text-2xl font-bold text-ink">Looks good?</Text>
+      <Text className="text-2xl font-bold text-ink">Daily recipe</Text>
       <Card className="gap-2">
         <Text className="text-base font-semibold text-ink">{draft.pet.name}</Text>
         <Text className="text-sm capitalize text-muted">
@@ -456,12 +434,48 @@ function ReviewStep() {
           </View>
         )}
       </Card>
-      {totalForBatch && (
-        <Card className="gap-1">
-          <Text className="text-sm text-muted">Suggested batch ({draft.profile.daysPerPurchase} days)</Text>
-          <Text className="text-2xl font-semibold text-ink">{(totalForBatch / 1000).toFixed(2)} kg</Text>
+
+      {sliderConfig && (
+        <Card className="gap-2">
+          <Text className="text-sm font-semibold text-ink">% of bodyweight</Text>
+          <Text className="text-xs text-muted">
+            Drag to adjust the daily portion. The purple band is the recommended range for this pet.
+          </Text>
+          <PortionSlider
+            value={sliderConfig.currentPercent}
+            min={sliderConfig.slider.min}
+            max={sliderConfig.slider.max}
+            recommendedMin={sliderConfig.range.min}
+            recommendedMax={sliderConfig.range.max}
+            onChange={(v) => useOnboardingStore.getState().setProfile({ percentOverride: v })}
+          />
         </Card>
       )}
+
+      {calc && defaultRatios && (
+        <Card className="gap-3">
+          <Text className="text-sm font-semibold text-ink">Adjust each component</Text>
+          <Text className="text-xs text-muted">
+            Tap + / − to fine-tune the per-day amount. The total should add up to 100%.
+          </Text>
+          <RecipeEditor
+            value={draft.compositionOverride ?? defaultRatios}
+            defaults={defaultRatios}
+            dailyGrams={calc.dailyGrams}
+            onChange={(next) => {
+              const isDefault =
+                Math.abs(next.muscle - defaultRatios.muscle) < 0.001 &&
+                Math.abs(next.bone - defaultRatios.bone) < 0.001 &&
+                Math.abs(next.organs - defaultRatios.organs) < 0.001 &&
+                Math.abs(next.liver - defaultRatios.liver) < 0.001 &&
+                Math.abs(next.veg - defaultRatios.veg) < 0.001 &&
+                Math.abs(next.fruits - defaultRatios.fruits) < 0.001;
+              setCompositionOverride(isDefault ? null : next);
+            }}
+          />
+        </Card>
+      )}
+
       {draft.allergies.length > 0 && (
         <Card className="gap-2">
           <Text className="text-sm font-semibold text-ink">Allergies</Text>
@@ -470,18 +484,8 @@ function ReviewStep() {
           </View>
         </Card>
       )}
-      {draft.proteinPrefs.length > 0 && (
-        <Card className="gap-2">
-          <Text className="text-sm font-semibold text-ink">Protein prefs</Text>
-          <View className="flex-row flex-wrap gap-2">
-            {draft.proteinPrefs.map((p) => (
-              <Pill key={p.protein} label={`${p.stance === "prefer" ? "+" : "−"} ${p.protein}`} tone={p.stance === "prefer" ? "good" : "bad"} />
-            ))}
-          </View>
-        </Card>
-      )}
       <View className="flex-1" />
-      <Button label="Save pet" onPress={submit} loading={submitting} />
+      <Button label="Save recipe" onPress={submit} loading={submitting} />
     </View>
   );
 }

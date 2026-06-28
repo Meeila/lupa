@@ -1,5 +1,4 @@
-import { Pressable, Text, View } from "react-native";
-import { cn } from "./cn";
+import { Text, TouchableOpacity, View } from "react-native";
 
 type Option<T extends string | number> = { label: string; value: T };
 
@@ -14,32 +13,48 @@ export function SegmentedControl<T extends string | number>({
   value,
   options,
   onChange,
-  className,
 }: Props<T>) {
   return (
     <View
-      className={cn("flex-row gap-1 rounded-2xl bg-border/40 p-1", className)}
+      style={{
+        flexDirection: "row",
+        gap: 4,
+        borderRadius: 16,
+        backgroundColor: "rgba(229,229,229,0.4)",
+        padding: 4,
+      }}
     >
       {options.map((opt) => {
         const active = opt.value === value;
         return (
-          <Pressable
+          <TouchableOpacity
             key={String(opt.value)}
+            activeOpacity={0.7}
             onPress={() => onChange(opt.value)}
-            className={cn(
-              "flex-1 rounded-xl px-3 py-2 items-center justify-center",
-              active && "bg-card shadow-sm",
-            )}
+            style={{
+              flex: 1,
+              borderRadius: 12,
+              paddingHorizontal: 12,
+              paddingVertical: 8,
+              alignItems: "center",
+              justifyContent: "center",
+              backgroundColor: active ? "#ffffff" : "transparent",
+              shadowColor: active ? "#000" : "transparent",
+              shadowOffset: { width: 0, height: 1 },
+              shadowOpacity: active ? 0.05 : 0,
+              shadowRadius: 2,
+            }}
           >
             <Text
-              className={cn(
-                "text-sm",
-                active ? "font-semibold text-ink" : "text-muted",
-              )}
+              style={{
+                fontSize: 14,
+                fontWeight: active ? "600" : "400",
+                color: active ? "#171717" : "#737373",
+              }}
             >
               {opt.label}
             </Text>
-          </Pressable>
+          </TouchableOpacity>
         );
       })}
     </View>

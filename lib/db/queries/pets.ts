@@ -72,6 +72,10 @@ export async function archivePet(id: number) {
   await db.update(pets).set({ archivedAt: new Date() }).where(eq(pets.id, id));
 }
 
+export async function deletePet(id: number) {
+  await db.delete(pets).where(eq(pets.id, id));
+}
+
 export async function listAllergies(petId: number) {
   return db.select().from(allergies).where(eq(allergies.petId, petId));
 }
@@ -105,6 +109,8 @@ function defaultProfile(petId: number): PetProfile {
     hasVeggies: true,
     daysPerPurchase: 7,
     dailyGramsOverride: null,
+    percentOverride: null,
+    compositionOverride: null,
     notes: null,
   };
 }
