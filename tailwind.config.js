@@ -14,6 +14,7 @@ module.exports = {
         },
         bg: colors.bg,
         card: colors.card,
+        surface: colors.surface,
         ink: colors.ink,
         muted: colors.muted,
         border: colors.border,
