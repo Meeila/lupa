@@ -1,9 +1,10 @@
 import { router } from "expo-router";
-import { useMemo, useRef } from "react";
+import { useRef } from "react";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { ActivityIndicator, Alert, FlatList, Text, TouchableOpacity, View } from "react-native";
 import ReanimatedSwipeable, { type SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { deletePurchase, listPurchases } from "../../lib/db/queries/purchases";
 import { recomputeStock } from "../../lib/domain/stock";
@@ -12,15 +13,7 @@ import {
   purchaseTotalsForStockUp,
 } from "../../lib/db/queries/stockUp";
 import { getAnimalPart } from "../../lib/domain/animalParts";
-import {
-  leftoverFromPlans,
-  planProgress,
-  ROW_COLOR,
-  ROW_LABEL,
-  ROW_ORDER,
-  type StockUpTotals,
-  type Targets,
-} from "../../lib/domain/stockUp";
+import { planProgress } from "../../lib/domain/stockUp";
 import { useActivePetId } from "../../lib/hooks/useActivePet";
 import { usePet } from "../../lib/hooks/usePets";
 import { Button } from "../../lib/ui/Button";
@@ -28,6 +21,7 @@ import { Card } from "../../lib/ui/Card";
 import { Pill } from "../../lib/ui/Pill";
 
 export default function Stock() {
+  const insets = useSafeAreaInsets();
   const activeId = useActivePetId();
   const pet = usePet(activeId.data ?? null);
   const qc = useQueryClient();
@@ -51,26 +45,6 @@ export default function Stock() {
     })),
   });
 
-  const leftover: Targets | null = useMemo(() => {
-    if (!plans.data) return null;
-    const totalsByPlanId = new Map<number, StockUpTotals>();
-    plans.data.forEach((p, i) => {
-      const t = planTotalsQueries[i]?.data;
-      if (t) totalsByPlanId.set(p.id, t);
-    });
-    return leftoverFromPlans(plans.data, totalsByPlanId);
-  }, [plans.data, planTotalsQueries]);
-
-  const leftoverTotalG =
-    leftover != null
-      ? leftover.muscleG +
-        leftover.boneG +
-        leftover.organsG +
-        leftover.liverG +
-        leftover.vegG +
-        leftover.fruitsG
-      : 0;
-
   if (plans.isLoading || !pet.data) {
     return (
       <View className="flex-1 items-center justify-center bg-bg">
@@ -85,31 +59,20 @@ export default function Stock() {
     <FlatList
       data={planList}
       keyExtractor={(p) => String(p.id)}
-      contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 40 }}
+      contentContainerStyle={{
+        paddingTop: insets.top + 16,
+        paddingHorizontal: 20,
+        // Clears the floating tab bar.
+        paddingBottom: 120,
+        gap: 12,
+      }}
       ListHeaderComponent={
         <View style={{ gap: 12 }}>
+          <Text style={{ fontSize: 20, fontWeight: "700", color: "#410600" }}>Stock</Text>
           <Button
             label="Plan a stock-up"
             onPress={() => router.push(`/stock-up/new?petId=${pet.data!.id}` as any)}
           />
-
-          {leftover && leftoverTotalG > 0 && (
-            <LeftoverBanner
-              leftover={leftover}
-              totalG={leftoverTotalG}
-              onUse={() => {
-                const params = new URLSearchParams();
-                params.set("petId", String(pet.data!.id));
-                if (leftover.muscleG > 0) params.set("leftoverMuscleG", String(leftover.muscleG));
-                if (leftover.boneG > 0) params.set("leftoverBoneG", String(leftover.boneG));
-                if (leftover.organsG > 0) params.set("leftoverOrgansG", String(leftover.organsG));
-                if (leftover.liverG > 0) params.set("leftoverLiverG", String(leftover.liverG));
-                if (leftover.vegG > 0) params.set("leftoverVegG", String(leftover.vegG));
-                if (leftover.fruitsG > 0) params.set("leftoverFruitsG", String(leftover.fruitsG));
-                router.push(`/stock-up/new?${params.toString()}` as any);
-              }}
-            />
-          )}
 
           {planList.length > 0 && (
             <Text className="mt-2 px-1 text-xs uppercase tracking-wider text-muted">
@@ -277,46 +240,3 @@ function HistoryPurchaseRow({
   );
 }
 
-function LeftoverBanner({
-  leftover,
-  totalG,
-  onUse,
-}: {
-  leftover: Targets;
-  totalG: number;
-  onUse: () => void;
-}) {
-  return (
-    <Card className="gap-3">
-      <View className="flex-row items-end justify-between">
-        <View className="flex-1">
-          <Text className="text-xs uppercase tracking-wider text-muted">
-            Leftover from previous batches
-          </Text>
-          <View className="flex-row items-end gap-2 mt-1">
-            <Text className="text-3xl font-bold text-ink">
-              {(totalG / 1000).toFixed(2)}
-            </Text>
-            <Text className="pb-1 text-sm text-muted">kg surplus</Text>
-          </View>
-        </View>
-      </View>
-      <View className="gap-1">
-        {ROW_ORDER.map((k) => {
-          const v = leftover[k];
-          if (v <= 0) return null;
-          return (
-            <View key={k} className="flex-row items-center justify-between">
-              <View className="flex-row items-center gap-2">
-                <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: ROW_COLOR[k] }} />
-                <Text className="text-sm text-ink">{ROW_LABEL[k]}</Text>
-              </View>
-              <Text className="text-sm font-medium text-ink">{v} g</Text>
-            </View>
-          );
-        })}
-      </View>
-      <Button label="Start new plan from leftovers" variant="secondary" onPress={onUse} />
-    </Card>
-  );
-}

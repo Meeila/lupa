@@ -44,7 +44,7 @@ export default function PetDetail() {
   const data = pet.data;
 
   return (
-    <ScrollView className="bg-bg" contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 40 }}>
+    <ScrollView className="bg-bg" contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 120 }}>
       <View className="items-center gap-2">
         <PhotoAvatar uri={data.photoUri} species={data.species} size="xl" />
         <Text className="text-3xl font-bold text-ink">{data.name}</Text>

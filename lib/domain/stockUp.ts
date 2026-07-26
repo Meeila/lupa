@@ -77,36 +77,6 @@ export type PlanProgress = {
   complete: boolean;
 };
 
-/**
- * Per-component surplus across all plans, clamped non-negative per component.
- * Surplus per plan = max(0, purchased[k] - target[k]); sum across plans.
- * (Per-plan, not pet-wide, so an under-bought plan doesn't hide another plan's surplus.)
- */
-export function leftoverFromPlans(
-  plans: StockUpPlan[],
-  totalsByPlanId: Map<number, StockUpTotals>,
-): Targets {
-  const out: Targets = {
-    muscleG: 0,
-    boneG: 0,
-    organsG: 0,
-    liverG: 0,
-    vegG: 0,
-    fruitsG: 0,
-  };
-  for (const p of plans) {
-    const totals = totalsByPlanId.get(p.id);
-    if (!totals) continue;
-    out.muscleG += Math.max(0, totals.muscleG - p.targetMuscleG);
-    out.boneG += Math.max(0, totals.boneG - p.targetBoneG);
-    out.organsG += Math.max(0, totals.organsG - p.targetOrgansG);
-    out.liverG += Math.max(0, totals.liverG - p.targetLiverG);
-    out.vegG += Math.max(0, totals.vegG - p.targetVegG);
-    out.fruitsG += Math.max(0, totals.fruitsG - p.targetFruitsG);
-  }
-  return out;
-}
-
 const MS_PER_DAY = 86_400_000;
 
 function startOfDay(d: Date): Date {

@@ -3,7 +3,6 @@ import {
   activePlan,
   computeTargets,
   isPlanFeeding,
-  leftoverFromPlans,
   planProgress,
   planSchedule,
   planWindow,
@@ -124,58 +123,6 @@ describe("planProgress", () => {
     };
     const r = planProgress(p, totals);
     expect(r.complete).toBe(true);
-  });
-});
-
-describe("leftoverFromPlans", () => {
-  it("returns per-plan surplus only — a deficit plan doesn't mask another plan's surplus", () => {
-    // Plan A: under-bought (deficit)
-    const planA = plan({ id: 1, targetMuscleG: 2000 });
-    const totalsA = { muscleG: 1500, boneG: 525, organsG: 525, liverG: 175, vegG: 350, fruitsG: 175 };
-    // Plan B: over-bought (300g muscle surplus)
-    const planB = plan({ id: 2, targetMuscleG: 1750 });
-    const totalsB = { muscleG: 2050, boneG: 525, organsG: 525, liverG: 175, vegG: 350, fruitsG: 175 };
-
-    const totals = new Map([
-      [1, totalsA],
-      [2, totalsB],
-    ]);
-    const leftover = leftoverFromPlans([planA, planB], totals);
-    expect(leftover.muscleG).toBe(300);
-    expect(leftover.boneG).toBe(0);
-  });
-
-  it("a plan exactly meeting targets contributes nothing", () => {
-    const p = plan();
-    const totals = new Map([
-      [1, { muscleG: 1750, boneG: 525, organsG: 525, liverG: 175, vegG: 350, fruitsG: 175 }],
-    ]);
-    const leftover = leftoverFromPlans([p], totals);
-    expect(leftover).toEqual({
-      muscleG: 0,
-      boneG: 0,
-      organsG: 0,
-      liverG: 0,
-      vegG: 0,
-      fruitsG: 0,
-    });
-  });
-
-  it("missing totals for a plan are treated as zero contribution", () => {
-    const p = plan();
-    const leftover = leftoverFromPlans([p], new Map());
-    expect(leftover.muscleG).toBe(0);
-  });
-
-  it("sums surplus across multiple over-bought plans, component by component", () => {
-    const planA = plan({ id: 1, targetBoneG: 500 });
-    const planB = plan({ id: 2, targetBoneG: 500 });
-    const totals = new Map([
-      [1, { muscleG: 1750, boneG: 600, organsG: 525, liverG: 175, vegG: 350, fruitsG: 175 }],
-      [2, { muscleG: 1750, boneG: 700, organsG: 525, liverG: 175, vegG: 350, fruitsG: 175 }],
-    ]);
-    const leftover = leftoverFromPlans([planA, planB], totals);
-    expect(leftover.boneG).toBe(300); // 100 + 200
   });
 });
 

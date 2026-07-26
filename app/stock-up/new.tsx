@@ -11,15 +11,13 @@ import {
   View,
 } from "react-native";
 
-import { insertPurchase } from "../../lib/db/queries/purchases";
-import { createStockUp, getStockUp, setStockUpStartedAt } from "../../lib/db/queries/stockUp";
+import { createStockUp, setStockUpStartedAt } from "../../lib/db/queries/stockUp";
 import {
   ageMonths,
   calculateBarf,
   compositionFor,
   parseCompositionOverride,
 } from "../../lib/domain/barf";
-import { recomputeStockUpStatus } from "../../lib/domain/recomputeStockUpStatus";
 import { computeTargets, ROW_COLOR, ROW_LABEL, ROW_ORDER } from "../../lib/domain/stockUp";
 import { useActivePetId } from "../../lib/hooks/useActivePet";
 import { usePet } from "../../lib/hooks/usePets";
@@ -29,49 +27,10 @@ import { DateField } from "../../lib/ui/DateField";
 import { Field, Input } from "../../lib/ui/Field";
 
 export default function NewStockUp() {
-  const params = useLocalSearchParams<{
-    petId?: string;
-    leftoverMuscleG?: string;
-    leftoverBoneG?: string;
-    leftoverOrgansG?: string;
-    leftoverLiverG?: string;
-    leftoverVegG?: string;
-    leftoverFruitsG?: string;
-  }>();
+  const params = useLocalSearchParams<{ petId?: string }>();
   const petIdParam = params.petId;
   const activeId = useActivePetId();
   const qc = useQueryClient();
-
-  const carryover = useMemo(() => {
-    const parse = (s: string | undefined) => {
-      if (!s) return 0;
-      const n = parseInt(s, 10);
-      return Number.isFinite(n) && n > 0 ? n : 0;
-    };
-    return {
-      muscleG: parse(params.leftoverMuscleG),
-      boneG: parse(params.leftoverBoneG),
-      organsG: parse(params.leftoverOrgansG),
-      liverG: parse(params.leftoverLiverG),
-      vegG: parse(params.leftoverVegG),
-      fruitsG: parse(params.leftoverFruitsG),
-    };
-  }, [
-    params.leftoverMuscleG,
-    params.leftoverBoneG,
-    params.leftoverOrgansG,
-    params.leftoverLiverG,
-    params.leftoverVegG,
-    params.leftoverFruitsG,
-  ]);
-  const carryoverTotalG =
-    carryover.muscleG +
-    carryover.boneG +
-    carryover.organsG +
-    carryover.liverG +
-    carryover.vegG +
-    carryover.fruitsG;
-  const hasCarryover = carryoverTotalG > 0;
 
   const petId = petIdParam ? Number(petIdParam) : activeId.data ?? null;
   const pet = usePet(petId);
@@ -132,23 +91,6 @@ export default function NewStockUp() {
         dailyGramsSnapshot: preview.dailyGrams,
         targets: preview.targets,
       });
-      if (hasCarryover) {
-        await insertPurchase({
-          petId,
-          purchasedAt: new Date(),
-          grams: carryoverTotalG,
-          animalPartId: null,
-          meatG: carryover.muscleG || null,
-          boneG: carryover.boneG || null,
-          organsG: carryover.organsG || null,
-          liverG: carryover.liverG || null,
-          vegG: carryover.vegG || null,
-          fruitsG: carryover.fruitsG || null,
-          stockUpId: id,
-        });
-        const plan = await getStockUp(id);
-        if (plan) await recomputeStockUpStatus(plan);
-      }
       const [y, m, d] = startDate.split("-").map((s) => parseInt(s, 10));
       if (Number.isFinite(y) && Number.isFinite(m) && Number.isFinite(d)) {
         await setStockUpStartedAt(id, new Date(y, m - 1, d));
@@ -214,33 +156,6 @@ export default function NewStockUp() {
                   <View key={k} className="flex-row items-center justify-between">
                     <View className="flex-row items-center gap-2">
                       <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: ROW_COLOR[k] }} />
-                      <Text className="text-sm text-ink">{ROW_LABEL[k]}</Text>
-                    </View>
-                    <Text className="text-sm font-medium text-ink">{v} g</Text>
-                  </View>
-                );
-              })}
-            </View>
-          </Card>
-        )}
-
-        {hasCarryover && (
-          <Card className="gap-2">
-            <Text className="text-sm font-semibold text-ink">Carryover from leftovers</Text>
-            <Text className="text-xs text-muted">
-              These will be added as a starter entry on the new plan, so the targets show them as
-              already covered.
-            </Text>
-            <View className="gap-1 mt-1">
-              {ROW_ORDER.map((k) => {
-                const v = carryover[k];
-                if (v <= 0) return null;
-                return (
-                  <View key={k} className="flex-row items-center justify-between">
-                    <View className="flex-row items-center gap-2">
-                      <View
-                        style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: ROW_COLOR[k] }}
-                      />
                       <Text className="text-sm text-ink">{ROW_LABEL[k]}</Text>
                     </View>
                     <Text className="text-sm font-medium text-ink">{v} g</Text>
