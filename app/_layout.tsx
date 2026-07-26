@@ -5,7 +5,7 @@ import { Stack, useRouter } from "expo-router";
 import * as Notifications from "expo-notifications";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useMemo, useRef } from "react";
-import { ActivityIndicator, AppState, View } from "react-native";
+import { ActivityIndicator, AppState, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
@@ -46,7 +46,9 @@ export default function RootLayout() {
   if (error) {
     return (
       <View className="flex-1 items-center justify-center bg-bg p-6">
-        <ActivityIndicator />
+        <Text className="text-sm text-bad text-center">
+          Database migration failed: {error.message}
+        </Text>
       </View>
     );
   }
@@ -65,9 +67,9 @@ export default function RootLayout() {
           <StatusBar style="dark" />
           <Stack
             screenOptions={{
-              headerStyle: { backgroundColor: "#fafafa" },
+              headerStyle: { backgroundColor: "#fff7ec" },
               headerShadowVisible: false,
-              contentStyle: { backgroundColor: "#fafafa" },
+              contentStyle: { backgroundColor: "#fff7ec" },
             }}
           >
             <Stack.Screen name="index" options={{ headerShown: false }} />

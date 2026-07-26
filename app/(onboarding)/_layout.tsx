@@ -5,10 +5,10 @@ export default function OnboardingLayout() {
     <Stack
       screenOptions={{
         headerShadowVisible: false,
-        headerStyle: { backgroundColor: "#fafafa" },
+        headerStyle: { backgroundColor: "#fff7ec" },
         headerTitle: "",
         headerBackTitle: "Back",
-        contentStyle: { backgroundColor: "#fafafa" },
+        contentStyle: { backgroundColor: "#fff7ec" },
       }}
     />
   );

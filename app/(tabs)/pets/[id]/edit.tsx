@@ -12,7 +12,7 @@ import {
 } from "../../../../lib/domain/barf";
 import { recomputeStock } from "../../../../lib/domain/stock";
 import { usePet } from "../../../../lib/hooks/usePets";
-import { BirthdateField } from "../../../../lib/ui/BirthdateField";
+import { DateField } from "../../../../lib/ui/DateField";
 import { Button } from "../../../../lib/ui/Button";
 import { Card } from "../../../../lib/ui/Card";
 import { Field, Input } from "../../../../lib/ui/Field";
@@ -151,7 +151,7 @@ export default function EditPet() {
             <Input value={weightText} onChangeText={setWeightText} keyboardType="decimal-pad" />
           </Field>
           <Field label="Birthdate">
-            <BirthdateField value={birthdate} onChange={setBirthdate} />
+            <DateField value={birthdate} onChange={setBirthdate} />
           </Field>
           <Field label="Activity">
             <SegmentedControl

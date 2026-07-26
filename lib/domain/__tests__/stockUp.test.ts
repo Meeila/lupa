@@ -1,5 +1,11 @@
 import type { StockUpPlan } from "../../db/schema";
-import { computeTargets, leftoverFromPlans, planProgress } from "../stockUp";
+import {
+  activePlan,
+  computeTargets,
+  leftoverFromPlans,
+  planCoverage,
+  planProgress,
+} from "../stockUp";
 
 const ADULT_DOG_RATIOS = {
   muscle: 0.5,
@@ -168,5 +174,84 @@ describe("leftoverFromPlans", () => {
     ]);
     const leftover = leftoverFromPlans([planA, planB], totals);
     expect(leftover.boneG).toBe(300); // 100 + 200
+  });
+});
+
+describe("planCoverage", () => {
+  // Local calendar day — toISOString() would shift midnight into the previous
+  // day in any timezone ahead of UTC.
+  const iso = (d: Date | null) =>
+    d
+      ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
+      : null;
+
+  it("a plan starting in the future covers its whole window", () => {
+    // 10-day plan starting Jul 26 → 10 days left, Jul 26 through Aug 4.
+    const c = planCoverage(new Date(2026, 6, 26), 10, new Date(2026, 6, 10));
+    expect(c.daysLeft).toBe(10);
+    expect(iso(c.from)).toBe("2026-07-26");
+    expect(iso(c.to)).toBe("2026-08-04");
+  });
+
+  it("a plan starting today covers the days after today", () => {
+    const c = planCoverage(new Date(2026, 6, 10), 10, new Date(2026, 6, 10));
+    expect(c.daysLeft).toBe(9);
+    expect(iso(c.from)).toBe("2026-07-11");
+    expect(iso(c.to)).toBe("2026-07-19");
+  });
+
+  it("counts down as an underway plan is consumed", () => {
+    const c = planCoverage(new Date(2026, 6, 5), 10, new Date(2026, 6, 10));
+    expect(c.daysLeft).toBe(4); // Jul 11-14
+    expect(iso(c.from)).toBe("2026-07-11");
+    expect(iso(c.to)).toBe("2026-07-14");
+  });
+
+  it("ignores the time of day on the start date", () => {
+    const c = planCoverage(new Date(2026, 6, 26, 23, 30), 10, new Date(2026, 6, 10, 1, 5));
+    expect(c.daysLeft).toBe(10);
+    expect(iso(c.from)).toBe("2026-07-26");
+  });
+
+  it("reports nothing left once the window has passed", () => {
+    const c = planCoverage(new Date(2026, 6, 1), 10, new Date(2026, 6, 20));
+    expect(c.daysLeft).toBe(0);
+    expect(c.from).toBeNull();
+    expect(c.to).toBeNull();
+  });
+
+  it("the last covered day still counts as zero days ahead", () => {
+    const c = planCoverage(new Date(2026, 6, 1), 10, new Date(2026, 6, 10));
+    expect(c.daysLeft).toBe(0);
+  });
+});
+
+describe("activePlan", () => {
+  const now = new Date(2026, 6, 10);
+
+  it("ignores plans without a start day", () => {
+    expect(activePlan([plan({ startedAt: null })], now)).toBeNull();
+  });
+
+  it("ignores used-up and archived plans", () => {
+    const spent = plan({ id: 1, startedAt: new Date(2026, 5, 1), targetDays: 10 });
+    const archived = plan({
+      id: 2,
+      startedAt: new Date(2026, 6, 20),
+      targetDays: 10,
+      archivedAt: new Date(2026, 6, 9),
+    });
+    expect(activePlan([spent, archived], now)).toBeNull();
+  });
+
+  it("prefers the plan underway over one starting later", () => {
+    const underway = plan({ id: 1, startedAt: new Date(2026, 6, 8), targetDays: 10 });
+    const upcoming = plan({ id: 2, startedAt: new Date(2026, 6, 20), targetDays: 10 });
+    expect(activePlan([upcoming, underway], now)?.id).toBe(1);
+  });
+
+  it("falls through to an upcoming plan when nothing is underway", () => {
+    const upcoming = plan({ id: 2, startedAt: new Date(2026, 6, 26), targetDays: 10 });
+    expect(activePlan([upcoming], now)?.id).toBe(2);
   });
 });

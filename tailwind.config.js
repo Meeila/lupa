@@ -6,18 +6,18 @@ module.exports = {
     extend: {
       colors: {
         brand: {
-          DEFAULT: "#7c3aed",
+          DEFAULT: "#fd4900",
           fg: "#ffffff",
-          soft: "#ede9fe",
+          soft: "#fff4de",
         },
-        bg: "#fafafa",
-        card: "#ffffff",
-        ink: "#171717",
-        muted: "#737373",
-        border: "#e5e5e5",
-        good: "#16a34a",
-        warn: "#d97706",
-        bad: "#dc2626",
+        bg: "#fff7ec",
+        card: "#fff9f1",
+        ink: "#410600",
+        muted: "#ab6b43",
+        border: "#ffd6a3",
+        good: "#759900",
+        warn: "#ff8b16",
+        bad: "#fd4900",
       },
       fontFamily: {
         sans: ["System"],

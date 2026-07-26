@@ -41,11 +41,11 @@ export const ROW_LABEL: Record<RowKey, string> = {
 };
 
 export const ROW_COLOR: Record<RowKey, string> = {
-  muscleG: "#7c3aed",
-  boneG: "#a3a3a3",
-  organsG: "#d97706",
-  liverG: "#dc2626",
-  vegG: "#16a34a",
+  muscleG: "#fd4900",
+  boneG: "#ab6b43",
+  organsG: "#ff8b16",
+  liverG: "#9a3412",
+  vegG: "#759900",
   fruitsG: "#ec4899",
 };
 
@@ -105,6 +105,70 @@ export function leftoverFromPlans(
     out.fruitsG += Math.max(0, totals.fruitsG - p.targetFruitsG);
   }
   return out;
+}
+
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+function startOfLocalDay(d: Date): Date {
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+}
+
+/** Whole calendar days from `a` to `b`; rounding absorbs DST-shortened days. */
+function calendarDaysBetween(a: Date, b: Date): number {
+  return Math.round((startOfLocalDay(b).getTime() - startOfLocalDay(a).getTime()) / MS_PER_DAY);
+}
+
+export type PlanCoverage = {
+  /** Days of food still ahead — always equals the number of days in [from, to]. */
+  daysLeft: number;
+  /** First covered day, or null once the plan is used up. */
+  from: Date | null;
+  /** Last covered day, or null once the plan is used up. */
+  to: Date | null;
+};
+
+/**
+ * The stretch of days a started plan still covers. A plan whose start day is in
+ * the future covers its whole window (a 10-day plan starting July 26 shows 10
+ * days left, July 26–Aug 4); once it is underway, only the days after today
+ * remain, so the count always matches what the calendar highlights.
+ */
+export function planCoverage(
+  startedAt: Date,
+  targetDays: number,
+  now: Date = new Date(),
+): PlanCoverage {
+  const start = startOfLocalDay(startedAt);
+  const today = startOfLocalDay(now);
+  const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + targetDays - 1);
+
+  if (start.getTime() > today.getTime()) {
+    return { daysLeft: targetDays, from: start, to: end };
+  }
+
+  const daysLeft = calendarDaysBetween(today, end);
+  if (daysLeft <= 0) return { daysLeft: 0, from: null, to: null };
+  return {
+    daysLeft,
+    from: new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1),
+    to: end,
+  };
+}
+
+/**
+ * The plan the Today screen should count down: the earliest-starting plan that
+ * still covers today or begins later. Plans already used up are ignored so the
+ * screen falls back to plain stock tracking.
+ */
+export function activePlan<T extends Pick<StockUpPlan, "startedAt" | "targetDays" | "archivedAt">>(
+  plans: T[],
+  now: Date = new Date(),
+): T | null {
+  const live = plans
+    .filter((p) => p.startedAt != null && p.archivedAt == null)
+    .filter((p) => planCoverage(p.startedAt!, p.targetDays, now).daysLeft > 0)
+    .sort((a, b) => a.startedAt!.getTime() - b.startedAt!.getTime());
+  return live[0] ?? null;
 }
 
 export function planProgress(plan: StockUpPlan, totals: StockUpTotals): PlanProgress {

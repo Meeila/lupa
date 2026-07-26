@@ -91,14 +91,14 @@ export function PhotoField({ uri, species, onChange }: Props) {
             borderRadius: 64,
             padding: 4,
             borderWidth: 2,
-            borderColor: "#ede9fe",
+            borderColor: "#fff4de",
             backgroundColor: "#fff",
           }}
         >
           <PhotoAvatar uri={uri ?? null} species={species} size="xl" />
         </View>
       </TouchableOpacity>
-      <Text style={{ fontSize: 12, color: "#7c3aed", fontWeight: "600" }}>
+      <Text style={{ fontSize: 12, color: "#fd4900", fontWeight: "600" }}>
         {uri ? "Tap to change photo" : "Tap to add photo"}
       </Text>
     </View>

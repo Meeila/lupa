@@ -25,19 +25,22 @@ export function PhotoAvatar({
   uri,
   species,
   size = "md",
+  shape = "circle",
 }: {
   uri?: string | null;
   species?: "dog" | "cat";
-  size?: Size;
+  size?: Size | number;
+  shape?: "circle" | "square";
 }) {
-  const px = SIZE_PX[size];
-  const radius = px / 2;
+  const px = typeof size === "number" ? size : SIZE_PX[size];
+  const radius = shape === "square" ? 10 : px / 2;
+  const border = shape === "square" ? { borderWidth: 1, borderColor: "#ffd6a3" } : null;
 
   if (uri) {
     return (
       <Image
         source={{ uri }}
-        style={{ width: px, height: px, borderRadius: radius, backgroundColor: "#e5e5e5" }}
+        style={{ width: px, height: px, borderRadius: radius, backgroundColor: "#ffecd2", ...border }}
         contentFit="cover"
       />
     );
@@ -49,12 +52,15 @@ export function PhotoAvatar({
         width: px,
         height: px,
         borderRadius: radius,
-        backgroundColor: "#ede9fe",
+        backgroundColor: "#fff4de",
         alignItems: "center",
         justifyContent: "center",
+        ...border,
       }}
     >
-      <Text style={{ fontSize: EMOJI_FONT_PX[size] }}>{speciesEmoji(species)}</Text>
+      <Text style={{ fontSize: typeof size === "number" ? Math.round(px * 0.55) : EMOJI_FONT_PX[size] }}>
+        {speciesEmoji(species)}
+      </Text>
     </View>
   );
 }

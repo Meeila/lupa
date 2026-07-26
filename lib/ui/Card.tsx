@@ -8,7 +8,7 @@ export function Card({ className, ...rest }: Props) {
     <View
       {...rest}
       className={cn(
-        "bg-card rounded-2xl border border-border p-4 shadow-sm",
+        "bg-card rounded-[10px] border border-border p-4 shadow-sm",
         className,
       )}
     />

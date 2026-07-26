@@ -8,6 +8,12 @@ type Props = {
   value: string | null | undefined;
   onChange: (yyyy_mm_dd: string) => void;
   placeholder?: string;
+  /** Modal header — name the thing being picked. */
+  title?: string;
+  minimumDate?: Date;
+  maximumDate?: Date;
+  /** Where the spinner starts when no value is set yet. */
+  defaultDate?: Date;
 };
 
 function formatISO(d: Date): string {
@@ -21,31 +27,49 @@ function formatHuman(d: Date): string {
   return d.toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
 }
 
-const DEFAULT_PUPPY_AGE = () => {
+const TWO_YEARS_AGO = () => {
   const d = new Date();
   d.setFullYear(d.getFullYear() - 2);
   return d;
 };
 
-export function BirthdateField({ value, onChange, placeholder = "Pick a date" }: Props) {
+const TWENTY_FIVE_YEARS_AGO = () => {
+  const d = new Date();
+  d.setFullYear(d.getFullYear() - 25);
+  return d;
+};
+
+export function DateField({
+  value,
+  onChange,
+  placeholder = "Pick a date",
+  title = "Birthdate",
+  minimumDate,
+  maximumDate,
+  defaultDate,
+}: Props) {
+  const fallbackDate = defaultDate ?? TWO_YEARS_AGO();
   const initialDate = useMemo(() => {
-    if (!value) return DEFAULT_PUPPY_AGE();
+    if (!value) return fallbackDate;
     const parts = value.split("-");
-    if (parts.length !== 3) return DEFAULT_PUPPY_AGE();
+    if (parts.length !== 3) return fallbackDate;
     const [y, m, d] = parts.map((s) => parseInt(s, 10));
-    if (!Number.isFinite(y) || !Number.isFinite(m) || !Number.isFinite(d)) return DEFAULT_PUPPY_AGE();
+    if (!Number.isFinite(y) || !Number.isFinite(m) || !Number.isFinite(d)) return fallbackDate;
     return new Date(y, m - 1, d);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value]);
 
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<Date>(initialDate);
 
-  const maximumDate = new Date();
-  const minimumDate = new Date();
-  minimumDate.setFullYear(minimumDate.getFullYear() - 25);
+  const max = maximumDate ?? new Date();
+  const min = minimumDate ?? TWENTY_FIVE_YEARS_AGO();
 
   const openPicker = () => {
-    setDraft(initialDate);
+    // A stored value can sit outside the allowed range (e.g. a start day set
+    // before the plan moved to future-only dates) — open on the nearest legal day.
+    const clamped = initialDate < min ? min : initialDate > max ? max : initialDate;
+    setDraft(clamped);
     setOpen(true);
   };
 
@@ -79,7 +103,7 @@ export function BirthdateField({ value, onChange, placeholder = "Pick a date" }:
             onPress={(e) => e.stopPropagation()}
             style={{
               marginTop: "auto",
-              backgroundColor: "#ffffff",
+              backgroundColor: "#fff9f1",
               borderTopLeftRadius: 24,
               borderTopRightRadius: 24,
               paddingBottom: 16,
@@ -93,17 +117,15 @@ export function BirthdateField({ value, onChange, placeholder = "Pick a date" }:
                 paddingHorizontal: 16,
                 paddingVertical: 12,
                 borderBottomWidth: 1,
-                borderBottomColor: "#e5e5e5",
+                borderBottomColor: "#ffd6a3",
               }}
             >
               <TouchableOpacity activeOpacity={0.7} onPress={cancel}>
-                <Text style={{ fontSize: 16, color: "#737373" }}>Cancel</Text>
+                <Text style={{ fontSize: 16, color: "#ab6b43" }}>Cancel</Text>
               </TouchableOpacity>
-              <Text style={{ fontSize: 16, fontWeight: "600", color: "#171717" }}>
-                Birthdate
-              </Text>
+              <Text style={{ fontSize: 16, fontWeight: "600", color: "#410600" }}>{title}</Text>
               <TouchableOpacity activeOpacity={0.7} onPress={confirm}>
-                <Text style={{ fontSize: 16, fontWeight: "600", color: "#7c3aed" }}>Done</Text>
+                <Text style={{ fontSize: 16, fontWeight: "600", color: "#fd4900" }}>Done</Text>
               </TouchableOpacity>
             </View>
             <DateTimePicker
@@ -111,8 +133,8 @@ export function BirthdateField({ value, onChange, placeholder = "Pick a date" }:
               mode="date"
               display={Platform.OS === "ios" ? "spinner" : "spinner"}
               onChange={handleChange}
-              maximumDate={maximumDate}
-              minimumDate={minimumDate}
+              maximumDate={max}
+              minimumDate={min}
               style={{ alignSelf: "stretch" }}
             />
           </Pressable>

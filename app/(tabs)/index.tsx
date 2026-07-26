@@ -1,33 +1,48 @@
+import { FontAwesome6, MaterialCommunityIcons } from "@expo/vector-icons";
+import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useMemo } from "react";
 import { ActivityIndicator, RefreshControl, ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Calendar } from "react-native-calendars";
-import { format } from "date-fns";
+import { addDays, differenceInCalendarDays, format } from "date-fns";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { calculateBarf, parseCompositionOverride } from "../../lib/domain/barf";
+import { activePlan, planCoverage } from "../../lib/domain/stockUp";
 import { listStockUps } from "../../lib/db/queries/stockUp";
 import { useActivePetId } from "../../lib/hooks/useActivePet";
 import { usePet, usePets } from "../../lib/hooks/usePets";
 import { useStock } from "../../lib/hooks/useStock";
 import { Button } from "../../lib/ui/Button";
-import { Card } from "../../lib/ui/Card";
 import { PhotoAvatar } from "../../lib/ui/PhotoAvatar";
-import { Pill } from "../../lib/ui/Pill";
+
+const INK = "#410600";
+const MUTED = "#ab6b43";
+const ACCENT = "#fd4900";
+const TODAY_OUTLINE = "#ff8b16";
+
+/** Green when comfortable, amber at 2-3 days, red-orange at ≤1 (per design states). */
+function stateColor(daysLeft: number | null): string {
+  if (daysLeft == null) return MUTED;
+  if (daysLeft <= 1) return "#fd4900";
+  if (daysLeft <= 3) return "#ff8b16";
+  return "#759900";
+}
 
 export default function Today() {
   const qc = useQueryClient();
+  const insets = useSafeAreaInsets();
   const pets = usePets();
   const activeId = useActivePetId();
   const pet = usePet(activeId.data ?? null);
   const stock = useStock(activeId.data ?? null);
 
-  const activePlan = useQuery({
+  const currentPlan = useQuery({
     queryKey: ["active-plan", activeId.data],
     queryFn: async () => {
       if (!activeId.data) return null;
-      const plans = await listStockUps(activeId.data);
-      return plans.find((p) => p.startedAt != null) ?? null;
+      return activePlan(await listStockUps(activeId.data));
     },
     enabled: activeId.data != null,
   });
@@ -64,24 +79,90 @@ export default function Today() {
   return (
     <ScrollView
       className="bg-bg"
-      contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 40 }}
+      contentContainerStyle={{
+        paddingTop: insets.top + 16,
+        paddingHorizontal: 20,
+        paddingBottom: 120,
+        gap: 20,
+      }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refetchAll} />}
     >
-      <PetSwitcher
-        pets={pets.data ?? []}
-        activeId={activeId.data ?? null}
-      />
+      <PetSwitcher pets={pets.data ?? []} activeId={activeId.data ?? null} />
 
       <ScheduleCard
-        currentGrams={stock.data?.currentGrams ?? 0}
         daysLeft={stock.data?.daysLeft ?? null}
-        runoutDate={stock.data?.runoutDate ?? null}
-        startedAt={activePlan.data?.startedAt ?? null}
-        targetDays={activePlan.data?.targetDays ?? null}
-        onLogPurchase={() => router.push(`/purchase/new?petId=${activePet.id}`)}
+        startedAt={currentPlan.data?.startedAt ?? null}
+        targetDays={currentPlan.data?.targetDays ?? null}
       />
 
+      <Button
+        label="Plan a stock up"
+        onPress={() => router.push(`/stock-up/new?petId=${activePet.id}`)}
+      />
+
+      <View style={{ flexDirection: "row", gap: 8 }}>
+        <PhotoAvatar uri={activePet.photoUri} species={activePet.species} size={90} shape="square" />
+        <View style={{ flex: 1, gap: 8 }}>
+          <Text style={{ fontSize: 18, fontWeight: "600", color: INK }}>{activePet.name}</Text>
+          {calc && (
+            <View style={{ gap: 8 }}>
+              <Text style={{ fontSize: 14, color: MUTED }}>
+                Daily portion: {calc.dailyGrams}g
+              </Text>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 16 }}>
+                <NutrientStat grams={calc.breakdown.muscle + calc.breakdown.bone} label="meat and bone">
+                  <FontAwesome6 name="drumstick-bite" size={15} color={INK} />
+                </NutrientStat>
+                <NutrientStat grams={calc.breakdown.liver} label="liver">
+                  <LiverIcon />
+                </NutrientStat>
+                <NutrientStat grams={calc.breakdown.organs} label="giblets">
+                  <MaterialCommunityIcons name="stomach" size={16} color={INK} />
+                </NutrientStat>
+                <NutrientStat grams={calc.breakdown.fruits + calc.breakdown.veg} label="fruits and vegetables">
+                  <FontAwesome6 name="carrot" size={15} color={INK} />
+                </NutrientStat>
+              </View>
+            </View>
+          )}
+        </View>
+      </View>
     </ScrollView>
+  );
+}
+
+function NutrientStat({
+  grams,
+  label,
+  children,
+}: {
+  grams: number;
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <View
+      accessibilityLabel={`${grams} grams ${label}`}
+      style={{ flexDirection: "row", alignItems: "center", gap: 4 }}
+    >
+      <View style={{ width: 16, height: 16, alignItems: "center", justifyContent: "center" }}>
+        {children}
+      </View>
+      <Text style={{ fontSize: 14, color: MUTED }}>{grams}g</Text>
+    </View>
+  );
+}
+
+// Liver glyph exported from the Figma design (no Font Awesome equivalent).
+const LIVER_SVG = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M0.669315 10.5167C0.745809 10.9304 0.382466 12.7574 0.191233 13.6192C0.956165 15.1085 2.16731 14.3776 2.67726 13.8261C3.0916 12.7229 4.32187 10.6201 5.92822 11.0338C7.53458 11.4475 8.25489 10.7235 8.41425 10.3098C8.41425 8.48968 8.478 4.38052 8.50987 2.55346C7.68119 2.31215 5.52663 1.76748 3.53781 1.51928C1.05178 1.20902 0 4.72525 0 6.17311C0 7.62097 0.573699 9.9996 0.669315 10.5167Z" fill="${INK}"/><path d="M9.37042 9.99959V2.7603C16.6373 2.86372 16.2548 4.62183 15.7767 5.03551C15.2986 5.44918 13.0038 7.51755 12.4301 8.65515C11.9712 9.56524 10.1991 9.93065 9.37042 9.99959Z" fill="${INK}"/></svg>`;
+
+function LiverIcon() {
+  return (
+    <Image
+      source={{ uri: `data:image/svg+xml;utf8,${encodeURIComponent(LIVER_SVG)}` }}
+      style={{ width: 16, height: 16 }}
+      contentFit="contain"
+    />
   );
 }
 
@@ -90,130 +171,106 @@ function toISODate(d: Date): string {
 }
 
 function ScheduleCard({
-  currentGrams,
   daysLeft: stockDaysLeft,
-  runoutDate,
   startedAt,
   targetDays,
-  onLogPurchase,
 }: {
-  currentGrams: number;
   daysLeft: number | null;
-  runoutDate: Date | null;
   startedAt: Date | null;
   targetDays: number | null;
-  onLogPurchase: () => void;
 }) {
   const today = new Date();
   const todayISO = toISODate(today);
 
-  // When a start day is set, count days remaining from start rather than from last purchase.
-  const daysSinceStart =
-    startedAt != null
-      ? Math.floor((today.getTime() - startedAt.getTime()) / (1000 * 60 * 60 * 24))
-      : null;
-  const daysLeft =
+  // A started plan drives the countdown; otherwise fall back to plain stock tracking,
+  // which covers the days between tomorrow and the runout date.
+  const coverage =
     startedAt != null && targetDays != null
-      ? Math.max(0, targetDays - daysSinceStart!)
-      : stockDaysLeft;
+      ? planCoverage(startedAt, targetDays, today)
+      : {
+          daysLeft: stockDaysLeft,
+          from: stockDaysLeft != null && stockDaysLeft > 0 ? addDays(today, 1) : null,
+          to: stockDaysLeft != null && stockDaysLeft > 0 ? addDays(today, stockDaysLeft) : null,
+        };
 
-  const tone =
-    daysLeft == null
-      ? "neutral"
-      : daysLeft <= 3
-        ? "bad"
-        : daysLeft <= 7
-          ? "warn"
-          : "good";
-  const dayNumberColor =
-    tone === "bad" ? "#dc2626" : tone === "warn" ? "#d97706" : tone === "good" ? "#16a34a" : "#171717";
+  const daysLeft = coverage.daysLeft;
+  const color = stateColor(daysLeft);
 
-  const startISO = startedAt ? toISODate(startedAt) : null;
-  const runoutISO = runoutDate && !startedAt ? toISODate(runoutDate) : null;
-
-  const markedDates: Record<string, any> = {
-    [todayISO]: {
-      selected: true,
-      selectedColor: "#7c3aed",
-      selectedTextColor: "#ffffff",
+  const markedDates: Record<string, any> = {};
+  if (coverage.from && coverage.to) {
+    const span = Math.min(differenceInCalendarDays(coverage.to, coverage.from), 365);
+    for (let i = 0; i <= span; i++) {
+      markedDates[toISODate(addDays(coverage.from, i))] = {
+        customStyles: {
+          container: { backgroundColor: color, borderRadius: 10 },
+          text: { color: "#ffffff" },
+        },
+      };
+    }
+  }
+  // Today keeps its outline even when it falls inside the covered stretch.
+  markedDates[todayISO] = {
+    customStyles: {
+      container: {
+        ...(markedDates[todayISO]?.customStyles?.container ?? {}),
+        borderWidth: 1,
+        borderColor: TODAY_OUTLINE,
+        borderRadius: 10,
+      },
+      text: markedDates[todayISO]?.customStyles?.text ?? { color: INK },
     },
   };
-  if (startISO && startISO !== todayISO) {
-    markedDates[startISO] = {
-      selected: true,
-      selectedColor: "#16a34a",
-      selectedTextColor: "#ffffff",
-    };
-  }
-  if (runoutISO && runoutISO !== todayISO) {
-    markedDates[runoutISO] = {
-      selected: true,
-      selectedColor: "#dc2626",
-      selectedTextColor: "#ffffff",
-    };
-  }
 
   return (
-    <Card className="gap-3">
-      <View className="flex-row items-end gap-2">
-        <Text style={{ fontSize: 64, fontWeight: "800", color: dayNumberColor, lineHeight: 64 }}>
+    <View style={{ gap: 0 }}>
+      <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 4 }}>
+        <Text style={{ fontSize: 72, fontWeight: "800", color, lineHeight: 76 }}>
           {daysLeft != null ? daysLeft : "—"}
         </Text>
-        <Text className="pb-3 text-base text-muted">
+        <Text style={{ fontSize: 16, color: MUTED, paddingBottom: 12 }}>
           {daysLeft === 1 ? "day left" : "days left"}
         </Text>
       </View>
-      <Text className="text-xs text-muted">
-        {startedAt
-          ? `Started ${format(startedAt, "EEE, MMM d")} · day ${(daysSinceStart ?? 0) + 1} of ${targetDays}`
-          : currentGrams > 0
-            ? `${(currentGrams / 1000).toFixed(2)} kg remaining`
-            : "No stock — log a purchase to track."}
-        {!startedAt && runoutDate ? ` · runs out ${format(runoutDate, "EEE, MMM d")}` : null}
-      </Text>
 
-      <View className="mt-1 overflow-hidden rounded-2xl border border-border">
+      <View
+        style={{
+          borderRadius: 10,
+          overflow: "hidden",
+          backgroundColor: "#fff9f1",
+          borderWidth: 1,
+          borderColor: "#ffffff",
+        }}
+      >
         <Calendar
           current={todayISO}
           enableSwipeMonths
-          hideExtraDays
+          markingType="custom"
           markedDates={markedDates}
+          renderHeader={(date: any) => (
+            <View style={{ flex: 1, alignItems: "flex-start" }}>
+              <Text style={{ fontSize: 17, fontWeight: "600", color: INK }}>
+                {format(new Date(date), "MMMM yyyy")}
+              </Text>
+            </View>
+          )}
           theme={{
-            backgroundColor: "#ffffff",
-            calendarBackground: "#ffffff",
-            todayTextColor: "#7c3aed",
-            arrowColor: "#7c3aed",
-            textSectionTitleColor: "#737373",
-            monthTextColor: "#171717",
+            backgroundColor: "transparent",
+            calendarBackground: "transparent",
+            todayTextColor: INK,
+            dayTextColor: INK,
+            textDisabledColor: "#e0c39f",
+            arrowColor: ACCENT,
+            textSectionTitleColor: MUTED,
+            monthTextColor: INK,
             textMonthFontWeight: "600",
-            textDayFontSize: 14,
-            textMonthFontSize: 14,
-            textDayHeaderFontSize: 11,
+            textDayFontSize: 18,
+            textMonthFontSize: 17,
+            textDayHeaderFontSize: 13,
+            textDayHeaderFontWeight: "600",
           }}
         />
       </View>
-
-      <View className="flex-row items-center gap-3 mt-1">
-        <View className="flex-row items-center gap-1.5">
-          <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: "#7c3aed" }} />
-          <Text className="text-xs text-muted">Today</Text>
-        </View>
-        {startedAt && (
-          <View className="flex-row items-center gap-1.5">
-            <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: "#16a34a" }} />
-            <Text className="text-xs text-muted">Started</Text>
-          </View>
-        )}
-        {runoutDate && !startedAt && (
-          <View className="flex-row items-center gap-1.5">
-            <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: "#dc2626" }} />
-            <Text className="text-xs text-muted">Runs out</Text>
-          </View>
-        )}
-      </View>
-
-      <Button label="Log a purchase" onPress={onLogPurchase} />
-    </Card>
+    </View>
   );
 }
 

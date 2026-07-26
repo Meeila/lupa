@@ -29,11 +29,11 @@ export const COMPONENT_LABELS: Record<ComponentKey, string> = {
 };
 
 export const COMPONENT_COLORS: Record<ComponentKey, string> = {
-  muscle: "#7c3aed",
-  bone: "#a3a3a3",
-  organs: "#d97706",
-  liver: "#dc2626",
-  veg: "#16a34a",
+  muscle: "#fd4900",
+  bone: "#ab6b43",
+  organs: "#ff8b16",
+  liver: "#9a3412",
+  veg: "#759900",
   fruits: "#ec4899",
 };
 

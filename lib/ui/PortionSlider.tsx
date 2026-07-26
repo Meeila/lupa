@@ -98,14 +98,14 @@ export function PortionSlider({
   return (
     <View style={{ gap: 12 }}>
       <View style={{ flexDirection: "row", alignItems: "baseline", gap: 6 }}>
-        <Text style={{ fontSize: 28, fontWeight: "700", color: "#171717" }}>{pctLabel}</Text>
-        <Text style={{ fontSize: 13, color: "#737373" }}>{unitLabel}</Text>
+        <Text style={{ fontSize: 28, fontWeight: "700", color: "#410600" }}>{pctLabel}</Text>
+        <Text style={{ fontSize: 13, color: "#ab6b43" }}>{unitLabel}</Text>
       </View>
       <Text
         style={{
           fontSize: 12,
           fontWeight: "600",
-          color: inBand ? "#16a34a" : "#d97706",
+          color: inBand ? "#759900" : "#ff8b16",
         }}
       >
         {inBand ? "✓ In recommended range" : "⚠︎ Outside recommended range"}
@@ -123,7 +123,7 @@ export function PortionSlider({
           style={{
             height: TRACK_HEIGHT,
             borderRadius: 999,
-            backgroundColor: "#e5e5e5",
+            backgroundColor: "#ffecd2",
           }}
         />
         {bandWidth > 0 && (
@@ -136,7 +136,7 @@ export function PortionSlider({
               height: TRACK_HEIGHT,
               top: HIT_HEIGHT / 2 - TRACK_HEIGHT / 2,
               borderRadius: 999,
-              backgroundColor: "#7c3aed",
+              backgroundColor: "#fd4900",
               opacity: 0.65,
             }}
           />
@@ -152,7 +152,7 @@ export function PortionSlider({
             borderRadius: THUMB / 2,
             backgroundColor: "#ffffff",
             borderWidth: 2.5,
-            borderColor: inBand ? "#7c3aed" : "#d97706",
+            borderColor: inBand ? "#fd4900" : "#ff8b16",
             shadowColor: "#000",
             shadowOpacity: 0.15,
             shadowRadius: 4,
@@ -163,11 +163,11 @@ export function PortionSlider({
       </View>
 
       <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-        <Text style={{ fontSize: 11, color: "#737373" }}>{(min * 100).toFixed(1)}%</Text>
-        <Text style={{ fontSize: 11, color: "#7c3aed", fontWeight: "600" }}>
+        <Text style={{ fontSize: 11, color: "#ab6b43" }}>{(min * 100).toFixed(1)}%</Text>
+        <Text style={{ fontSize: 11, color: "#fd4900", fontWeight: "600" }}>
           recommended {(recommendedMin * 100).toFixed(1)}–{(recommendedMax * 100).toFixed(1)}%
         </Text>
-        <Text style={{ fontSize: 11, color: "#737373" }}>{(max * 100).toFixed(1)}%</Text>
+        <Text style={{ fontSize: 11, color: "#ab6b43" }}>{(max * 100).toFixed(1)}%</Text>
       </View>
     </View>
   );

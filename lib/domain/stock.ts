@@ -73,10 +73,13 @@ export async function recomputeStock(petId: number, now: Date = new Date()): Pro
   let notifScheduledFor: Date | null = null;
   if (runoutDate) {
     const settings = await getSettings();
-    const target = scheduledTriggerFor(runoutDate, settings.notifLeadDays, settings.notifHour);
-    if (target.getTime() > now.getTime()) {
-      notifId = await scheduleStockNotif(petId, pet.name, runoutDate, target);
-      notifScheduledFor = target;
+    // notifLeadDays < 0 means the reminder is disabled (see Profile screen).
+    if (settings.notifLeadDays >= 0) {
+      const target = scheduledTriggerFor(runoutDate, settings.notifLeadDays, settings.notifHour);
+      if (target.getTime() > now.getTime()) {
+        notifId = await scheduleStockNotif(petId, pet.name, runoutDate, target);
+        notifScheduledFor = target;
+      }
     }
   }
 

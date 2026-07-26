@@ -33,7 +33,7 @@ export function Input({ className, error, ...rest }: InputProps) {
         error && "border-bad",
         className,
       )}
-      placeholderTextColor="#a3a3a3"
+      placeholderTextColor="#c99f78"
       {...rest}
     />
   );

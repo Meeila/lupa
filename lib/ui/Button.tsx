@@ -25,7 +25,7 @@ export function Button({ label, variant = "primary", loading, className, disable
       activeOpacity={0.8}
       disabled={disabled || loading}
       className={cn(
-        "h-12 rounded-2xl items-center justify-center px-5",
+        "h-12 rounded-full items-center justify-center px-5",
         s.bg,
         (disabled || loading) && "opacity-50",
         className,

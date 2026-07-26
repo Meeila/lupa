@@ -159,7 +159,7 @@ export default function Stock() {
                   style={{
                     width: `${pct * 100}%`,
                     height: "100%",
-                    backgroundColor: progress?.complete ? "#16a34a" : "#7c3aed",
+                    backgroundColor: progress?.complete ? "#759900" : "#fd4900",
                   }}
                 />
               </View>
@@ -258,14 +258,14 @@ function HistoryPurchaseRow({
           <TouchableOpacity
             activeOpacity={0.8}
             onPress={() => { close(); onEdit(); }}
-            style={{ width: 80, backgroundColor: "#7c3aed", borderRadius: 16, alignItems: "center", justifyContent: "center", marginRight: 8 }}
+            style={{ width: 80, backgroundColor: "#ff8b16", borderRadius: 16, alignItems: "center", justifyContent: "center", marginRight: 8 }}
           >
             <Text style={{ color: "#fff", fontWeight: "600" }}>Edit</Text>
           </TouchableOpacity>
           <TouchableOpacity
             activeOpacity={0.8}
             onPress={handleDelete}
-            style={{ width: 80, backgroundColor: "#dc2626", borderRadius: 16, alignItems: "center", justifyContent: "center" }}
+            style={{ width: 80, backgroundColor: "#fd4900", borderRadius: 16, alignItems: "center", justifyContent: "center" }}
           >
             <Text style={{ color: "#fff", fontWeight: "600" }}>Delete</Text>
           </TouchableOpacity>

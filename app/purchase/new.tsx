@@ -246,28 +246,28 @@ export default function PurchaseForm() {
           <Card className="gap-2">
             <Text className="text-sm font-semibold text-ink">Dissection split</Text>
             <View className="mt-1 gap-1">
-              {split.muscleG > 0 && <SplitRow label="Muscle meat" grams={split.muscleG} color="#7c3aed" />}
-              {split.boneG > 0 && <SplitRow label="Bones" grams={split.boneG} color="#a3a3a3" />}
-              {split.liverG > 0 && <SplitRow label="Liver" grams={split.liverG} color="#dc2626" />}
-              {split.organsG > 0 && <SplitRow label="Other organs" grams={split.organsG} color="#d97706" />}
-              {split.vegG > 0 && <SplitRow label="Vegetables" grams={split.vegG} color="#16a34a" />}
+              {split.muscleG > 0 && <SplitRow label="Muscle meat" grams={split.muscleG} color="#fd4900" />}
+              {split.boneG > 0 && <SplitRow label="Bones" grams={split.boneG} color="#ab6b43" />}
+              {split.liverG > 0 && <SplitRow label="Liver" grams={split.liverG} color="#9a3412" />}
+              {split.organsG > 0 && <SplitRow label="Other organs" grams={split.organsG} color="#ff8b16" />}
+              {split.vegG > 0 && <SplitRow label="Vegetables" grams={split.vegG} color="#759900" />}
               {split.fruitsG > 0 && <SplitRow label="Fruits" grams={split.fruitsG} color="#ec4899" />}
             </View>
             <View className="mt-2 h-2 flex-row overflow-hidden rounded-full bg-border">
               {split.muscleG > 0 && (
-                <View style={{ flex: split.muscleG, backgroundColor: "#7c3aed" }} />
+                <View style={{ flex: split.muscleG, backgroundColor: "#fd4900" }} />
               )}
               {split.boneG > 0 && (
-                <View style={{ flex: split.boneG, backgroundColor: "#a3a3a3" }} />
+                <View style={{ flex: split.boneG, backgroundColor: "#ab6b43" }} />
               )}
               {split.liverG > 0 && (
-                <View style={{ flex: split.liverG, backgroundColor: "#dc2626" }} />
+                <View style={{ flex: split.liverG, backgroundColor: "#9a3412" }} />
               )}
               {split.organsG > 0 && (
-                <View style={{ flex: split.organsG, backgroundColor: "#d97706" }} />
+                <View style={{ flex: split.organsG, backgroundColor: "#ff8b16" }} />
               )}
               {split.vegG > 0 && (
-                <View style={{ flex: split.vegG, backgroundColor: "#16a34a" }} />
+                <View style={{ flex: split.vegG, backgroundColor: "#759900" }} />
               )}
               {split.fruitsG > 0 && (
                 <View style={{ flex: split.fruitsG, backgroundColor: "#ec4899" }} />
@@ -409,9 +409,9 @@ function PartPicker({
                                 <Pressable
                                   key={p.id}
                                   onPress={() => onPick(p)}
-                                  android_ripple={{ color: "#ede9fe" }}
+                                  android_ripple={{ color: "#fff4de" }}
                                   style={({ pressed }) => ({
-                                    backgroundColor: selected ? "#ede9fe" : pressed ? "#f5f5f5" : "transparent",
+                                    backgroundColor: selected ? "#fff4de" : pressed ? "#fff1dc" : "transparent",
                                   })}
                                 >
                                   <View

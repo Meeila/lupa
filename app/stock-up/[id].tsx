@@ -2,7 +2,7 @@ import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { usePet } from "../../lib/hooks/usePets";
-import { format } from "date-fns";
+import { format, startOfDay } from "date-fns";
 import { ActivityIndicator, Alert, FlatList, Text, TouchableOpacity, View } from "react-native";
 import ReanimatedSwipeable, {
   type SwipeableMethods,
@@ -30,7 +30,7 @@ import {
   ROW_ORDER,
   type RowKey,
 } from "../../lib/domain/stockUp";
-import { BirthdateField } from "../../lib/ui/BirthdateField";
+import { DateField } from "../../lib/ui/DateField";
 import { Button } from "../../lib/ui/Button";
 import { Card } from "../../lib/ui/Card";
 import { Pill } from "../../lib/ui/Pill";
@@ -306,45 +306,38 @@ function StartDayCard({
   startedAt: Date | null;
   onSet: (date: Date | null) => Promise<void>;
 }) {
-  // BirthdateField uses YYYY-MM-DD; format / parse around it.
+  // DateField uses YYYY-MM-DD; format / parse around it.
   const isoValue = startedAt ? format(startedAt, "yyyy-MM-dd") : null;
+  const today = startOfDay(new Date());
+  const upcoming = startedAt != null && startOfDay(startedAt) > today;
+  const oneYearOut = new Date(today.getFullYear() + 1, today.getMonth(), today.getDate());
+
+  const pickDate = async (v: string) => {
+    const [y, m, d] = v.split("-").map((s) => parseInt(s, 10));
+    if (Number.isFinite(y) && Number.isFinite(m) && Number.isFinite(d)) {
+      await onSet(new Date(y, m - 1, d));
+    }
+  };
+
   return (
     <Card className="gap-2">
-      {startedAt ? (
-        <>
-          <Text className="text-sm font-semibold text-ink">Feeding from this plan</Text>
-          <Text className="text-xs text-muted">
-            Started {format(startedAt, "EEE, MMM d, yyyy")}
-          </Text>
-          <BirthdateField
-            value={isoValue}
-            onChange={async (v) => {
-              const [y, m, d] = v.split("-").map((s) => parseInt(s, 10));
-              if (Number.isFinite(y) && Number.isFinite(m) && Number.isFinite(d)) {
-                await onSet(new Date(y, m - 1, d));
-              }
-            }}
-            placeholder="Change start day"
-          />
-        </>
-      ) : (
-        <>
-          <Text className="text-sm font-semibold text-ink">Set a start day</Text>
-          <Text className="text-xs text-muted">
-            Mark when you actually start feeding this batch — it'll unlock day-by-day tracking later.
-          </Text>
-          <BirthdateField
-            value={null}
-            onChange={async (v) => {
-              const [y, m, d] = v.split("-").map((s) => parseInt(s, 10));
-              if (Number.isFinite(y) && Number.isFinite(m) && Number.isFinite(d)) {
-                await onSet(new Date(y, m - 1, d));
-              }
-            }}
-            placeholder="Tap to pick a date"
-          />
-        </>
-      )}
+      <Text className="text-sm font-semibold text-ink">
+        {startedAt ? "Feeding from this plan" : "Set a start day"}
+      </Text>
+      <Text className="text-xs text-muted">
+        {startedAt
+          ? `${upcoming ? "Starts" : "Started"} ${format(startedAt, "EEE, MMM d, yyyy")}`
+          : "Pick the day you'll start feeding this batch — today or later."}
+      </Text>
+      <DateField
+        value={isoValue}
+        onChange={pickDate}
+        placeholder={startedAt ? "Change start day" : "Tap to pick a date"}
+        title="Start day"
+        minimumDate={today}
+        maximumDate={oneYearOut}
+        defaultDate={today}
+      />
     </Card>
   );
 }
@@ -375,7 +368,7 @@ function PlanTargetRow({
                 width: 18,
                 height: 18,
                 borderRadius: 9,
-                backgroundColor: "#16a34a",
+                backgroundColor: "#759900",
                 alignItems: "center",
                 justifyContent: "center",
                 marginLeft: 4,
@@ -387,7 +380,7 @@ function PlanTargetRow({
         </View>
         <Text
           className="text-sm font-medium"
-          style={{ color: done ? "#16a34a" : "#171717" }}
+          style={{ color: done ? "#759900" : "#410600" }}
         >
           {currentG} / {targetG} g
         </Text>
@@ -396,11 +389,11 @@ function PlanTargetRow({
         style={{
           height: 6,
           borderRadius: 4,
-          backgroundColor: "#e5e5e5",
+          backgroundColor: "#ffecd2",
           overflow: "hidden",
         }}
       >
-        <View style={{ width: `${pct * 100}%`, height: "100%", backgroundColor: done ? "#16a34a" : color }} />
+        <View style={{ width: `${pct * 100}%`, height: "100%", backgroundColor: done ? "#759900" : color }} />
       </View>
     </View>
   );
@@ -451,7 +444,7 @@ function PlanPurchaseRow({
             }}
             style={{
               width: 80,
-              backgroundColor: "#7c3aed",
+              backgroundColor: "#ff8b16",
               borderRadius: 16,
               alignItems: "center",
               justifyContent: "center",
@@ -465,7 +458,7 @@ function PlanPurchaseRow({
             onPress={handleDelete}
             style={{
               width: 80,
-              backgroundColor: "#dc2626",
+              backgroundColor: "#fd4900",
               borderRadius: 16,
               alignItems: "center",
               justifyContent: "center",

@@ -18,10 +18,9 @@ export function SegmentedControl<T extends string | number>({
     <View
       style={{
         flexDirection: "row",
-        gap: 4,
-        borderRadius: 16,
-        backgroundColor: "rgba(229,229,229,0.4)",
-        padding: 4,
+        borderRadius: 50,
+        backgroundColor: "#fff4e6",
+        padding: 2,
       }}
     >
       {options.map((opt) => {
@@ -33,23 +32,21 @@ export function SegmentedControl<T extends string | number>({
             onPress={() => onChange(opt.value)}
             style={{
               flex: 1,
-              borderRadius: 12,
+              borderRadius: 100,
               paddingHorizontal: 12,
               paddingVertical: 8,
               alignItems: "center",
               justifyContent: "center",
-              backgroundColor: active ? "#ffffff" : "transparent",
-              shadowColor: active ? "#000" : "transparent",
-              shadowOffset: { width: 0, height: 1 },
-              shadowOpacity: active ? 0.05 : 0,
-              shadowRadius: 2,
+              backgroundColor: active ? "#fff7ec" : "transparent",
+              borderWidth: 1,
+              borderColor: active ? "#ffd6a3" : "transparent",
             }}
           >
             <Text
               style={{
-                fontSize: 14,
+                fontSize: 12,
                 fontWeight: active ? "600" : "400",
-                color: active ? "#171717" : "#737373",
+                color: active ? "#410600" : "#ab6b43",
               }}
             >
               {opt.label}

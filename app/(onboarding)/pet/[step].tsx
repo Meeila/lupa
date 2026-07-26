@@ -12,7 +12,7 @@ import {
   sliderRange,
 } from "../../../lib/domain/barf";
 import { useOnboardingStore } from "../../../lib/store/onboarding";
-import { BirthdateField } from "../../../lib/ui/BirthdateField";
+import { DateField } from "../../../lib/ui/DateField";
 import { Button } from "../../../lib/ui/Button";
 import { Card } from "../../../lib/ui/Card";
 import { Field, Input } from "../../../lib/ui/Field";
@@ -196,7 +196,7 @@ function AgeStep({ onNext }: { onNext: () => void }) {
     <View className="gap-6">
       <Text className="text-2xl font-bold text-ink">Age & lifestyle</Text>
       <Field label="Birthdate" hint="Tap to pick a date" error={error}>
-        <BirthdateField
+        <DateField
           value={pet.birthdate}
           onChange={(v) => {
             setPet({ birthdate: v });
