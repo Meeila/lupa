@@ -244,8 +244,6 @@ function ScheduleCard({
           borderRadius: 10,
           overflow: "hidden",
           backgroundColor: colors.surface,
-          borderWidth: 1,
-          borderColor: "#ffffff",
         }}
       >
         <Calendar
