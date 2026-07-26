@@ -2,6 +2,7 @@ import * as FileSystem from "expo-file-system/legacy";
 import * as ImagePicker from "expo-image-picker";
 import { Alert, Text, TouchableOpacity, View } from "react-native";
 import { PhotoAvatar } from "./PhotoAvatar";
+import colors from "./colors";
 
 type Props = {
   uri: string | null | undefined;
@@ -91,14 +92,14 @@ export function PhotoField({ uri, species, onChange }: Props) {
             borderRadius: 64,
             padding: 4,
             borderWidth: 2,
-            borderColor: "#fff4de",
+            borderColor: colors.brandSoft,
             backgroundColor: "#fff",
           }}
         >
           <PhotoAvatar uri={uri ?? null} species={species} size="xl" />
         </View>
       </TouchableOpacity>
-      <Text style={{ fontSize: 12, color: "#fd4900", fontWeight: "600" }}>
+      <Text style={{ fontSize: 12, color: colors.brand, fontWeight: "600" }}>
         {uri ? "Tap to change photo" : "Tap to add photo"}
       </Text>
     </View>

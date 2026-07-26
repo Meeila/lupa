@@ -3,6 +3,7 @@ import DateTimePicker, {
 } from "@react-native-community/datetimepicker";
 import { useMemo, useState } from "react";
 import { Modal, Platform, Pressable, Text, TouchableOpacity, View } from "react-native";
+import colors from "./colors";
 
 type Props = {
   value: string | null | undefined;
@@ -103,7 +104,7 @@ export function DateField({
             onPress={(e) => e.stopPropagation()}
             style={{
               marginTop: "auto",
-              backgroundColor: "#fff9f1",
+              backgroundColor: colors.card,
               borderTopLeftRadius: 24,
               borderTopRightRadius: 24,
               paddingBottom: 16,
@@ -117,15 +118,15 @@ export function DateField({
                 paddingHorizontal: 16,
                 paddingVertical: 12,
                 borderBottomWidth: 1,
-                borderBottomColor: "#ffd6a3",
+                borderBottomColor: colors.border,
               }}
             >
               <TouchableOpacity activeOpacity={0.7} onPress={cancel}>
-                <Text style={{ fontSize: 16, color: "#ab6b43" }}>Cancel</Text>
+                <Text style={{ fontSize: 16, color: colors.muted }}>Cancel</Text>
               </TouchableOpacity>
-              <Text style={{ fontSize: 16, fontWeight: "600", color: "#410600" }}>{title}</Text>
+              <Text style={{ fontSize: 16, fontWeight: "600", color: colors.ink }}>{title}</Text>
               <TouchableOpacity activeOpacity={0.7} onPress={confirm}>
-                <Text style={{ fontSize: 16, fontWeight: "600", color: "#fd4900" }}>Done</Text>
+                <Text style={{ fontSize: 16, fontWeight: "600", color: colors.brand }}>Done</Text>
               </TouchableOpacity>
             </View>
             <DateTimePicker

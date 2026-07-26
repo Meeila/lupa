@@ -1,5 +1,6 @@
 import type { Breakdown } from "./barf";
 import type { StockUpPlan } from "../db/schema";
+import colors from "../ui/colors";
 
 /** Shape mirrors the totals returned by purchaseTotalsForStockUp — kept local to avoid a DB import. */
 export type StockUpTotals = {
@@ -41,11 +42,11 @@ export const ROW_LABEL: Record<RowKey, string> = {
 };
 
 export const ROW_COLOR: Record<RowKey, string> = {
-  muscleG: "#fd4900",
-  boneG: "#ab6b43",
-  organsG: "#ff8b16",
+  muscleG: colors.brand,
+  boneG: colors.muted,
+  organsG: colors.warn,
   liverG: "#9a3412",
-  vegG: "#759900",
+  vegG: colors.good,
   fruitsG: "#ec4899",
 };
 

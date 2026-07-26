@@ -1,6 +1,7 @@
 import { ageMonths, compositionFor, type Breakdown, type CalcResult } from "./barf";
 import type { PartComposition } from "./animalParts";
 import type { Pet, PetProfile } from "../db/schema";
+import colors from "../ui/colors";
 
 export type ComponentKey = "muscle" | "bone" | "organs" | "liver" | "veg" | "fruits";
 
@@ -29,11 +30,11 @@ export const COMPONENT_LABELS: Record<ComponentKey, string> = {
 };
 
 export const COMPONENT_COLORS: Record<ComponentKey, string> = {
-  muscle: "#fd4900",
-  bone: "#ab6b43",
-  organs: "#ff8b16",
+  muscle: colors.brand,
+  bone: colors.muted,
+  organs: colors.warn,
   liver: "#9a3412",
-  veg: "#759900",
+  veg: colors.good,
   fruits: "#ec4899",
 };
 

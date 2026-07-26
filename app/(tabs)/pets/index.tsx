@@ -17,10 +17,11 @@ import { Field, Input } from "../../../lib/ui/Field";
 import { PhotoAvatar } from "../../../lib/ui/PhotoAvatar";
 import { SegmentedControl } from "../../../lib/ui/SegmentedControl";
 import { TimeField } from "../../../lib/ui/TimeField";
+import colors from "../../../lib/ui/colors";
 
-const INK = "#410600";
-const MUTED = "#ab6b43";
-const ACCENT = "#fd4900";
+const INK = colors.ink;
+const MUTED = colors.muted;
+const ACCENT = colors.brand;
 
 export default function Profile() {
   const insets = useSafeAreaInsets();

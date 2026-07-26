@@ -14,6 +14,7 @@ import {
 } from "../../lib/db/queries/stockUp";
 import { getAnimalPart } from "../../lib/domain/animalParts";
 import { planProgress } from "../../lib/domain/stockUp";
+import colors from "../../lib/ui/colors";
 import { useActivePetId } from "../../lib/hooks/useActivePet";
 import { usePet } from "../../lib/hooks/usePets";
 import { Button } from "../../lib/ui/Button";
@@ -57,6 +58,7 @@ export default function Stock() {
 
   return (
     <FlatList
+      className="bg-bg"
       data={planList}
       keyExtractor={(p) => String(p.id)}
       contentContainerStyle={{
@@ -68,7 +70,7 @@ export default function Stock() {
       }}
       ListHeaderComponent={
         <View style={{ gap: 12 }}>
-          <Text style={{ fontSize: 20, fontWeight: "700", color: "#410600" }}>Stock</Text>
+          <Text style={{ fontSize: 20, fontWeight: "700", color: colors.ink }}>Stock</Text>
           <Button
             label="Plan a stock-up"
             onPress={() => router.push(`/stock-up/new?petId=${pet.data!.id}` as any)}
@@ -122,7 +124,7 @@ export default function Stock() {
                   style={{
                     width: `${pct * 100}%`,
                     height: "100%",
-                    backgroundColor: progress?.complete ? "#759900" : "#fd4900",
+                    backgroundColor: progress?.complete ? colors.good : colors.brand,
                   }}
                 />
               </View>
@@ -221,14 +223,14 @@ function HistoryPurchaseRow({
           <TouchableOpacity
             activeOpacity={0.8}
             onPress={() => { close(); onEdit(); }}
-            style={{ width: 80, backgroundColor: "#ff8b16", borderRadius: 16, alignItems: "center", justifyContent: "center", marginRight: 8 }}
+            style={{ width: 80, backgroundColor: colors.warn, borderRadius: 16, alignItems: "center", justifyContent: "center", marginRight: 8 }}
           >
             <Text style={{ color: "#fff", fontWeight: "600" }}>Edit</Text>
           </TouchableOpacity>
           <TouchableOpacity
             activeOpacity={0.8}
             onPress={handleDelete}
-            style={{ width: 80, backgroundColor: "#fd4900", borderRadius: 16, alignItems: "center", justifyContent: "center" }}
+            style={{ width: 80, backgroundColor: colors.bad, borderRadius: 16, alignItems: "center", justifyContent: "center" }}
           >
             <Text style={{ color: "#fff", fontWeight: "600" }}>Delete</Text>
           </TouchableOpacity>

@@ -1,3 +1,5 @@
+const colors = require("./lib/ui/colors");
+
 /** @type {import('tailwindcss').Config} */
 module.exports = {
   content: ["./app/**/*.{js,jsx,ts,tsx}", "./lib/**/*.{js,jsx,ts,tsx}"],
@@ -6,18 +8,18 @@ module.exports = {
     extend: {
       colors: {
         brand: {
-          DEFAULT: "#fd4900",
-          fg: "#ffffff",
-          soft: "#fff4de",
+          DEFAULT: colors.brand,
+          fg: colors.brandFg,
+          soft: colors.brandSoft,
         },
-        bg: "#fff7ec",
-        card: "#fff9f1",
-        ink: "#410600",
-        muted: "#ab6b43",
-        border: "#ffd6a3",
-        good: "#759900",
-        warn: "#ff8b16",
-        bad: "#fd4900",
+        bg: colors.bg,
+        card: colors.card,
+        ink: colors.ink,
+        muted: colors.muted,
+        border: colors.border,
+        good: colors.good,
+        warn: colors.warn,
+        bad: colors.bad,
       },
       fontFamily: {
         sans: ["System"],

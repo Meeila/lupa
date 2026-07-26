@@ -1,12 +1,13 @@
 import { Stack } from "expo-router";
+import colors from "../../../lib/ui/colors";
 
 export default function PetsLayout() {
   return (
     <Stack
       screenOptions={{
         headerShadowVisible: false,
-        headerStyle: { backgroundColor: "#fff7ec" },
-        contentStyle: { backgroundColor: "#fff7ec" },
+        headerStyle: { backgroundColor: colors.bg },
+        contentStyle: { backgroundColor: colors.bg },
       }}
     >
       <Stack.Screen name="index" options={{ title: "Profile", headerShown: false }} />

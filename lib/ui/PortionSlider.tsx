@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { PanResponder, Text, View } from "react-native";
+import colors from "./colors";
 
 type Props = {
   value: number;
@@ -98,14 +99,14 @@ export function PortionSlider({
   return (
     <View style={{ gap: 12 }}>
       <View style={{ flexDirection: "row", alignItems: "baseline", gap: 6 }}>
-        <Text style={{ fontSize: 28, fontWeight: "700", color: "#410600" }}>{pctLabel}</Text>
-        <Text style={{ fontSize: 13, color: "#ab6b43" }}>{unitLabel}</Text>
+        <Text style={{ fontSize: 28, fontWeight: "700", color: colors.ink }}>{pctLabel}</Text>
+        <Text style={{ fontSize: 13, color: colors.muted }}>{unitLabel}</Text>
       </View>
       <Text
         style={{
           fontSize: 12,
           fontWeight: "600",
-          color: inBand ? "#759900" : "#ff8b16",
+          color: inBand ? colors.good : colors.warn,
         }}
       >
         {inBand ? "✓ In recommended range" : "⚠︎ Outside recommended range"}
@@ -136,7 +137,7 @@ export function PortionSlider({
               height: TRACK_HEIGHT,
               top: HIT_HEIGHT / 2 - TRACK_HEIGHT / 2,
               borderRadius: 999,
-              backgroundColor: "#fd4900",
+              backgroundColor: colors.brand,
               opacity: 0.65,
             }}
           />
@@ -152,7 +153,7 @@ export function PortionSlider({
             borderRadius: THUMB / 2,
             backgroundColor: "#ffffff",
             borderWidth: 2.5,
-            borderColor: inBand ? "#fd4900" : "#ff8b16",
+            borderColor: inBand ? colors.brand : colors.warn,
             shadowColor: "#000",
             shadowOpacity: 0.15,
             shadowRadius: 4,
@@ -163,11 +164,11 @@ export function PortionSlider({
       </View>
 
       <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-        <Text style={{ fontSize: 11, color: "#ab6b43" }}>{(min * 100).toFixed(1)}%</Text>
-        <Text style={{ fontSize: 11, color: "#fd4900", fontWeight: "600" }}>
+        <Text style={{ fontSize: 11, color: colors.muted }}>{(min * 100).toFixed(1)}%</Text>
+        <Text style={{ fontSize: 11, color: colors.brand, fontWeight: "600" }}>
           recommended {(recommendedMin * 100).toFixed(1)}–{(recommendedMax * 100).toFixed(1)}%
         </Text>
-        <Text style={{ fontSize: 11, color: "#ab6b43" }}>{(max * 100).toFixed(1)}%</Text>
+        <Text style={{ fontSize: 11, color: colors.muted }}>{(max * 100).toFixed(1)}%</Text>
       </View>
     </View>
   );

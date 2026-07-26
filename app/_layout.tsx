@@ -15,6 +15,7 @@ import { listActivePets } from "../lib/db/queries/pets";
 import { recomputeAllPets } from "../lib/domain/stock";
 import { configureNotificationHandler } from "../lib/notifications/scheduler";
 import migrations from "../lib/db/migrations/migrations";
+import colors from "../lib/ui/colors";
 
 configureNotificationHandler();
 
@@ -67,9 +68,9 @@ export default function RootLayout() {
           <StatusBar style="dark" />
           <Stack
             screenOptions={{
-              headerStyle: { backgroundColor: "#fff7ec" },
+              headerStyle: { backgroundColor: colors.bg },
               headerShadowVisible: false,
-              contentStyle: { backgroundColor: "#fff7ec" },
+              contentStyle: { backgroundColor: colors.bg },
             }}
           >
             <Stack.Screen name="index" options={{ headerShown: false }} />

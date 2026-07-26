@@ -35,6 +35,7 @@ import { DateField } from "../../lib/ui/DateField";
 import { Button } from "../../lib/ui/Button";
 import { Card } from "../../lib/ui/Card";
 import { Pill } from "../../lib/ui/Pill";
+import colors from "../../lib/ui/colors";
 
 export default function StockUpDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -378,7 +379,7 @@ function PlanTargetRow({
                 width: 18,
                 height: 18,
                 borderRadius: 9,
-                backgroundColor: "#759900",
+                backgroundColor: colors.good,
                 alignItems: "center",
                 justifyContent: "center",
                 marginLeft: 4,
@@ -390,7 +391,7 @@ function PlanTargetRow({
         </View>
         <Text
           className="text-sm font-medium"
-          style={{ color: done ? "#759900" : "#410600" }}
+          style={{ color: done ? colors.good : colors.ink }}
         >
           {currentG} / {targetG} g
         </Text>
@@ -403,7 +404,7 @@ function PlanTargetRow({
           overflow: "hidden",
         }}
       >
-        <View style={{ width: `${pct * 100}%`, height: "100%", backgroundColor: done ? "#759900" : color }} />
+        <View style={{ width: `${pct * 100}%`, height: "100%", backgroundColor: done ? colors.good : color }} />
       </View>
     </View>
   );
@@ -454,7 +455,7 @@ function PlanPurchaseRow({
             }}
             style={{
               width: 80,
-              backgroundColor: "#ff8b16",
+              backgroundColor: colors.warn,
               borderRadius: 16,
               alignItems: "center",
               justifyContent: "center",
@@ -468,7 +469,7 @@ function PlanPurchaseRow({
             onPress={handleDelete}
             style={{
               width: 80,
-              backgroundColor: "#fd4900",
+              backgroundColor: colors.bad,
               borderRadius: 16,
               alignItems: "center",
               justifyContent: "center",

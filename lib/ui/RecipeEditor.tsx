@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Text, TouchableOpacity, View } from "react-native";
 import type { Breakdown } from "../domain/barf";
+import colors from "./colors";
 
 const ORDER: (keyof Breakdown)[] = ["muscle", "bone", "organs", "liver", "fruits", "veg"];
 const LABELS: Record<keyof Breakdown, string> = {
@@ -12,12 +13,12 @@ const LABELS: Record<keyof Breakdown, string> = {
   veg: "Vegetables",
 };
 const COLORS: Record<keyof Breakdown, string> = {
-  muscle: "#fd4900",
-  bone: "#ab6b43",
-  organs: "#ff8b16",
+  muscle: colors.brand,
+  bone: colors.muted,
+  organs: colors.warn,
   liver: "#9a3412",
   fruits: "#ec4899",
-  veg: "#759900",
+  veg: colors.good,
 };
 
 type Props = {
@@ -72,14 +73,14 @@ export function RecipeEditor({ value, defaults, dailyGrams, onChange, step = 0.0
   return (
     <View style={{ gap: 12 }}>
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-        <Text style={{ fontSize: 13, color: "#ab6b43" }}>
+        <Text style={{ fontSize: 13, color: colors.muted }}>
           Total {sumPct.toFixed(0)}%
         </Text>
         <Text
           style={{
             fontSize: 12,
             fontWeight: "600",
-            color: sumOk ? "#759900" : "#ff8b16",
+            color: sumOk ? colors.good : colors.warn,
           }}
         >
           {sumOk ? "✓ Balanced" : `Off by ${(sumPct - 100).toFixed(0)}%`}
@@ -111,11 +112,11 @@ export function RecipeEditor({ value, defaults, dailyGrams, onChange, step = 0.0
             >
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flex: 1 }}>
                 <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: COLORS[k] }} />
-                <Text style={{ fontSize: 14, color: "#410600" }}>{LABELS[k]}</Text>
+                <Text style={{ fontSize: 14, color: colors.ink }}>{LABELS[k]}</Text>
               </View>
 
               <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-                <Text style={{ fontSize: 12, color: "#ab6b43", minWidth: 64, textAlign: "right" }}>
+                <Text style={{ fontSize: 12, color: colors.muted, minWidth: 64, textAlign: "right" }}>
                   {grams} g
                 </Text>
                 <Stepper
@@ -135,7 +136,7 @@ export function RecipeEditor({ value, defaults, dailyGrams, onChange, step = 0.0
           onPress={reset}
           style={{ alignSelf: "flex-end", paddingVertical: 4, paddingHorizontal: 8 }}
         >
-          <Text style={{ fontSize: 12, fontWeight: "600", color: "#fd4900" }}>Reset to recommended</Text>
+          <Text style={{ fontSize: 12, fontWeight: "600", color: colors.brand }}>Reset to recommended</Text>
         </TouchableOpacity>
       )}
     </View>
@@ -157,9 +158,9 @@ function Stepper({
         flexDirection: "row",
         alignItems: "center",
         borderWidth: 1,
-        borderColor: "#ffd6a3",
+        borderColor: colors.border,
         borderRadius: 999,
-        backgroundColor: "#fff9f1",
+        backgroundColor: colors.card,
       }}
     >
       <TouchableOpacity
@@ -174,7 +175,7 @@ function Stepper({
           opacity: value <= 0 ? 0.35 : 1,
         }}
       >
-        <Text style={{ fontSize: 18, color: "#410600" }}>−</Text>
+        <Text style={{ fontSize: 18, color: colors.ink }}>−</Text>
       </TouchableOpacity>
       <Text
         style={{
@@ -182,7 +183,7 @@ function Stepper({
           textAlign: "center",
           fontSize: 14,
           fontWeight: "600",
-          color: "#410600",
+          color: colors.ink,
         }}
       >
         {value}%
@@ -199,7 +200,7 @@ function Stepper({
           opacity: value >= 100 ? 0.35 : 1,
         }}
       >
-        <Text style={{ fontSize: 18, color: "#410600" }}>+</Text>
+        <Text style={{ fontSize: 18, color: colors.ink }}>+</Text>
       </TouchableOpacity>
     </View>
   );

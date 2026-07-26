@@ -1,5 +1,6 @@
 import { Image } from "expo-image";
 import { Text, View } from "react-native";
+import colors from "./colors";
 
 type Size = "sm" | "md" | "lg" | "xl";
 
@@ -34,7 +35,7 @@ export function PhotoAvatar({
 }) {
   const px = typeof size === "number" ? size : SIZE_PX[size];
   const radius = shape === "square" ? 10 : px / 2;
-  const border = shape === "square" ? { borderWidth: 1, borderColor: "#ffd6a3" } : null;
+  const border = shape === "square" ? { borderWidth: 1, borderColor: colors.border } : null;
 
   if (uri) {
     return (
@@ -52,7 +53,7 @@ export function PhotoAvatar({
         width: px,
         height: px,
         borderRadius: radius,
-        backgroundColor: "#fff4de",
+        backgroundColor: colors.brandSoft,
         alignItems: "center",
         justifyContent: "center",
         ...border,

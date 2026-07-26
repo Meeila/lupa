@@ -4,8 +4,10 @@ import { Tabs } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-const ACTIVE = "#fd4900";
-const INACTIVE = "#410600";
+import colors from "../../lib/ui/colors";
+
+const ACTIVE = colors.brand;
+const INACTIVE = colors.ink;
 
 const TAB_ICONS: Record<string, string> = {
   index: "drumstick-bite",
@@ -66,9 +68,9 @@ function PillTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
                 gap: 2,
                 paddingVertical: 7,
                 borderRadius: 26,
-                backgroundColor: focused ? "#fff7ec" : "transparent",
+                backgroundColor: focused ? colors.bg : "transparent",
                 borderWidth: 1,
-                borderColor: focused ? "#ffd6a3" : "transparent",
+                borderColor: focused ? colors.border : "transparent",
               }}
             >
               <FontAwesome6 name={TAB_ICONS[route.name] ?? "circle"} size={20} color={color} />
@@ -85,7 +87,8 @@ export default function TabsLayout() {
   return (
     <Tabs
       tabBar={(props) => <PillTabBar {...props} />}
-      screenOptions={{ headerShown: false }}
+      // sceneStyle so a screen that doesn't paint its own background still sits on `bg`.
+      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.bg } }}
     >
       <Tabs.Screen name="index" options={{ title: "Today" }} />
       <Tabs.Screen name="stock" options={{ title: "Stock" }} />

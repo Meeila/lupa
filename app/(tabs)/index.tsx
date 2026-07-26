@@ -16,18 +16,19 @@ import { usePet, usePets } from "../../lib/hooks/usePets";
 import { useStock } from "../../lib/hooks/useStock";
 import { Button } from "../../lib/ui/Button";
 import { PhotoAvatar } from "../../lib/ui/PhotoAvatar";
+import colors from "../../lib/ui/colors";
 
-const INK = "#410600";
-const MUTED = "#ab6b43";
-const ACCENT = "#fd4900";
-const TODAY_OUTLINE = "#ff8b16";
+const INK = colors.ink;
+const MUTED = colors.muted;
+const ACCENT = colors.brand;
+const TODAY_OUTLINE = colors.warn;
 
 /** Green when comfortable, amber at 2-3 days, red-orange at ≤1 (per design states). */
 function stateColor(daysLeft: number | null): string {
   if (daysLeft == null) return MUTED;
-  if (daysLeft <= 1) return "#fd4900";
-  if (daysLeft <= 3) return "#ff8b16";
-  return "#759900";
+  if (daysLeft <= 1) return colors.brand;
+  if (daysLeft <= 3) return colors.warn;
+  return colors.good;
 }
 
 export default function Today() {
@@ -242,7 +243,7 @@ function ScheduleCard({
         style={{
           borderRadius: 10,
           overflow: "hidden",
-          backgroundColor: "#fff9f1",
+          backgroundColor: colors.card,
           borderWidth: 1,
           borderColor: "#ffffff",
         }}

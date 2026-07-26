@@ -1,4 +1,5 @@
 import { Text, TouchableOpacity, View } from "react-native";
+import colors from "./colors";
 
 type Option<T extends string | number> = { label: string; value: T };
 
@@ -37,16 +38,16 @@ export function SegmentedControl<T extends string | number>({
               paddingVertical: 8,
               alignItems: "center",
               justifyContent: "center",
-              backgroundColor: active ? "#fff7ec" : "transparent",
+              backgroundColor: active ? colors.bg : "transparent",
               borderWidth: 1,
-              borderColor: active ? "#ffd6a3" : "transparent",
+              borderColor: active ? colors.border : "transparent",
             }}
           >
             <Text
               style={{
                 fontSize: 12,
                 fontWeight: active ? "600" : "400",
-                color: active ? "#410600" : "#ab6b43",
+                color: active ? colors.ink : colors.muted,
               }}
             >
               {opt.label}
