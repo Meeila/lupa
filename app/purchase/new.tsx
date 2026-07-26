@@ -30,7 +30,9 @@ import {
   type AnimalPart,
   type PartCategory,
 } from "../../lib/domain/animalParts";
+import { getStockUp } from "../../lib/db/queries/stockUp";
 import { recomputeStock } from "../../lib/domain/stock";
+import { isPlanFeeding } from "../../lib/domain/stockUp";
 import { useActivePetId } from "../../lib/hooks/useActivePet";
 import { ensureNotificationPermission } from "../../lib/notifications/permissions";
 import { Button } from "../../lib/ui/Button";
@@ -118,6 +120,16 @@ export default function PurchaseForm() {
       Alert.alert("Enter a positive amount");
       return;
     }
+    if (!isEditing && stockUpId != null) {
+      const plan = await getStockUp(stockUpId);
+      if (plan && isPlanFeeding(plan.startedAt ?? null)) {
+        Alert.alert(
+          "Plan already started",
+          "This stock-up has started feeding, so its purchases are locked.",
+        );
+        return;
+      }
+    }
     setSubmitting(true);
     try {
       const fields = {
@@ -144,7 +156,6 @@ export default function PurchaseForm() {
       await recomputeStock(petId);
       // If this purchase is part of a plan, refresh its completion status.
       if (stockUpId) {
-        const { getStockUp } = await import("../../lib/db/queries/stockUp");
         const { recomputeStockUpStatus } = await import("../../lib/domain/recomputeStockUpStatus");
         const plan = await getStockUp(stockUpId);
         if (plan) await recomputeStockUpStatus(plan);

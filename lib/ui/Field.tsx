@@ -25,15 +25,23 @@ export function Field({ label, hint, error, children }: FieldProps) {
 
 type InputProps = TextInputProps & { error?: boolean };
 
-export function Input({ className, error, ...rest }: InputProps) {
+export function Input({ className, error, style, multiline, ...rest }: InputProps) {
   return (
     <TextInput
       className={cn(
-        "h-12 rounded-2xl border border-border bg-card px-4 text-base text-ink",
+        "h-12 rounded-2xl border border-border bg-card px-4 text-ink",
         error && "border-bad",
         className,
       )}
       placeholderTextColor="#c99f78"
+      multiline={multiline}
+      textAlignVertical="center"
+      style={[
+        // No lineHeight: on iOS a lineHeight on TextInput breaks vertical centering.
+        { fontSize: 16, paddingVertical: 0, includeFontPadding: false },
+        multiline ? { textAlignVertical: "top", paddingVertical: 10 } : null,
+        style,
+      ]}
       {...rest}
     />
   );

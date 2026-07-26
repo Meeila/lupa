@@ -9,7 +9,7 @@ import { addDays, differenceInCalendarDays, format } from "date-fns";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { calculateBarf, parseCompositionOverride } from "../../lib/domain/barf";
-import { activePlan, planCoverage } from "../../lib/domain/stockUp";
+import { activePlan, planSchedule, planWindow } from "../../lib/domain/stockUp";
 import { listStockUps } from "../../lib/db/queries/stockUp";
 import { useActivePetId } from "../../lib/hooks/useActivePet";
 import { usePet, usePets } from "../../lib/hooks/usePets";
@@ -182,25 +182,24 @@ function ScheduleCard({
   const today = new Date();
   const todayISO = toISODate(today);
 
-  // A started plan drives the countdown; otherwise fall back to plain stock tracking,
-  // which covers the days between tomorrow and the runout date.
-  const coverage =
-    startedAt != null && targetDays != null
-      ? planCoverage(startedAt, targetDays, today)
-      : {
-          daysLeft: stockDaysLeft,
-          from: stockDaysLeft != null && stockDaysLeft > 0 ? addDays(today, 1) : null,
-          to: stockDaysLeft != null && stockDaysLeft > 0 ? addDays(today, stockDaysLeft) : null,
-        };
+  // A plan with a start day drives the countdown; otherwise fall back to plain
+  // stock tracking, which covers the days between tomorrow and the runout date.
+  const hasPlan = startedAt != null && targetDays != null;
+  const schedule = hasPlan ? planSchedule(startedAt, targetDays, today) : null;
+  const window = hasPlan
+    ? planWindow(startedAt, targetDays, today)
+    : stockDaysLeft != null && stockDaysLeft > 0
+      ? { from: addDays(today, 1), to: addDays(today, stockDaysLeft) }
+      : null;
 
-  const daysLeft = coverage.daysLeft;
+  const daysLeft = schedule ? schedule.daysLeft : stockDaysLeft;
   const color = stateColor(daysLeft);
 
   const markedDates: Record<string, any> = {};
-  if (coverage.from && coverage.to) {
-    const span = Math.min(differenceInCalendarDays(coverage.to, coverage.from), 365);
+  if (window) {
+    const span = Math.min(differenceInCalendarDays(window.to, window.from), 365);
     for (let i = 0; i <= span; i++) {
-      markedDates[toISODate(addDays(coverage.from, i))] = {
+      markedDates[toISODate(addDays(window.from, i))] = {
         customStyles: {
           container: { backgroundColor: color, borderRadius: 10 },
           text: { color: "#ffffff" },
@@ -231,6 +230,13 @@ function ScheduleCard({
           {daysLeft === 1 ? "day left" : "days left"}
         </Text>
       </View>
+      {schedule?.status === "scheduled" && startedAt != null && (
+        // Without this the count reads as if feeding had already begun.
+        <Text style={{ fontSize: 14, color: MUTED, marginBottom: 12 }}>
+          Starts {format(startedAt, "EEE, MMM d")} · in {schedule.daysUntilStart}{" "}
+          {schedule.daysUntilStart === 1 ? "day" : "days"}
+        </Text>
+      )}
 
       <View
         style={{

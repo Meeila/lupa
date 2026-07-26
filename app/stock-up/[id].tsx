@@ -24,6 +24,7 @@ import { recomputeStock } from "../../lib/domain/stock";
 import { recomputeStockUpStatus } from "../../lib/domain/recomputeStockUpStatus";
 import {
   computeTargets,
+  isPlanFeeding,
   planProgress,
   ROW_COLOR,
   ROW_LABEL,
@@ -221,12 +222,21 @@ export default function StockUpDetail() {
               />
             )}
 
-            {!data.archivedAt && (
-              <Button
-                label="Log a purchase"
-                onPress={() => router.push(`/purchase/new?stockUpId=${data.id}` as any)}
-              />
-            )}
+            {!data.archivedAt &&
+              (isPlanFeeding(data.startedAt ?? null) ? (
+                <Card className="gap-1">
+                  <Text className="text-sm font-semibold text-ink">Feeding from this batch</Text>
+                  <Text className="text-xs text-muted">
+                    This plan started, so its purchases are locked. Stock up before the start day, or
+                    change the start day above.
+                  </Text>
+                </Card>
+              ) : (
+                <Button
+                  label="Log a purchase"
+                  onPress={() => router.push(`/purchase/new?stockUpId=${data.id}` as any)}
+                />
+              ))}
 
             {!data.archivedAt && totalCurrentG > 0 && (
               <Button

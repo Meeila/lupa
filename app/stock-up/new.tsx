@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { format, startOfDay } from "date-fns";
 import {
   Alert,
   KeyboardAvoidingView,
@@ -11,7 +12,7 @@ import {
 } from "react-native";
 
 import { insertPurchase } from "../../lib/db/queries/purchases";
-import { createStockUp, getStockUp } from "../../lib/db/queries/stockUp";
+import { createStockUp, getStockUp, setStockUpStartedAt } from "../../lib/db/queries/stockUp";
 import {
   ageMonths,
   calculateBarf,
@@ -24,6 +25,7 @@ import { useActivePetId } from "../../lib/hooks/useActivePet";
 import { usePet } from "../../lib/hooks/usePets";
 import { Button } from "../../lib/ui/Button";
 import { Card } from "../../lib/ui/Card";
+import { DateField } from "../../lib/ui/DateField";
 import { Field, Input } from "../../lib/ui/Field";
 
 export default function NewStockUp() {
@@ -75,6 +77,7 @@ export default function NewStockUp() {
   const pet = usePet(petId);
 
   const [text, setText] = useState("7");
+  const [startDate, setStartDate] = useState(format(new Date(), "yyyy-MM-dd"));
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | undefined>();
 
@@ -146,6 +149,10 @@ export default function NewStockUp() {
         const plan = await getStockUp(id);
         if (plan) await recomputeStockUpStatus(plan);
       }
+      const [y, m, d] = startDate.split("-").map((s) => parseInt(s, 10));
+      if (Number.isFinite(y) && Number.isFinite(m) && Number.isFinite(d)) {
+        await setStockUpStartedAt(id, new Date(y, m - 1, d));
+      }
       void qc.invalidateQueries();
       router.replace(`/stock-up/${id}` as any);
     } catch (e: any) {
@@ -174,6 +181,16 @@ export default function NewStockUp() {
               inputMode="numeric"
               placeholder="7"
               autoFocus
+            />
+          </Field>
+          <Field label="Start day" hint="When you'll start feeding this batch. You can stock up until then.">
+            <DateField
+              value={startDate}
+              onChange={setStartDate}
+              title="Start day"
+              placeholder="Pick a start day"
+              minimumDate={startOfDay(new Date())}
+              defaultDate={startOfDay(new Date())}
             />
           </Field>
         </Card>

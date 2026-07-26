@@ -16,6 +16,7 @@ import { Card } from "../../../lib/ui/Card";
 import { Field, Input } from "../../../lib/ui/Field";
 import { PhotoAvatar } from "../../../lib/ui/PhotoAvatar";
 import { SegmentedControl } from "../../../lib/ui/SegmentedControl";
+import { TimeField } from "../../../lib/ui/TimeField";
 
 const INK = "#410600";
 const MUTED = "#ab6b43";
@@ -149,20 +150,15 @@ function ReminderCard({
   const enabled = leadDays >= 0;
   const [editing, setEditing] = useState(false);
   const [leadText, setLeadText] = useState(String(enabled ? leadDays : 2));
-  const [hourText, setHourText] = useState(String(hour));
+  const [hourDraft, setHourDraft] = useState(hour);
 
   const save = () => {
     const lead = parseInt(leadText, 10);
-    const h = parseInt(hourText, 10);
     if (!Number.isFinite(lead) || lead < 0 || lead > 14) {
       Alert.alert("Lead days must be 0–14");
       return;
     }
-    if (!Number.isFinite(h) || h < 0 || h > 23) {
-      Alert.alert("Hour must be 0–23");
-      return;
-    }
-    onSave(lead, h);
+    onSave(lead, hourDraft);
     setEditing(false);
   };
 
@@ -177,7 +173,7 @@ function ReminderCard({
             activeOpacity={0.7}
             onPress={() => {
               setLeadText(String(leadDays));
-              setHourText(String(hour));
+              setHourDraft(hour);
               setEditing(true);
             }}
             className="flex-row items-center gap-2 flex-1"
@@ -202,8 +198,8 @@ function ReminderCard({
           <Field label="Days before runout" hint="0 = the day stock runs out">
             <Input value={leadText} onChangeText={setLeadText} keyboardType="number-pad" />
           </Field>
-          <Field label="Hour of day (24h)" hint="When the reminder fires">
-            <Input value={hourText} onChangeText={setHourText} keyboardType="number-pad" />
+          <Field label="Time of day" hint="When the reminder fires">
+            <TimeField hour={hourDraft} onChange={setHourDraft} />
           </Field>
           <View className="flex-row gap-2">
             <Button label="Save" onPress={save} className="flex-1" />

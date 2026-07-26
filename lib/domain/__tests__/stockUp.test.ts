@@ -2,9 +2,11 @@ import type { StockUpPlan } from "../../db/schema";
 import {
   activePlan,
   computeTargets,
+  isPlanFeeding,
   leftoverFromPlans,
-  planCoverage,
   planProgress,
+  planSchedule,
+  planWindow,
 } from "../stockUp";
 
 const ADULT_DOG_RATIOS = {
@@ -177,55 +179,6 @@ describe("leftoverFromPlans", () => {
   });
 });
 
-describe("planCoverage", () => {
-  // Local calendar day — toISOString() would shift midnight into the previous
-  // day in any timezone ahead of UTC.
-  const iso = (d: Date | null) =>
-    d
-      ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
-      : null;
-
-  it("a plan starting in the future covers its whole window", () => {
-    // 10-day plan starting Jul 26 → 10 days left, Jul 26 through Aug 4.
-    const c = planCoverage(new Date(2026, 6, 26), 10, new Date(2026, 6, 10));
-    expect(c.daysLeft).toBe(10);
-    expect(iso(c.from)).toBe("2026-07-26");
-    expect(iso(c.to)).toBe("2026-08-04");
-  });
-
-  it("a plan starting today covers the days after today", () => {
-    const c = planCoverage(new Date(2026, 6, 10), 10, new Date(2026, 6, 10));
-    expect(c.daysLeft).toBe(9);
-    expect(iso(c.from)).toBe("2026-07-11");
-    expect(iso(c.to)).toBe("2026-07-19");
-  });
-
-  it("counts down as an underway plan is consumed", () => {
-    const c = planCoverage(new Date(2026, 6, 5), 10, new Date(2026, 6, 10));
-    expect(c.daysLeft).toBe(4); // Jul 11-14
-    expect(iso(c.from)).toBe("2026-07-11");
-    expect(iso(c.to)).toBe("2026-07-14");
-  });
-
-  it("ignores the time of day on the start date", () => {
-    const c = planCoverage(new Date(2026, 6, 26, 23, 30), 10, new Date(2026, 6, 10, 1, 5));
-    expect(c.daysLeft).toBe(10);
-    expect(iso(c.from)).toBe("2026-07-26");
-  });
-
-  it("reports nothing left once the window has passed", () => {
-    const c = planCoverage(new Date(2026, 6, 1), 10, new Date(2026, 6, 20));
-    expect(c.daysLeft).toBe(0);
-    expect(c.from).toBeNull();
-    expect(c.to).toBeNull();
-  });
-
-  it("the last covered day still counts as zero days ahead", () => {
-    const c = planCoverage(new Date(2026, 6, 1), 10, new Date(2026, 6, 10));
-    expect(c.daysLeft).toBe(0);
-  });
-});
-
 describe("activePlan", () => {
   const now = new Date(2026, 6, 10);
 
@@ -253,5 +206,109 @@ describe("activePlan", () => {
   it("falls through to an upcoming plan when nothing is underway", () => {
     const upcoming = plan({ id: 2, startedAt: new Date(2026, 6, 26), targetDays: 10 });
     expect(activePlan([upcoming], now)?.id).toBe(2);
+  });
+});
+
+describe("planSchedule", () => {
+  const at = (base: Date, deltaDays: number) => {
+    const d = new Date(base);
+    d.setDate(d.getDate() + deltaDays);
+    return d;
+  };
+  const NOW = new Date(2026, 6, 21, 12, 0, 0); // local noon
+
+  it("a future start date is scheduled, at full length", () => {
+    const r = planSchedule(at(NOW, 3), 7, NOW);
+    expect(r).toEqual({ status: "scheduled", daysUntilStart: 3, dayNumber: 0, daysLeft: 7 });
+  });
+
+  it("start today is day 1 with the full length remaining", () => {
+    const r = planSchedule(at(NOW, 0), 7, NOW);
+    expect(r).toEqual({ status: "active", daysUntilStart: 0, dayNumber: 1, daysLeft: 7 });
+  });
+
+  it("counts down mid-plan", () => {
+    const r = planSchedule(at(NOW, -3), 7, NOW);
+    expect(r).toEqual({ status: "active", daysUntilStart: 0, dayNumber: 4, daysLeft: 4 });
+  });
+
+  it("the last day has one day left", () => {
+    const r = planSchedule(at(NOW, -6), 7, NOW);
+    expect(r).toEqual({ status: "active", daysUntilStart: 0, dayNumber: 7, daysLeft: 1 });
+  });
+
+  it("past the end is ended with zero left", () => {
+    const r = planSchedule(at(NOW, -7), 7, NOW);
+    expect(r).toEqual({ status: "ended", daysUntilStart: 0, dayNumber: 7, daysLeft: 0 });
+    const r2 = planSchedule(at(NOW, -20), 7, NOW);
+    expect(r2.status).toBe("ended");
+    expect(r2.daysLeft).toBe(0);
+  });
+
+  it("ignores time-of-day (counts whole calendar days)", () => {
+    const start = new Date(2026, 6, 21, 23, 0, 0); // 11pm
+    const now = new Date(2026, 6, 22, 1, 0, 0); // next day 1am — ~2h later but a new day
+    const r = planSchedule(start, 7, now);
+    expect(r.dayNumber).toBe(2);
+    expect(r.daysLeft).toBe(6);
+  });
+});
+
+describe("isPlanFeeding", () => {
+  const NOW = new Date(2026, 6, 21, 12, 0, 0);
+  const at = (deltaDays: number) => {
+    const d = new Date(NOW);
+    d.setDate(d.getDate() + deltaDays);
+    return d;
+  };
+
+  it("null start is never feeding", () => {
+    expect(isPlanFeeding(null, NOW)).toBe(false);
+  });
+
+  it("a future start is not feeding yet", () => {
+    expect(isPlanFeeding(at(1), NOW)).toBe(false);
+  });
+
+  it("today's start is feeding", () => {
+    expect(isPlanFeeding(at(0), NOW)).toBe(true);
+  });
+
+  it("a past start is feeding", () => {
+    expect(isPlanFeeding(at(-5), NOW)).toBe(true);
+  });
+});
+
+describe("planWindow", () => {
+  // Local calendar day — toISOString() would shift midnight into the previous
+  // day in any timezone ahead of UTC.
+  const iso = (d: Date) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+  it("a scheduled plan covers its whole window", () => {
+    // 10-day plan starting Jul 26, seen from Jul 10 → Jul 26 through Aug 4.
+    const w = planWindow(new Date(2026, 6, 26), 10, new Date(2026, 6, 10))!;
+    expect(iso(w.from)).toBe("2026-07-26");
+    expect(iso(w.to)).toBe("2026-08-04");
+  });
+
+  it("an underway plan covers today through its last day", () => {
+    const w = planWindow(new Date(2026, 6, 5), 10, new Date(2026, 6, 10))!;
+    expect(iso(w.from)).toBe("2026-07-10");
+    expect(iso(w.to)).toBe("2026-07-14");
+  });
+
+  it("the span always holds exactly daysLeft days", () => {
+    const now = new Date(2026, 6, 10);
+    for (const start of [new Date(2026, 6, 26), new Date(2026, 6, 10), new Date(2026, 6, 5)]) {
+      const sched = planSchedule(start, 10, now);
+      const w = planWindow(start, 10, now)!;
+      const span = Math.round((w.to.getTime() - w.from.getTime()) / 86_400_000) + 1;
+      expect(span).toBe(sched.daysLeft);
+    }
+  });
+
+  it("is null once the plan has ended", () => {
+    expect(planWindow(new Date(2026, 6, 1), 10, new Date(2026, 6, 20))).toBeNull();
   });
 });

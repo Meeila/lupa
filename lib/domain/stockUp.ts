@@ -107,51 +107,74 @@ export function leftoverFromPlans(
   return out;
 }
 
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
+const MS_PER_DAY = 86_400_000;
 
-function startOfLocalDay(d: Date): Date {
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+function startOfDay(d: Date): Date {
+  const x = new Date(d);
+  x.setHours(0, 0, 0, 0);
+  return x;
 }
 
-/** Whole calendar days from `a` to `b`; rounding absorbs DST-shortened days. */
-function calendarDaysBetween(a: Date, b: Date): number {
-  return Math.round((startOfLocalDay(b).getTime() - startOfLocalDay(a).getTime()) / MS_PER_DAY);
-}
-
-export type PlanCoverage = {
-  /** Days of food still ahead — always equals the number of days in [from, to]. */
+export type PlanSchedule = {
+  status: "scheduled" | "active" | "ended";
+  /** Whole days until the start date arrives; >0 only while scheduled. */
+  daysUntilStart: number;
+  /** 1..targetDays once active; 0 while scheduled. */
+  dayNumber: number;
+  /** targetDays while scheduled; counts down when active; 0 when ended. */
   daysLeft: number;
-  /** First covered day, or null once the plan is used up. */
-  from: Date | null;
-  /** Last covered day, or null once the plan is used up. */
-  to: Date | null;
 };
 
 /**
- * The stretch of days a started plan still covers. A plan whose start day is in
- * the future covers its whole window (a 10-day plan starting July 26 shows 10
- * days left, July 26–Aug 4); once it is underway, only the days after today
- * remain, so the count always matches what the calendar highlights.
+ * Where a plan sits relative to today. A plan whose start day hasn't arrived
+ * still has all its days ahead — a 10-day plan starting July 26 reads as 10
+ * days left, not as 10 minus the wait.
  */
-export function planCoverage(
+export function planSchedule(
   startedAt: Date,
   targetDays: number,
   now: Date = new Date(),
-): PlanCoverage {
-  const start = startOfLocalDay(startedAt);
-  const today = startOfLocalDay(now);
-  const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + targetDays - 1);
-
-  if (start.getTime() > today.getTime()) {
-    return { daysLeft: targetDays, from: start, to: end };
+): PlanSchedule {
+  // Rounding absorbs DST-shortened days.
+  const elapsed = Math.round(
+    (startOfDay(now).getTime() - startOfDay(startedAt).getTime()) / MS_PER_DAY,
+  );
+  if (elapsed < 0) {
+    return { status: "scheduled", daysUntilStart: -elapsed, dayNumber: 0, daysLeft: targetDays };
   }
+  if (elapsed < targetDays) {
+    return {
+      status: "active",
+      daysUntilStart: 0,
+      dayNumber: elapsed + 1,
+      daysLeft: targetDays - elapsed,
+    };
+  }
+  return { status: "ended", daysUntilStart: 0, dayNumber: targetDays, daysLeft: 0 };
+}
 
-  const daysLeft = calendarDaysBetween(today, end);
-  if (daysLeft <= 0) return { daysLeft: 0, from: null, to: null };
+/** A plan is "feeding" (purchases locked) once its start day has arrived. */
+export function isPlanFeeding(startedAt: Date | null, now: Date = new Date()): boolean {
+  return startedAt != null && startOfDay(startedAt).getTime() <= startOfDay(now).getTime();
+}
+
+/**
+ * The days a plan still covers on a calendar: from its start day (or today, once
+ * underway) through its final day. The span always holds `daysLeft` days, so the
+ * highlighted stretch matches the number on screen.
+ */
+export function planWindow(
+  startedAt: Date,
+  targetDays: number,
+  now: Date = new Date(),
+): { from: Date; to: Date } | null {
+  const sched = planSchedule(startedAt, targetDays, now);
+  if (sched.daysLeft <= 0) return null;
+  const start = startOfDay(startedAt);
+  const from = sched.status === "scheduled" ? start : startOfDay(now);
   return {
-    daysLeft,
-    from: new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1),
-    to: end,
+    from,
+    to: new Date(from.getFullYear(), from.getMonth(), from.getDate() + sched.daysLeft - 1),
   };
 }
 
@@ -166,7 +189,7 @@ export function activePlan<T extends Pick<StockUpPlan, "startedAt" | "targetDays
 ): T | null {
   const live = plans
     .filter((p) => p.startedAt != null && p.archivedAt == null)
-    .filter((p) => planCoverage(p.startedAt!, p.targetDays, now).daysLeft > 0)
+    .filter((p) => planSchedule(p.startedAt!, p.targetDays, now).daysLeft > 0)
     .sort((a, b) => a.startedAt!.getTime() - b.startedAt!.getTime());
   return live[0] ?? null;
 }
