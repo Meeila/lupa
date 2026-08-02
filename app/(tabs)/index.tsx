@@ -4,8 +4,7 @@ import { router } from "expo-router";
 import { useMemo } from "react";
 import { ActivityIndicator, RefreshControl, ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Calendar } from "react-native-calendars";
-import { addDays, differenceInCalendarDays, format } from "date-fns";
+import { addDays, format } from "date-fns";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { calculateBarf, parseCompositionOverride } from "../../lib/domain/barf";
@@ -16,11 +15,17 @@ import { usePet, usePets } from "../../lib/hooks/usePets";
 import { useStock } from "../../lib/hooks/useStock";
 import { Button } from "../../lib/ui/Button";
 import { PhotoAvatar } from "../../lib/ui/PhotoAvatar";
+import {
+  markOutline,
+  markRange,
+  PlanCalendar,
+  toISODate,
+  type Marked,
+} from "../../lib/ui/PlanCalendar";
 import colors from "../../lib/ui/colors";
 
 const INK = colors.ink;
 const MUTED = colors.muted;
-const ACCENT = colors.brand;
 const TODAY_OUTLINE = colors.warn;
 
 /** Green when comfortable, amber at 2-3 days, red-orange at ≤1 (per design states). */
@@ -167,10 +172,6 @@ function LiverIcon() {
   );
 }
 
-function toISODate(d: Date): string {
-  return format(d, "yyyy-MM-dd");
-}
-
 function ScheduleCard({
   daysLeft: stockDaysLeft,
   startedAt,
@@ -196,30 +197,10 @@ function ScheduleCard({
   const daysLeft = schedule ? schedule.daysLeft : stockDaysLeft;
   const color = stateColor(daysLeft);
 
-  const markedDates: Record<string, any> = {};
-  if (window) {
-    const span = Math.min(differenceInCalendarDays(window.to, window.from), 365);
-    for (let i = 0; i <= span; i++) {
-      markedDates[toISODate(addDays(window.from, i))] = {
-        customStyles: {
-          container: { backgroundColor: color, borderRadius: 10 },
-          text: { color: "#ffffff" },
-        },
-      };
-    }
-  }
+  const markedDates: Marked = {};
+  if (window) markRange(window.from, window.to, color, markedDates);
   // Today keeps its outline even when it falls inside the covered stretch.
-  markedDates[todayISO] = {
-    customStyles: {
-      container: {
-        ...(markedDates[todayISO]?.customStyles?.container ?? {}),
-        borderWidth: 1,
-        borderColor: TODAY_OUTLINE,
-        borderRadius: 10,
-      },
-      text: markedDates[todayISO]?.customStyles?.text ?? { color: INK },
-    },
-  };
+  markOutline(markedDates, today, TODAY_OUTLINE);
 
   return (
     <View style={{ gap: 0 }}>
@@ -239,42 +220,7 @@ function ScheduleCard({
         </Text>
       )}
 
-      <View
-        style={{
-          borderRadius: 10,
-          overflow: "hidden",
-          backgroundColor: colors.card,
-        }}
-      >
-        <Calendar
-          current={todayISO}
-          enableSwipeMonths
-          markingType="custom"
-          markedDates={markedDates}
-          renderHeader={(date: any) => (
-            <View style={{ flex: 1, alignItems: "flex-start" }}>
-              <Text style={{ fontSize: 17, fontWeight: "600", color: INK }}>
-                {format(new Date(date), "MMMM yyyy")}
-              </Text>
-            </View>
-          )}
-          theme={{
-            backgroundColor: "transparent",
-            calendarBackground: "transparent",
-            todayTextColor: INK,
-            dayTextColor: INK,
-            textDisabledColor: "#e0c39f",
-            arrowColor: ACCENT,
-            textSectionTitleColor: MUTED,
-            monthTextColor: INK,
-            textMonthFontWeight: "600",
-            textDayFontSize: 18,
-            textMonthFontSize: 17,
-            textDayHeaderFontSize: 13,
-            textDayHeaderFontWeight: "600",
-          }}
-        />
-      </View>
+      <PlanCalendar current={todayISO} markedDates={markedDates} />
     </View>
   );
 }

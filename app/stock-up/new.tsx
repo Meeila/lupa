@@ -8,6 +8,8 @@ import {
   Platform,
   ScrollView,
   Text,
+  TextInput,
+  TouchableOpacity,
   View,
 } from "react-native";
 
@@ -23,8 +25,57 @@ import { useActivePetId } from "../../lib/hooks/useActivePet";
 import { usePet } from "../../lib/hooks/usePets";
 import { Button } from "../../lib/ui/Button";
 import { Card } from "../../lib/ui/Card";
-import { DateField } from "../../lib/ui/DateField";
-import { Field, Input } from "../../lib/ui/Field";
+import {
+  selectDay,
+  selectionEnd,
+  setDayCount,
+  type DaySelection,
+} from "../../lib/domain/daySelection";
+import colors from "../../lib/ui/colors";
+import {
+  markOutline,
+  markRange,
+  PlanCalendar,
+  toISODate,
+  type Marked,
+} from "../../lib/ui/PlanCalendar";
+
+const MIN_DAYS = 1;
+const MAX_DAYS = 90;
+const DEFAULT_DAYS = 7;
+
+function StepperButton({
+  label,
+  onPress,
+  disabled,
+}: {
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+}) {
+  return (
+    <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityLabel={label === "+" ? "Add a day" : "Remove a day"}
+      activeOpacity={0.7}
+      onPress={onPress}
+      disabled={disabled}
+      style={{
+        width: 44,
+        height: 44,
+        borderRadius: 10,
+        borderWidth: 1,
+        borderColor: colors.border,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: colors.card,
+        opacity: disabled ? 0.4 : 1,
+      }}
+    >
+      <Text style={{ fontSize: 20, fontWeight: "600", color: colors.brand }}>{label}</Text>
+    </TouchableOpacity>
+  );
+}
 
 export default function NewStockUp() {
   const params = useLocalSearchParams<{ petId?: string }>();
@@ -35,18 +86,30 @@ export default function NewStockUp() {
   const petId = petIdParam ? Number(petIdParam) : activeId.data ?? null;
   const pet = usePet(petId);
 
-  const [text, setText] = useState("7");
-  const [startDate, setStartDate] = useState(format(new Date(), "yyyy-MM-dd"));
+  const today = useMemo(() => startOfDay(new Date()), []);
+  const [selection, setSelection] = useState<DaySelection>({
+    start: today,
+    days: DEFAULT_DAYS,
+    awaitingEnd: false,
+  });
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | undefined>();
 
-  const days = useMemo(() => {
-    const n = parseInt(text, 10);
-    return Number.isFinite(n) && n > 0 && n <= 60 ? n : null;
-  }, [text]);
+  const { start, days, awaitingEnd } = selection;
+  const end = selectionEnd(selection);
+
+  const markedDates = useMemo(() => {
+    const marked: Marked = {};
+    if (end) markRange(start, end, colors.brand, marked);
+    markOutline(marked, today, colors.warn);
+    return marked;
+  }, [start, end, today]);
+
+  const pickDay = (picked: Date) => setSelection((s) => selectDay(s, picked, MAX_DAYS));
+  const setDays = (n: number) => setSelection((s) => setDayCount(s, n, MAX_DAYS));
+  const clear = () => setSelection({ start: today, days: 0, awaitingEnd: false });
 
   const preview = useMemo(() => {
-    if (!pet.data || days == null) return null;
+    if (!pet.data || days < MIN_DAYS) return null;
     const calc = calculateBarf({
       species: pet.data.species,
       weightG: pet.data.weightG,
@@ -78,10 +141,6 @@ export default function NewStockUp() {
       Alert.alert("No active pet");
       return;
     }
-    if (days == null) {
-      setError("Enter 1–60 days");
-      return;
-    }
     if (!preview) return;
     setSubmitting(true);
     try {
@@ -91,10 +150,7 @@ export default function NewStockUp() {
         dailyGramsSnapshot: preview.dailyGrams,
         targets: preview.targets,
       });
-      const [y, m, d] = startDate.split("-").map((s) => parseInt(s, 10));
-      if (Number.isFinite(y) && Number.isFinite(m) && Number.isFinite(d)) {
-        await setStockUpStartedAt(id, new Date(y, m - 1, d));
-      }
+      await setStockUpStartedAt(id, start);
       void qc.invalidateQueries();
       router.replace(`/stock-up/${id}` as any);
     } catch (e: any) {
@@ -109,32 +165,64 @@ export default function NewStockUp() {
         <Card className="gap-3">
           <Text className="text-base font-semibold text-ink">Plan a stock-up</Text>
           <Text className="text-xs text-muted">
-            Pick how many days you want this batch to cover. We'll compute a target for each
-            component and check them off as you log purchases.
+            {awaitingEnd
+              ? "Now tap the last day of the batch."
+              : "Tap a day to start the batch, then tap its last day — or set the number of days below."}
           </Text>
-          <Field label="How many days?" hint="1–60" error={error}>
-            <Input
-              value={text}
+
+          <PlanCalendar
+            current={toISODate(today)}
+            minDate={toISODate(today)}
+            markedDates={markedDates}
+            onDayPress={(d) => pickDay(new Date(d.year, d.month - 1, d.day))}
+          />
+
+          <Text className="text-sm font-semibold text-ink">
+            Number of days (min {MIN_DAYS}, max {MAX_DAYS})
+          </Text>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+            <StepperButton label="−" onPress={() => setDays(days - 1)} disabled={days <= 0} />
+            <TextInput
+              accessibilityLabel="Number of days"
+              value={days === 0 ? "" : String(days)}
               onChangeText={(v) => {
-                setText(v);
-                setError(undefined);
+                const n = parseInt(v.replace(/[^0-9]/g, ""), 10);
+                setDays(Number.isFinite(n) ? n : 0);
               }}
               keyboardType="number-pad"
               inputMode="numeric"
-              placeholder="7"
-              autoFocus
+              selectTextOnFocus
+              style={{
+                minWidth: 64,
+                height: 44,
+                borderRadius: 10,
+                borderWidth: 1,
+                borderColor: colors.border,
+                textAlign: "center",
+                fontSize: 17,
+                fontWeight: "700",
+                color: colors.ink,
+                backgroundColor: colors.card,
+                paddingVertical: 0,
+              }}
             />
-          </Field>
-          <Field label="Start day" hint="When you'll start feeding this batch. You can stock up until then.">
-            <DateField
-              value={startDate}
-              onChange={setStartDate}
-              title="Start day"
-              placeholder="Pick a start day"
-              minimumDate={startOfDay(new Date())}
-              defaultDate={startOfDay(new Date())}
+            <StepperButton
+              label="+"
+              onPress={() => setDays(days + 1)}
+              disabled={days >= MAX_DAYS}
             />
-          </Field>
+            <TouchableOpacity activeOpacity={0.7} onPress={clear} hitSlop={8}>
+              <Text style={{ fontSize: 15, fontWeight: "600", color: colors.brand }}>
+                Clear calendar
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          {end && (
+            <Text className="text-xs text-muted">
+              {format(start, "EEE, MMM d")} → {format(end, "EEE, MMM d")}
+            </Text>
+          )}
         </Card>
 
         {preview && (
