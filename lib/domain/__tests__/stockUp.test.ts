@@ -2,10 +2,13 @@ import type { StockUpPlan } from "../../db/schema";
 import {
   activePlan,
   computeTargets,
+  isPlanArchived,
   isPlanFeeding,
   planProgress,
+  planRange,
   planSchedule,
   planWindow,
+  stockedWindow,
 } from "../stockUp";
 
 const ADULT_DOG_RATIOS = {
@@ -257,5 +260,112 @@ describe("planWindow", () => {
 
   it("is null once the plan has ended", () => {
     expect(planWindow(new Date(2026, 6, 1), 10, new Date(2026, 6, 20))).toBeNull();
+  });
+});
+
+describe("planRange", () => {
+  const iso = (d: Date) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+  it("spans the start day through the last day, inclusive", () => {
+    const r = planRange(new Date(2026, 6, 26), 10);
+    expect(iso(r.from)).toBe("2026-07-26");
+    expect(iso(r.to)).toBe("2026-08-04");
+  });
+
+  it("a one-day plan starts and ends the same day", () => {
+    const r = planRange(new Date(2026, 6, 26), 1);
+    expect(iso(r.from)).toBe(iso(r.to));
+  });
+
+  it("ignores the time of day", () => {
+    const r = planRange(new Date(2026, 6, 26, 22, 15), 2);
+    expect(iso(r.from)).toBe("2026-07-26");
+    expect(iso(r.to)).toBe("2026-07-27");
+  });
+});
+
+describe("stockedWindow", () => {
+  const iso = (d: Date) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const START = new Date(2026, 6, 10);
+  const DAILY = 500;
+
+  it("nothing bought fills nothing", () => {
+    expect(stockedWindow(START, 10, DAILY, 0, START)).toBeNull();
+  });
+
+  it("half the food fills half the window", () => {
+    const w = stockedWindow(START, 10, DAILY, 5 * DAILY, START)!;
+    expect(iso(w.from)).toBe("2026-07-10");
+    expect(iso(w.to)).toBe("2026-07-14"); // 5 days
+  });
+
+  it("a fully stocked plan fills its whole window", () => {
+    const w = stockedWindow(START, 10, DAILY, 10 * DAILY, START)!;
+    expect(iso(w.to)).toBe("2026-07-19");
+  });
+
+  it("buying beyond the plan never overflows it", () => {
+    const w = stockedWindow(START, 10, DAILY, 99 * DAILY, START)!;
+    expect(iso(w.to)).toBe("2026-07-19");
+  });
+
+  it("a scheduled plan fills from its start day, not today", () => {
+    const future = new Date(2026, 6, 20);
+    const w = stockedWindow(future, 10, DAILY, 3 * DAILY, new Date(2026, 6, 10))!;
+    expect(iso(w.from)).toBe("2026-07-20");
+    expect(iso(w.to)).toBe("2026-07-22");
+  });
+
+  it("days already fed eat into the stock", () => {
+    // 6 days bought; on day 4 the first three are gone, so 3 remain from today.
+    const w = stockedWindow(START, 10, DAILY, 6 * DAILY, new Date(2026, 6, 13))!;
+    expect(iso(w.from)).toBe("2026-07-13");
+    expect(iso(w.to)).toBe("2026-07-15");
+  });
+
+  it("fills nothing once what was bought has been eaten", () => {
+    expect(stockedWindow(START, 10, DAILY, 2 * DAILY, new Date(2026, 6, 13))).toBeNull();
+  });
+
+  it("partial days round down — half a day's food is no day", () => {
+    expect(stockedWindow(START, 10, DAILY, DAILY / 2, START)).toBeNull();
+  });
+
+  it("an ended plan fills nothing", () => {
+    expect(stockedWindow(START, 10, DAILY, 10 * DAILY, new Date(2026, 6, 25))).toBeNull();
+  });
+
+  it("guards against a zero daily portion", () => {
+    expect(stockedWindow(START, 10, 0, 5000, START)).toBeNull();
+  });
+});
+
+describe("isPlanArchived", () => {
+  const now = new Date(2026, 6, 20);
+
+  it("a manually archived plan is archived", () => {
+    expect(isPlanArchived(plan({ archivedAt: new Date(2026, 6, 1), startedAt: now }), now)).toBe(true);
+  });
+
+  it("a plan past its last day is archived", () => {
+    expect(isPlanArchived(plan({ startedAt: new Date(2026, 6, 1), targetDays: 10 }), now)).toBe(true);
+  });
+
+  it("a plan still feeding is not", () => {
+    expect(isPlanArchived(plan({ startedAt: new Date(2026, 6, 18), targetDays: 10 }), now)).toBe(false);
+  });
+
+  it("a plan starting later is not", () => {
+    expect(isPlanArchived(plan({ startedAt: new Date(2026, 6, 26), targetDays: 10 }), now)).toBe(false);
+  });
+
+  it("a plan with no start day is not", () => {
+    expect(isPlanArchived(plan({ startedAt: null }), now)).toBe(false);
+  });
+
+  it("the last day still counts as active", () => {
+    expect(isPlanArchived(plan({ startedAt: new Date(2026, 6, 11), targetDays: 10 }), now)).toBe(false);
   });
 });

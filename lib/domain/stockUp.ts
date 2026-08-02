@@ -149,6 +149,58 @@ export function planWindow(
   };
 }
 
+/** A plan's full span, start to last day — unlike planWindow, which only returns what's left. */
+export function planRange(startedAt: Date, targetDays: number): { from: Date; to: Date } {
+  const from = startOfDay(startedAt);
+  return {
+    from,
+    to: new Date(from.getFullYear(), from.getMonth(), from.getDate() + Math.max(1, targetDays) - 1),
+  };
+}
+
+/**
+ * The days a plan can actually feed, given what's been bought — `planWindow`
+ * narrowed to the food on hand. A plan stocked halfway covers half its window;
+ * an empty one covers nothing, so the calendar never promises meals that
+ * haven't been purchased.
+ */
+export function stockedWindow(
+  startedAt: Date,
+  targetDays: number,
+  dailyGramsSnapshot: number,
+  purchasedG: number,
+  now: Date = new Date(),
+): { from: Date; to: Date } | null {
+  const window = planWindow(startedAt, targetDays, now);
+  if (!window || dailyGramsSnapshot <= 0) return null;
+
+  const boughtDays = Math.min(Math.floor(purchasedG / dailyGramsSnapshot), targetDays);
+  const sched = planSchedule(startedAt, targetDays, now);
+  // Days already fed have eaten into the stock.
+  const eaten = sched.status === "active" ? sched.dayNumber - 1 : 0;
+  const covered = Math.min(boughtDays - eaten, sched.daysLeft);
+  if (covered <= 0) return null;
+
+  const { from } = window;
+  return {
+    from,
+    to: new Date(from.getFullYear(), from.getMonth(), from.getDate() + covered - 1),
+  };
+}
+
+/**
+ * Plans drop out of the active list once they're done — either archived by hand
+ * or simply past their last day.
+ */
+export function isPlanArchived(
+  plan: Pick<StockUpPlan, "startedAt" | "targetDays" | "archivedAt">,
+  now: Date = new Date(),
+): boolean {
+  if (plan.archivedAt != null) return true;
+  if (plan.startedAt == null) return false;
+  return planSchedule(plan.startedAt, plan.targetDays, now).status === "ended";
+}
+
 /**
  * The plan the Today screen should count down: the earliest-starting plan that
  * still covers today or begins later. Plans already used up are ignored so the

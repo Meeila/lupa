@@ -1,46 +1,57 @@
 import { router } from "expo-router";
-import { useRef } from "react";
+import { useState } from "react";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
-import { ActivityIndicator, Alert, FlatList, Text, TouchableOpacity, View } from "react-native";
-import ReanimatedSwipeable, { type SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
+import { ActivityIndicator, FlatList, Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { deletePurchase, listPurchases } from "../../lib/db/queries/purchases";
+import { deletePurchase } from "../../lib/db/queries/purchases";
 import { recomputeStock } from "../../lib/domain/stock";
 import {
+  getStockUpPurchases,
   listStockUps,
   purchaseTotalsForStockUp,
 } from "../../lib/db/queries/stockUp";
-import { getAnimalPart } from "../../lib/domain/animalParts";
-import { planProgress } from "../../lib/domain/stockUp";
+import type { StockUpPlan } from "../../lib/db/schema";
+import {
+  isPlanArchived,
+  planProgress,
+  planRange,
+  type StockUpTotals,
+} from "../../lib/domain/stockUp";
+import { recomputeStockUpStatus } from "../../lib/domain/recomputeStockUpStatus";
 import colors from "../../lib/ui/colors";
 import { useActivePetId } from "../../lib/hooks/useActivePet";
 import { usePet } from "../../lib/hooks/usePets";
 import { Button } from "../../lib/ui/Button";
 import { Card } from "../../lib/ui/Card";
 import { Pill } from "../../lib/ui/Pill";
+import { PurchaseRow } from "../../lib/ui/PurchaseRow";
+import { SegmentedControl } from "../../lib/ui/SegmentedControl";
+
+type Tab = "active" | "archived";
 
 export default function Stock() {
   const insets = useSafeAreaInsets();
   const activeId = useActivePetId();
   const pet = usePet(activeId.data ?? null);
   const qc = useQueryClient();
+  const [tab, setTab] = useState<Tab>("active");
 
+  // Archived plans are wanted here, so ask for them and split by hand — a plan
+  // counts as archived once it's been archived or its last day has passed.
   const plans = useQuery({
     queryKey: ["stock-ups", activeId.data],
-    queryFn: () => (activeId.data ? listStockUps(activeId.data) : []),
+    queryFn: () =>
+      activeId.data ? listStockUps(activeId.data, { includeArchived: true }) : [],
     enabled: activeId.data != null,
   });
 
-  const allPurchases = useQuery({
-    queryKey: ["purchases", activeId.data],
-    queryFn: () => (activeId.data ? listPurchases(activeId.data) : []),
-    enabled: activeId.data != null,
-  });
+  const planList = plans.data ?? [];
+  const shown = planList.filter((p) => isPlanArchived(p) === (tab === "archived"));
 
   const planTotalsQueries = useQueries({
-    queries: (plans.data ?? []).map((p) => ({
+    queries: shown.map((p) => ({
       queryKey: ["stock-up-totals", p.id],
       queryFn: () => purchaseTotalsForStockUp(p.id),
     })),
@@ -54,12 +65,10 @@ export default function Stock() {
     );
   }
 
-  const planList = plans.data ?? [];
-
   return (
     <FlatList
       className="bg-bg"
-      data={planList}
+      data={shown}
       keyExtractor={(p) => String(p.id)}
       contentContainerStyle={{
         paddingTop: insets.top + 16,
@@ -71,174 +80,139 @@ export default function Stock() {
       ListHeaderComponent={
         <View style={{ gap: 12 }}>
           <Text style={{ fontSize: 20, fontWeight: "700", color: colors.ink }}>Stock</Text>
-          <Button
-            label="Plan a stock-up"
-            onPress={() => router.push(`/stock-up/new?petId=${pet.data!.id}` as any)}
-          />
-
-          {planList.length > 0 && (
-            <Text className="mt-2 px-1 text-xs uppercase tracking-wider text-muted">
-              Stock-up plans
-            </Text>
+          {tab === "active" && (
+            <Button
+              label="Plan a stock-up"
+              onPress={() => router.push(`/stock-up/new?petId=${pet.data!.id}` as any)}
+            />
           )}
+          <SegmentedControl
+            value={tab}
+            onChange={setTab}
+            options={[
+              { label: "Active", value: "active" },
+              { label: "Archived", value: "archived" },
+            ]}
+          />
         </View>
       }
-      renderItem={({ item, index }) => {
-        const planTotals = planTotalsQueries[index]?.data;
-        const progress = planTotals ? planProgress(item, planTotals) : null;
-        const totalTarget =
-          item.targetMuscleG +
-          item.targetBoneG +
-          item.targetOrgansG +
-          item.targetLiverG +
-          item.targetVegG +
-          item.targetFruitsG;
-        const totalCurrent = planTotals
-          ? planTotals.muscleG +
-            planTotals.boneG +
-            planTotals.organsG +
-            planTotals.liverG +
-            planTotals.vegG +
-            planTotals.fruitsG
-          : 0;
-        const pct = totalTarget > 0 ? Math.min(1, totalCurrent / totalTarget) : 0;
-
-        return (
-          <TouchableOpacity
-            activeOpacity={0.8}
-            onPress={() => router.push(`/stock-up/${item.id}` as any)}
-          >
-            <Card className="gap-2">
-              <View className="flex-row items-center justify-between">
-                <Text className="text-sm font-semibold text-ink">
-                  {item.targetDays}-day stock-up
-                </Text>
-                {progress?.complete && <Pill label="Complete ✓" tone="good" />}
-                {item.archivedAt && <Pill label="Archived" tone="neutral" />}
-              </View>
-              <Text className="text-xs text-muted">
-                {format(item.createdAt, "MMM d")} · target {(totalTarget / 1000).toFixed(2)} kg
-              </Text>
-              <View className="mt-1 h-2 overflow-hidden rounded-full bg-border">
-                <View
-                  style={{
-                    width: `${pct * 100}%`,
-                    height: "100%",
-                    backgroundColor: progress?.complete ? colors.good : colors.brand,
-                  }}
-                />
-              </View>
-              <Text className="text-xs text-muted">
-                {(totalCurrent / 1000).toFixed(2)} / {(totalTarget / 1000).toFixed(2)} kg
-              </Text>
-            </Card>
-          </TouchableOpacity>
-        );
-      }}
+      renderItem={({ item, index }) => (
+        <PlanCard
+          plan={item}
+          totals={planTotalsQueries[index]?.data}
+          archived={tab === "archived"}
+          onDeletePurchase={async (purchaseId) => {
+            await deletePurchase(purchaseId);
+            await recomputeStockUpStatus(item);
+            if (activeId.data) await recomputeStock(activeId.data);
+            void qc.invalidateQueries();
+          }}
+        />
+      )}
       ListEmptyComponent={
         <Card>
           <Text className="text-sm text-muted">
-            No stock-up plans yet. Tap "Plan a stock-up" to size your next batch and tick off
-            purchases as you make them.
+            {tab === "archived"
+              ? "Nothing archived yet. Finished plans land here with their purchases."
+              : "No stock-up plans yet. Tap “Plan a stock-up” to size your next batch and tick off purchases as you make them."}
           </Text>
         </Card>
-      }
-      ListFooterComponent={
-        allPurchases.data && allPurchases.data.length > 0 ? (
-          <View style={{ gap: 8, marginTop: 16 }}>
-            <Text className="px-1 text-xs uppercase tracking-wider text-muted">Purchase history</Text>
-            {allPurchases.data.map((p) => {
-              const part = p.animalPartId ? getAnimalPart(p.animalPartId) : null;
-              return (
-                <HistoryPurchaseRow
-                  key={p.id}
-                  onEdit={() => router.push(`/purchase/new?purchaseId=${p.id}` as any)}
-                  onDelete={async () => {
-                    await deletePurchase(p.id);
-                    if (activeId.data) await recomputeStock(activeId.data);
-                    void qc.invalidateQueries();
-                  }}
-                >
-                  <Card className="flex-row items-center justify-between">
-                    <View className="flex-1 pr-3">
-                      <Text className="text-sm font-semibold text-ink">
-                        {part ? part.label : "Unspecified"}
-                      </Text>
-                      <Text className="text-xs text-muted">
-                        {format(p.purchasedAt, "EEE, MMM d · HH:mm")}
-                      </Text>
-                    </View>
-                    <Text className="text-base font-semibold text-ink">
-                      {(p.grams / 1000).toFixed(2)} kg
-                    </Text>
-                  </Card>
-                </HistoryPurchaseRow>
-              );
-            })}
-          </View>
-        ) : null
       }
     />
   );
 }
 
-function HistoryPurchaseRow({
-  children,
-  onEdit,
-  onDelete,
+function PlanCard({
+  plan,
+  totals,
+  archived,
+  onDeletePurchase,
 }: {
-  children: React.ReactNode;
-  onEdit: () => void;
-  onDelete: () => Promise<void>;
+  plan: StockUpPlan;
+  totals: StockUpTotals | undefined;
+  archived: boolean;
+  onDeletePurchase: (purchaseId: number) => Promise<void>;
 }) {
-  const ref = useRef<SwipeableMethods | null>(null);
-  const close = () => ref.current?.close();
+  const progress = totals ? planProgress(plan, totals) : null;
+  const range = plan.startedAt ? planRange(plan.startedAt, plan.targetDays) : null;
 
-  const handleDelete = () => {
-    Alert.alert("Delete this purchase?", "It will be removed from history.", [
-      { text: "Cancel", style: "cancel", onPress: close },
-      {
-        text: "Delete",
-        style: "destructive",
-        onPress: async () => {
-          try {
-            await onDelete();
-          } catch (e: any) {
-            Alert.alert("Couldn't delete", e?.message ?? "Try again.");
-            close();
-          }
-        },
-      },
-    ]);
-  };
+  const totalTarget =
+    plan.targetMuscleG +
+    plan.targetBoneG +
+    plan.targetOrgansG +
+    plan.targetLiverG +
+    plan.targetVegG +
+    plan.targetFruitsG;
+  const totalCurrent = totals
+    ? totals.muscleG + totals.boneG + totals.organsG + totals.liverG + totals.vegG + totals.fruitsG
+    : 0;
+  const pct = totalTarget > 0 ? Math.min(1, totalCurrent / totalTarget) : 0;
 
   return (
-    <ReanimatedSwipeable
-      ref={ref}
-      friction={2}
-      rightThreshold={32}
-      overshootRight={false}
-      renderRightActions={() => (
-        <View style={{ flexDirection: "row", alignItems: "stretch", paddingLeft: 8 }}>
-          <TouchableOpacity
-            activeOpacity={0.8}
-            onPress={() => { close(); onEdit(); }}
-            style={{ width: 80, backgroundColor: colors.warn, borderRadius: 16, alignItems: "center", justifyContent: "center", marginRight: 8 }}
-          >
-            <Text style={{ color: "#fff", fontWeight: "600" }}>Edit</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            activeOpacity={0.8}
-            onPress={handleDelete}
-            style={{ width: 80, backgroundColor: colors.bad, borderRadius: 16, alignItems: "center", justifyContent: "center" }}
-          >
-            <Text style={{ color: "#fff", fontWeight: "600" }}>Delete</Text>
-          </TouchableOpacity>
-        </View>
-      )}
-    >
-      {children}
-    </ReanimatedSwipeable>
+    <View style={{ gap: 8 }}>
+      <TouchableOpacity
+        activeOpacity={0.8}
+        onPress={() => router.push(`/stock-up/${plan.id}` as any)}
+      >
+        <Card className="gap-2">
+          <View className="flex-row items-center justify-between">
+            <Text className="text-sm font-semibold text-ink">
+              {plan.targetDays}-day stock-up
+            </Text>
+            {progress?.complete && <Pill label="Complete ✓" tone="good" />}
+            {archived && <Pill label="Archived" tone="neutral" />}
+          </View>
+          <Text className="text-xs text-muted">
+            {range
+              ? `${format(range.from, "MMM d")} → ${format(range.to, "MMM d")}`
+              : `Created ${format(plan.createdAt, "MMM d")}`}{" "}
+            · target {(totalTarget / 1000).toFixed(2)} kg
+          </Text>
+          <View className="mt-1 h-2 overflow-hidden rounded-full bg-border">
+            <View
+              style={{
+                width: `${pct * 100}%`,
+                height: "100%",
+                backgroundColor: progress?.complete ? colors.good : colors.brand,
+              }}
+            />
+          </View>
+          <Text className="text-xs text-muted">
+            {(totalCurrent / 1000).toFixed(2)} / {(totalTarget / 1000).toFixed(2)} kg
+          </Text>
+        </Card>
+      </TouchableOpacity>
+
+      {archived && <PlanPurchases planId={plan.id} onDelete={onDeletePurchase} />}
+    </View>
   );
 }
 
+/** An archived plan keeps its receipts, so the history lives with the plan it belongs to. */
+function PlanPurchases({
+  planId,
+  onDelete,
+}: {
+  planId: number;
+  onDelete: (purchaseId: number) => Promise<void>;
+}) {
+  const purchases = useQuery({
+    queryKey: ["stock-up-purchases", planId],
+    queryFn: () => getStockUpPurchases(planId),
+  });
+
+  if (!purchases.data?.length) return null;
+
+  return (
+    <View style={{ gap: 8, paddingLeft: 12 }}>
+      {purchases.data.map((p) => (
+        <PurchaseRow
+          key={p.id}
+          purchase={p}
+          onEdit={() => router.push(`/purchase/new?purchaseId=${p.id}` as any)}
+          onDelete={() => onDelete(p.id)}
+        />
+      ))}
+    </View>
+  );
+}

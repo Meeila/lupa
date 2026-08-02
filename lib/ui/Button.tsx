@@ -1,5 +1,6 @@
 import { ActivityIndicator, Text, TouchableOpacity, type TouchableOpacityProps } from "react-native";
 import { cn } from "./cn";
+import colors from "./colors";
 
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 
@@ -10,11 +11,11 @@ type Props = Omit<TouchableOpacityProps, "children"> & {
   className?: string;
 };
 
-const STYLE: Record<Variant, { bg: string; text: string }> = {
-  primary: { bg: "bg-brand", text: "text-brand-fg font-semibold" },
-  secondary: { bg: "bg-brand-soft", text: "text-brand font-semibold" },
-  ghost: { bg: "bg-transparent", text: "text-ink font-medium" },
-  danger: { bg: "bg-bad", text: "text-white font-semibold" },
+const STYLE: Record<Variant, { bg: string; text: string; spinner: string }> = {
+  primary: { bg: "bg-brand", text: "text-brand-fg font-semibold", spinner: colors.brandFg },
+  secondary: { bg: "bg-brand-soft", text: "text-brand font-semibold", spinner: colors.brand },
+  ghost: { bg: "bg-transparent", text: "text-ink font-medium", spinner: colors.ink },
+  danger: { bg: "bg-danger-bg", text: "text-danger font-semibold", spinner: colors.danger },
 };
 
 export function Button({ label, variant = "primary", loading, className, disabled, ...rest }: Props) {
@@ -33,7 +34,7 @@ export function Button({ label, variant = "primary", loading, className, disable
       {...rest}
     >
       {loading ? (
-        <ActivityIndicator color="#fff" />
+        <ActivityIndicator color={s.spinner} />
       ) : (
         <Text className={cn("text-base", s.text)}>{label}</Text>
       )}

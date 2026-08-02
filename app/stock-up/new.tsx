@@ -1,6 +1,6 @@
-import { router, useLocalSearchParams } from "expo-router";
-import { useMemo, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { router, Stack, useLocalSearchParams } from "expo-router";
+import { useEffect, useMemo, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { format, startOfDay } from "date-fns";
 import {
   Alert,
@@ -13,13 +13,19 @@ import {
   View,
 } from "react-native";
 
-import { createStockUp, setStockUpStartedAt } from "../../lib/db/queries/stockUp";
+import {
+  createStockUp,
+  getStockUp,
+  setStockUpStartedAt,
+  updateStockUpTargets,
+} from "../../lib/db/queries/stockUp";
 import {
   ageMonths,
   calculateBarf,
   compositionFor,
   parseCompositionOverride,
 } from "../../lib/domain/barf";
+import { recomputeStockUpStatus } from "../../lib/domain/recomputeStockUpStatus";
 import { computeTargets, ROW_COLOR, ROW_LABEL, ROW_ORDER } from "../../lib/domain/stockUp";
 import { useActivePetId } from "../../lib/hooks/useActivePet";
 import { usePet } from "../../lib/hooks/usePets";
@@ -78,12 +84,20 @@ function StepperButton({
 }
 
 export default function NewStockUp() {
-  const params = useLocalSearchParams<{ petId?: string }>();
+  const params = useLocalSearchParams<{ petId?: string; planId?: string }>();
   const petIdParam = params.petId;
+  const editingId = params.planId ? Number(params.planId) : null;
   const activeId = useActivePetId();
   const qc = useQueryClient();
 
-  const petId = petIdParam ? Number(petIdParam) : activeId.data ?? null;
+  // Editing an existing plan reuses this whole screen; only the save step differs.
+  const existing = useQuery({
+    queryKey: ["stock-up", editingId],
+    queryFn: () => getStockUp(editingId!),
+    enabled: editingId != null,
+  });
+
+  const petId = existing.data?.petId ?? (petIdParam ? Number(petIdParam) : activeId.data ?? null);
   const pet = usePet(petId);
 
   const today = useMemo(() => startOfDay(new Date()), []);
@@ -93,6 +107,18 @@ export default function NewStockUp() {
     awaitingEnd: false,
   });
   const [submitting, setSubmitting] = useState(false);
+  const [seeded, setSeeded] = useState(false);
+
+  // Seed the calendar from the plan being edited, once its row arrives.
+  useEffect(() => {
+    if (seeded || editingId == null || !existing.data) return;
+    setSelection({
+      start: existing.data.startedAt ? startOfDay(existing.data.startedAt) : today,
+      days: existing.data.targetDays,
+      awaitingEnd: false,
+    });
+    setSeeded(true);
+  }, [seeded, editingId, existing.data, today]);
 
   const { start, days, awaitingEnd } = selection;
   const end = selectionEnd(selection);
@@ -144,6 +170,14 @@ export default function NewStockUp() {
     if (!preview) return;
     setSubmitting(true);
     try {
+      if (editingId != null && existing.data) {
+        await updateStockUpTargets(editingId, days, preview.targets);
+        await setStockUpStartedAt(editingId, start);
+        await recomputeStockUpStatus({ ...existing.data, targetDays: days });
+        void qc.invalidateQueries();
+        router.back();
+        return;
+      }
       const id = await createStockUp({
         petId,
         targetDays: days,
@@ -154,16 +188,19 @@ export default function NewStockUp() {
       void qc.invalidateQueries();
       router.replace(`/stock-up/${id}` as any);
     } catch (e: any) {
-      Alert.alert("Couldn't create plan", e?.message ?? "Try again.");
+      Alert.alert(editingId != null ? "Couldn't save changes" : "Couldn't create plan", e?.message ?? "Try again.");
       setSubmitting(false);
     }
   };
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <Stack.Screen options={{ title: editingId != null ? "Edit stock-up" : "Plan a stock-up" }} />
       <ScrollView className="bg-bg" contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 40 }}>
         <Card className="gap-3">
-          <Text className="text-base font-semibold text-ink">Plan a stock-up</Text>
+          <Text className="text-base font-semibold text-ink">
+            {editingId != null ? "Edit stock-up" : "Plan a stock-up"}
+          </Text>
           <Text className="text-xs text-muted">
             {awaitingEnd
               ? "Now tap the last day of the batch."
@@ -171,7 +208,7 @@ export default function NewStockUp() {
           </Text>
 
           <PlanCalendar
-            current={toISODate(today)}
+            initialDate={toISODate(today)}
             minDate={toISODate(today)}
             markedDates={markedDates}
             onDayPress={(d) => pickDay(new Date(d.year, d.month - 1, d.day))}
@@ -254,7 +291,12 @@ export default function NewStockUp() {
           </Card>
         )}
 
-        <Button label="Create plan" onPress={submit} loading={submitting} disabled={!preview} />
+        <Button
+          label={editingId != null ? "Save changes" : "Create plan"}
+          onPress={submit}
+          loading={submitting}
+          disabled={!preview}
+        />
         <Button label="Cancel" variant="ghost" onPress={() => router.back()} disabled={submitting} />
       </ScrollView>
     </KeyboardAvoidingView>

@@ -1,14 +1,9 @@
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { usePet } from "../../lib/hooks/usePets";
 import { format, startOfDay } from "date-fns";
-import { ActivityIndicator, Alert, FlatList, Text, TouchableOpacity, View } from "react-native";
-import ReanimatedSwipeable, {
-  type SwipeableMethods,
-} from "react-native-gesture-handler/ReanimatedSwipeable";
+import { ActivityIndicator, Alert, ScrollView, Text, TouchableOpacity, View } from "react-native";
 
-import { deletePurchase } from "../../lib/db/queries/purchases";
 import {
   archiveStockUp,
   deleteStockUp as deletePlanQuery,
@@ -19,13 +14,13 @@ import {
   updateStockUpTargets,
 } from "../../lib/db/queries/stockUp";
 import { ageMonths, compositionFor, parseCompositionOverride } from "../../lib/domain/barf";
-import { getAnimalPart } from "../../lib/domain/animalParts";
 import { recomputeStock } from "../../lib/domain/stock";
 import { recomputeStockUpStatus } from "../../lib/domain/recomputeStockUpStatus";
 import {
   computeTargets,
   isPlanFeeding,
   planProgress,
+  planRange,
   ROW_COLOR,
   ROW_LABEL,
   ROW_ORDER,
@@ -88,6 +83,8 @@ export default function StockUpDetail() {
     vegG: data.targetVegG,
     fruitsG: data.targetFruitsG,
   };
+
+  const range = data.startedAt ? planRange(data.startedAt, data.targetDays) : null;
 
   const totalTargetG = Object.values(targets).reduce((s, v) => s + v, 0);
   const totalCurrentG = Object.values(progress.totals).reduce((s, v) => s + v, 0);
@@ -167,12 +164,8 @@ export default function StockUpDetail() {
   return (
     <>
       <Stack.Screen options={{ title: `${data.targetDays}-day stock-up` }} />
-      <FlatList
-        data={purchases.data ?? []}
-        keyExtractor={(p) => String(p.id)}
-        contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 40 }}
-        ListHeaderComponent={
-          <View style={{ gap: 12 }}>
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 40 }}>
+        <View style={{ gap: 12 }}>
             <Card className="gap-2">
               <View className="flex-row items-center justify-between">
                 <Text className="text-xs uppercase tracking-wider text-muted">
@@ -189,6 +182,35 @@ export default function StockUpDetail() {
                   / {(totalTargetG / 1000).toFixed(2)} kg
                 </Text>
               </View>
+              {range ? (
+                <View className="flex-row items-center justify-between">
+                  <Text className="text-sm text-ink">
+                    {format(range.from, "EEE, MMM d")} → {format(range.to, "EEE, MMM d")}
+                  </Text>
+                  <TouchableOpacity
+                    activeOpacity={0.7}
+                    hitSlop={8}
+                    onPress={() => router.push(`/stock-up/new?planId=${data.id}` as any)}
+                  >
+                    <Text style={{ fontSize: 15, fontWeight: "600", color: colors.brand }}>
+                      Edit
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              ) : (
+                <View className="flex-row items-center justify-between">
+                  <Text className="text-sm text-muted">No dates set</Text>
+                  <TouchableOpacity
+                    activeOpacity={0.7}
+                    hitSlop={8}
+                    onPress={() => router.push(`/stock-up/new?planId=${data.id}` as any)}
+                  >
+                    <Text style={{ fontSize: 15, fontWeight: "600", color: colors.brand }}>
+                      Set dates
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              )}
               <Text className="text-xs text-muted">
                 Created {format(data.createdAt, "MMM d, yyyy")}
               </Text>
@@ -219,6 +241,8 @@ export default function StockUpDetail() {
                   await setStockUpStartedAt(data.id, date);
                   void qc.invalidateQueries({ queryKey: ["stock-up", data.id] });
                   void qc.invalidateQueries({ queryKey: ["stock-ups", data.petId] });
+                  // Today counts down from this plan, so it has to refetch too.
+                  void qc.invalidateQueries({ queryKey: ["active-plan", data.petId] });
                 }}
               />
             )}
@@ -247,65 +271,15 @@ export default function StockUpDetail() {
               />
             )}
 
-            {purchases.data && purchases.data.length > 0 && (
-              <Text className="px-1 text-xs uppercase tracking-wider text-muted mt-2">
-                Purchases in this plan
-              </Text>
-            )}
           </View>
-        }
-        renderItem={({ item }) => {
-          const part = item.animalPartId ? getAnimalPart(item.animalPartId) : null;
-          return (
-            <PlanPurchaseRow
-              onEdit={() => router.push(`/purchase/new?purchaseId=${item.id}` as any)}
-              onDelete={async () => {
-                await deletePurchase(item.id);
-                if (plan.data) {
-                  await recomputeStockUpStatus(plan.data);
-                  await recomputeStock(plan.data.petId);
-                }
-                void qc.invalidateQueries();
-              }}
-            >
-              <Card className="gap-2">
-                <View className="flex-row items-start justify-between">
-                  <View className="flex-1 pr-3">
-                    <Text className="text-sm font-semibold text-ink">
-                      {part ? part.label : "Unspecified meat"}
-                      {part?.note ? <Text className="text-muted"> · {part.note}</Text> : null}
-                    </Text>
-                    <Text className="text-xs text-muted">
-                      {format(item.purchasedAt, "EEE, MMM d · HH:mm")}
-                    </Text>
-                  </View>
-                  <Text className="text-base font-semibold text-ink">
-                    {(item.grams / 1000).toFixed(2)} kg
-                  </Text>
-                </View>
-                {(item.meatG || item.boneG || item.organsG || item.liverG || item.vegG || item.fruitsG) ? (
-                  <View className="flex-row flex-wrap gap-2">
-                    {!!item.meatG && <Pill label={`${item.meatG} g muscle`} tone="brand" />}
-                    {!!item.boneG && <Pill label={`${item.boneG} g bone`} tone="neutral" />}
-                    {!!item.liverG && <Pill label={`${item.liverG} g liver`} tone="bad" />}
-                    {!!item.organsG && <Pill label={`${item.organsG} g organs`} tone="warn" />}
-                    {!!item.vegG && <Pill label={`${item.vegG} g veg`} tone="good" />}
-                    {!!item.fruitsG && <Pill label={`${item.fruitsG} g fruit`} tone="good" />}
-                  </View>
-                ) : null}
-              </Card>
-            </PlanPurchaseRow>
-          );
-        }}
-        ListFooterComponent={
+
           <View style={{ gap: 8, marginTop: 16 }}>
             {!data.archivedAt && (
               <Button label="Archive plan" variant="ghost" onPress={confirmArchive} />
             )}
             <Button label="Delete plan" variant="danger" onPress={confirmDelete} />
           </View>
-        }
-      />
+      </ScrollView>
     </>
   );
 }
@@ -407,80 +381,5 @@ function PlanTargetRow({
         <View style={{ width: `${pct * 100}%`, height: "100%", backgroundColor: done ? colors.good : color }} />
       </View>
     </View>
-  );
-}
-
-function PlanPurchaseRow({
-  children,
-  onEdit,
-  onDelete,
-}: {
-  children: React.ReactNode;
-  onEdit: () => void;
-  onDelete: () => Promise<void> | void;
-}) {
-  const ref = useRef<SwipeableMethods | null>(null);
-  const close = () => ref.current?.close();
-  const handleDelete = () => {
-    Alert.alert("Delete this purchase?", "It will be removed from the plan and history.", [
-      { text: "Cancel", style: "cancel", onPress: close },
-      {
-        text: "Delete",
-        style: "destructive",
-        onPress: async () => {
-          try {
-            await onDelete();
-          } catch (e: any) {
-            Alert.alert("Couldn't delete", e?.message ?? "Try again.");
-            close();
-          }
-        },
-      },
-    ]);
-  };
-
-  return (
-    <ReanimatedSwipeable
-      ref={ref}
-      friction={2}
-      rightThreshold={32}
-      overshootRight={false}
-      renderRightActions={() => (
-        <View style={{ flexDirection: "row", alignItems: "stretch", paddingLeft: 8 }}>
-          <TouchableOpacity
-            activeOpacity={0.8}
-            onPress={() => {
-              close();
-              onEdit();
-            }}
-            style={{
-              width: 80,
-              backgroundColor: colors.warn,
-              borderRadius: 16,
-              alignItems: "center",
-              justifyContent: "center",
-              marginRight: 8,
-            }}
-          >
-            <Text style={{ color: "#fff", fontWeight: "600" }}>Edit</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            activeOpacity={0.8}
-            onPress={handleDelete}
-            style={{
-              width: 80,
-              backgroundColor: colors.bad,
-              borderRadius: 16,
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Text style={{ color: "#fff", fontWeight: "600" }}>Delete</Text>
-          </TouchableOpacity>
-        </View>
-      )}
-    >
-      {children}
-    </ReanimatedSwipeable>
   );
 }

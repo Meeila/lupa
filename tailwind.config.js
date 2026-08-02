@@ -20,6 +20,10 @@ module.exports = {
         good: colors.good,
         warn: colors.warn,
         bad: colors.bad,
+        danger: {
+          DEFAULT: colors.danger,
+          bg: colors.dangerBg,
+        },
       },
       fontFamily: {
         sans: ["System"],

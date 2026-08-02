@@ -8,8 +8,9 @@ import { addDays, format } from "date-fns";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { calculateBarf, parseCompositionOverride } from "../../lib/domain/barf";
-import { activePlan, planSchedule, planWindow } from "../../lib/domain/stockUp";
-import { listStockUps } from "../../lib/db/queries/stockUp";
+import { activePlan, planSchedule, stockedWindow } from "../../lib/domain/stockUp";
+import { listStockUps, purchaseTotalsForStockUp } from "../../lib/db/queries/stockUp";
+import type { StockUpTotals } from "../../lib/domain/stockUp";
 import { useActivePetId } from "../../lib/hooks/useActivePet";
 import { usePet, usePets } from "../../lib/hooks/usePets";
 import { useStock } from "../../lib/hooks/useStock";
@@ -51,6 +52,12 @@ export default function Today() {
       return activePlan(await listStockUps(activeId.data));
     },
     enabled: activeId.data != null,
+  });
+
+  const planTotals = useQuery({
+    queryKey: ["stock-up-totals", currentPlan.data?.id],
+    queryFn: () => purchaseTotalsForStockUp(currentPlan.data!.id),
+    enabled: currentPlan.data != null,
   });
 
   const calc = useMemo(() => {
@@ -99,6 +106,8 @@ export default function Today() {
         daysLeft={stock.data?.daysLeft ?? null}
         startedAt={currentPlan.data?.startedAt ?? null}
         targetDays={currentPlan.data?.targetDays ?? null}
+        dailyGramsSnapshot={currentPlan.data?.dailyGramsSnapshot ?? null}
+        purchasedG={planTotals.data ? sumTotals(planTotals.data) : 0}
       />
 
       <Button
@@ -172,14 +181,22 @@ function LiverIcon() {
   );
 }
 
+function sumTotals(t: StockUpTotals): number {
+  return t.muscleG + t.boneG + t.organsG + t.liverG + t.vegG + t.fruitsG;
+}
+
 function ScheduleCard({
   daysLeft: stockDaysLeft,
   startedAt,
   targetDays,
+  dailyGramsSnapshot,
+  purchasedG,
 }: {
   daysLeft: number | null;
   startedAt: Date | null;
   targetDays: number | null;
+  dailyGramsSnapshot: number | null;
+  purchasedG: number;
 }) {
   const today = new Date();
   const todayISO = toISODate(today);
@@ -188,8 +205,12 @@ function ScheduleCard({
   // stock tracking, which covers the days between tomorrow and the runout date.
   const hasPlan = startedAt != null && targetDays != null;
   const schedule = hasPlan ? planSchedule(startedAt, targetDays, today) : null;
+  // Only the days actually bought get filled, so the calendar never promises
+  // meals that haven't been purchased.
   const window = hasPlan
-    ? planWindow(startedAt, targetDays, today)
+    ? dailyGramsSnapshot != null
+      ? stockedWindow(startedAt, targetDays, dailyGramsSnapshot, purchasedG, today)
+      : null
     : stockDaysLeft != null && stockDaysLeft > 0
       ? { from: addDays(today, 1), to: addDays(today, stockDaysLeft) }
       : null;
@@ -220,7 +241,7 @@ function ScheduleCard({
         </Text>
       )}
 
-      <PlanCalendar current={todayISO} markedDates={markedDates} />
+      <PlanCalendar initialDate={todayISO} markedDates={markedDates} />
     </View>
   );
 }

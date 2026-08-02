@@ -49,25 +49,28 @@ export function PlanCalendar({
   markedDates,
   onDayPress,
   minDate,
-  current,
+  initialDate,
 }: {
   markedDates: Marked;
   onDayPress?: (day: DateData) => void;
   minDate?: string;
-  current?: string;
+  initialDate?: string;
 }) {
   return (
     <View style={{ borderRadius: 10, overflow: "hidden", backgroundColor: colors.card }}>
       <Calendar
-        current={current}
+        initialDate={initialDate}
         minDate={minDate}
         enableSwipeMonths
         markingType="custom"
         markedDates={markedDates}
         onDayPress={onDayPress}
         disableAllTouchEventsForDisabledDays
+        // No flex here: the header sits between the two arrows in a
+        // space-between row, and stretching it pushes the right arrow past the
+        // panel edge, where the wrapper's overflow:hidden clips it away.
         renderHeader={(date: any) => (
-          <View style={{ flex: 1, alignItems: "flex-start" }}>
+          <View style={{ alignItems: "flex-start" }}>
             <Text style={{ fontSize: 17, fontWeight: "600", color: colors.ink }}>
               {format(new Date(date), "MMMM yyyy")}
             </Text>
