@@ -1,7 +1,7 @@
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { usePet } from "../../lib/hooks/usePets";
-import { format, startOfDay } from "date-fns";
+import { format } from "date-fns";
 import { ActivityIndicator, Alert, ScrollView, Text, TouchableOpacity, View } from "react-native";
 
 import {
@@ -10,7 +10,6 @@ import {
   getStockUp,
   getStockUpPurchases,
   purchaseTotalsForStockUp,
-  setStockUpStartedAt,
   updateStockUpTargets,
 } from "../../lib/db/queries/stockUp";
 import { ageMonths, compositionFor, parseCompositionOverride } from "../../lib/domain/barf";
@@ -26,7 +25,6 @@ import {
   ROW_ORDER,
   type RowKey,
 } from "../../lib/domain/stockUp";
-import { DateField } from "../../lib/ui/DateField";
 import { Button } from "../../lib/ui/Button";
 import { Card } from "../../lib/ui/Card";
 import { Pill } from "../../lib/ui/Pill";
@@ -234,26 +232,13 @@ export default function StockUpDetail() {
               })}
             </Card>
 
-            {!data.archivedAt && (
-              <StartDayCard
-                startedAt={data.startedAt ?? null}
-                onSet={async (date) => {
-                  await setStockUpStartedAt(data.id, date);
-                  void qc.invalidateQueries({ queryKey: ["stock-up", data.id] });
-                  void qc.invalidateQueries({ queryKey: ["stock-ups", data.petId] });
-                  // Today counts down from this plan, so it has to refetch too.
-                  void qc.invalidateQueries({ queryKey: ["active-plan", data.petId] });
-                }}
-              />
-            )}
-
             {!data.archivedAt &&
               (isPlanFeeding(data.startedAt ?? null) ? (
                 <Card className="gap-1">
                   <Text className="text-sm font-semibold text-ink">Feeding from this batch</Text>
                   <Text className="text-xs text-muted">
                     This plan started, so its purchases are locked. Stock up before the start day, or
-                    change the start day above.
+                    edit the dates above.
                   </Text>
                 </Card>
               ) : (
@@ -281,49 +266,6 @@ export default function StockUpDetail() {
           </View>
       </ScrollView>
     </>
-  );
-}
-
-function StartDayCard({
-  startedAt,
-  onSet,
-}: {
-  startedAt: Date | null;
-  onSet: (date: Date | null) => Promise<void>;
-}) {
-  // DateField uses YYYY-MM-DD; format / parse around it.
-  const isoValue = startedAt ? format(startedAt, "yyyy-MM-dd") : null;
-  const today = startOfDay(new Date());
-  const upcoming = startedAt != null && startOfDay(startedAt) > today;
-  const oneYearOut = new Date(today.getFullYear() + 1, today.getMonth(), today.getDate());
-
-  const pickDate = async (v: string) => {
-    const [y, m, d] = v.split("-").map((s) => parseInt(s, 10));
-    if (Number.isFinite(y) && Number.isFinite(m) && Number.isFinite(d)) {
-      await onSet(new Date(y, m - 1, d));
-    }
-  };
-
-  return (
-    <Card className="gap-2">
-      <Text className="text-sm font-semibold text-ink">
-        {startedAt ? "Feeding from this plan" : "Set a start day"}
-      </Text>
-      <Text className="text-xs text-muted">
-        {startedAt
-          ? `${upcoming ? "Starts" : "Started"} ${format(startedAt, "EEE, MMM d, yyyy")}`
-          : "Pick the day you'll start feeding this batch — today or later."}
-      </Text>
-      <DateField
-        value={isoValue}
-        onChange={pickDate}
-        placeholder={startedAt ? "Change start day" : "Tap to pick a date"}
-        title="Start day"
-        minimumDate={today}
-        maximumDate={oneYearOut}
-        defaultDate={today}
-      />
-    </Card>
   );
 }
 
