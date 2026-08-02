@@ -167,8 +167,9 @@ function ReminderCard({
     <Card className="gap-1">
       {enabled && (
         <View
-          className="flex-row items-center justify-between border-b border-border"
-          style={{ paddingTop: 4, paddingBottom: 12 }}
+          // The rule only earns its place when the edit form sits below it.
+          className={`flex-row items-center justify-between ${editing ? "border-b border-border" : ""}`}
+          style={{ paddingTop: 4, paddingBottom: editing ? 12 : 4 }}
         >
           <TouchableOpacity
             activeOpacity={0.7}
