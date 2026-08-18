@@ -50,8 +50,14 @@ export function responseJsonSchema() {
   return {
     type: "object" as const,
     properties: {
-      part_id: { type: ["string", "null"], enum: [...partIdEnum(), null] },
-      grams: { type: ["number", "null"] },
+      // Structured outputs takes `anyOf` for nullable fields — a JSON Schema
+      // `type: ["string", "null"]` union is rejected with a 400.
+      part_id: {
+        anyOf: [{ type: "string", enum: partIdEnum() }, { type: "null" }],
+      },
+      grams: {
+        anyOf: [{ type: "number" }, { type: "null" }],
+      },
       confidence: { type: "string", enum: ["high", "low"] },
       note: { type: "string" },
     },

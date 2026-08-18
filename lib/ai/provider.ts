@@ -32,7 +32,10 @@ export function describeError(e: unknown): string {
     return "Couldn't reach Anthropic. Check your connection — you can still enter the purchase by hand.";
   }
   if (e instanceof Anthropic.APIError) {
-    return `The scan failed (${e.status ?? "error"}). You can still enter the purchase by hand.`;
+    // Carry the API's own message through — without it a 400 says nothing about
+    // what was actually wrong with the request.
+    const detail = e.message ? ` ${e.message}` : "";
+    return `The scan failed (${e.status ?? "error"}).${detail}`.trim();
   }
   return "The scan failed. You can still enter the purchase by hand.";
 }

@@ -28,11 +28,19 @@ describe("catalogue prompt", () => {
 
   it("constrains part_id to the catalogue, plus null for no match", () => {
     const schema = responseJsonSchema();
-    const enumValues = schema.properties.part_id.enum;
-    expect(enumValues).toContain(valid);
-    expect(enumValues).toContain(null);
-    expect(enumValues).toHaveLength(partIdEnum().length + 1);
+    const [stringBranch, nullBranch] = schema.properties.part_id.anyOf;
+    expect(stringBranch.enum).toContain(valid);
+    expect(stringBranch.enum).toHaveLength(partIdEnum().length);
+    expect(nullBranch.type).toBe("null");
     expect(schema.additionalProperties).toBe(false);
+  });
+
+  it("uses anyOf rather than a type union, which the API rejects", () => {
+    const schema = responseJsonSchema();
+    for (const field of [schema.properties.part_id, schema.properties.grams]) {
+      expect(Array.isArray(field.anyOf)).toBe(true);
+      expect((field as { type?: unknown }).type).toBeUndefined();
+    }
   });
 });
 
