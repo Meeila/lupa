@@ -47,7 +47,15 @@
           "backgroundColor": "#ffffff"
         }
       ],
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "BARF uses your photos so you can scan a product label instead of typing it in.",
+          "cameraPermission": "BARF uses the camera so you can photograph a product label instead of typing it in."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

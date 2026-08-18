@@ -1,6 +1,6 @@
 import { FontAwesome6 } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ActivityIndicator, Alert, ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -16,6 +16,7 @@ import { Card } from "../../../lib/ui/Card";
 import { Field, Input } from "../../../lib/ui/Field";
 import { PhotoAvatar } from "../../../lib/ui/PhotoAvatar";
 import { SegmentedControl } from "../../../lib/ui/SegmentedControl";
+import { clearApiKey, getApiKey, maskKey, setApiKey } from "../../../lib/ai/apiKey";
 import { TimeField } from "../../../lib/ui/TimeField";
 import colors from "../../../lib/ui/colors";
 
@@ -77,6 +78,9 @@ export default function Profile() {
         />
       </Card>
 
+      <SectionTitle label="Photo logging" />
+      <ApiKeyCard />
+
       <SectionTitle label="Reminders" />
       <ReminderCard
         leadDays={settings.data?.notifLeadDays ?? 3}
@@ -85,9 +89,105 @@ export default function Profile() {
       />
 
       <View className="mt-6 items-center">
-        <Text className="text-xs text-muted">BARF v0.1 · all data stored on this device</Text>
+        <Text className="text-xs text-muted text-center">
+          BARF v0.1 · your data stays on this device — only label scans are sent to Anthropic
+        </Text>
       </View>
     </ScrollView>
+  );
+}
+
+/**
+ * Bring-your-own-key access to label scanning.
+ *
+ * Laid out so a "Subscribe" option can sit alongside "use my own key" later
+ * without redesigning the card.
+ */
+function ApiKeyCard() {
+  const [stored, setStored] = useState<string | null>(null);
+  const [draft, setDraft] = useState("");
+  const [editing, setEditing] = useState(false);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    void (async () => {
+      setStored(await getApiKey());
+      setLoading(false);
+    })();
+  }, []);
+
+  const save = async () => {
+    const value = draft.trim();
+    if (!value) return;
+    await setApiKey(value);
+    setStored(value);
+    setDraft("");
+    setEditing(false);
+  };
+
+  const remove = () => {
+    Alert.alert("Remove API key?", "Label scanning will stop working until you add one again.", [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Remove",
+        style: "destructive",
+        onPress: async () => {
+          await clearApiKey();
+          setStored(null);
+        },
+      },
+    ]);
+  };
+
+  if (loading) return null;
+
+  return (
+    <Card className="gap-3">
+      <Text style={{ fontSize: 13, fontWeight: "600", color: INK }}>Anthropic API key</Text>
+      <Text style={{ fontSize: 12, color: MUTED }}>
+        Lets you photograph a label instead of picking the product by hand. The photo is sent to
+        Anthropic when you tap Scan, and each scan costs a cent or two on your key.
+      </Text>
+
+      {stored && !editing ? (
+        <View className="flex-row items-center justify-between">
+          <Text style={{ fontSize: 13, color: INK }}>{maskKey(stored)}</Text>
+          <View className="flex-row gap-3">
+            <TouchableOpacity onPress={() => setEditing(true)} hitSlop={8}>
+              <Text style={{ fontSize: 14, fontWeight: "600", color: ACCENT }}>Replace</Text>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={remove} hitSlop={8}>
+              <Text style={{ fontSize: 14, fontWeight: "600", color: colors.danger }}>Remove</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      ) : (
+        <View className="gap-2">
+          <Input
+            value={draft}
+            onChangeText={setDraft}
+            placeholder="sk-ant-…"
+            autoCapitalize="none"
+            autoCorrect={false}
+            secureTextEntry
+          />
+          <View className="flex-row gap-2">
+            <Button label="Save key" onPress={save} className="flex-1" />
+            {stored && (
+              <Button
+                label="Cancel"
+                variant="ghost"
+                onPress={() => {
+                  setDraft("");
+                  setEditing(false);
+                }}
+                className="flex-1"
+              />
+            )}
+          </View>
+        </View>
+      )}
+    </Card>
   );
 }
 

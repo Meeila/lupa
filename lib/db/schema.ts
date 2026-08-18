@@ -135,3 +135,25 @@ export type StockState = typeof stockState.$inferSelect;
 export type StockUpPlan = typeof stockUpPlans.$inferSelect;
 export type NewStockUpPlan = typeof stockUpPlans.$inferInsert;
 export type Settings = typeof settings.$inferSelect;
+
+/**
+ * One row per photo scan attempt, successful or not.
+ *
+ * Nothing reads this yet — it accumulates so a future free tier ("N scans a
+ * month") and cost tracking have history to work from, which they couldn't if
+ * the table were added later.
+ */
+export const scanEvents = sqliteTable("scan_events", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  occurredAt: integer("occurred_at", { mode: "timestamp_ms" })
+    .notNull()
+    .default(sql`(unixepoch() * 1000)`),
+  outcome: text("outcome", { enum: ["ok", "error", "refused"] }).notNull(),
+  /** Which access path paid for the scan. */
+  provider: text("provider", { enum: ["own_key", "subscription"] }).notNull(),
+  /** The catalogue id the scan resolved to, when it resolved to one. */
+  partId: text("part_id"),
+});
+
+export type ScanEvent = typeof scanEvents.$inferSelect;
+export type NewScanEvent = typeof scanEvents.$inferInsert;

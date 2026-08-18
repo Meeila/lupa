@@ -1,7 +1,9 @@
+import { FontAwesome6 } from "@expo/vector-icons";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
+  ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
   Modal,
@@ -40,6 +42,7 @@ import { Card } from "../../lib/ui/Card";
 import { Field, Input } from "../../lib/ui/Field";
 import { SegmentedControl } from "../../lib/ui/SegmentedControl";
 import colors from "../../lib/ui/colors";
+import { scanPurchase } from "../../lib/ai/scanPurchase";
 
 export default function PurchaseForm() {
   const { petId: petIdParam, purchaseId: purchaseIdParam, stockUpId: stockUpIdParam } =
@@ -63,6 +66,9 @@ export default function PurchaseForm() {
   const [deleting, setDeleting] = useState(false);
   const [loadedPetId, setLoadedPetId] = useState<number | null>(null);
   const [loading, setLoading] = useState(isEditing);
+  const [scanning, setScanning] = useState(false);
+  /** The model's note when it wasn't sure — shown so a guess is never silently accepted. */
+  const [scanHint, setScanHint] = useState<string | null>(null);
 
   // When editing, fetch the existing purchase and prefill the form.
   useEffect(() => {
@@ -111,6 +117,46 @@ export default function PurchaseForm() {
   }, [text, unit]);
 
   const split = useMemo(() => splitForPart(partId, grams), [partId, grams]);
+
+  const runScan = (source: "camera" | "library") => {
+    setScanning(true);
+    setScanHint(null);
+    void (async () => {
+      try {
+        const outcome = await scanPurchase(source);
+        if (!outcome.ok) {
+          // A cancelled picker isn't a failure worth an alert.
+          if (!("cancelled" in outcome)) Alert.alert("Couldn't scan that", outcome.message);
+          return;
+        }
+        const { partId: scannedPart, grams: scannedGrams, confidence, note } = outcome.result;
+        if (scannedPart) setPartId(scannedPart);
+        if (scannedGrams != null) {
+          // Whole kilos read better as kg; anything else stays in grams.
+          if (scannedGrams >= 1000 && scannedGrams % 1000 === 0) {
+            setUnit("kg");
+            setText(String(scannedGrams / 1000));
+          } else {
+            setUnit("g");
+            setText(String(scannedGrams));
+          }
+        }
+        if (!scannedPart || confidence === "low") {
+          setScanHint(note || "Not sure about this one — check the product below.");
+        }
+      } finally {
+        setScanning(false);
+      }
+    })();
+  };
+
+  const offerScan = () => {
+    Alert.alert("Scan a label", "Photograph the packaging, or pick an existing photo.", [
+      { text: "Take photo", onPress: () => runScan("camera") },
+      { text: "Choose from library", onPress: () => runScan("library") },
+      { text: "Cancel", style: "cancel" },
+    ]);
+  };
 
   const submit = async () => {
     if (!petId) {
@@ -236,6 +282,28 @@ export default function PurchaseForm() {
               </View>
             </View>
           </Field>
+
+          <TouchableOpacity
+            activeOpacity={0.7}
+            onPress={offerScan}
+            disabled={scanning}
+            className="h-12 flex-row items-center justify-center gap-2 rounded-full border border-border bg-card"
+          >
+            {scanning ? (
+              <ActivityIndicator color={colors.brand} />
+            ) : (
+              <>
+                <FontAwesome6 name="camera" size={15} color={colors.brand} />
+                <Text style={{ fontSize: 15, fontWeight: "600", color: colors.brand }}>
+                  Scan a label
+                </Text>
+              </>
+            )}
+          </TouchableOpacity>
+
+          {scanHint && (
+            <Text style={{ fontSize: 12, color: colors.muted }}>{scanHint}</Text>
+          )}
 
           <Field label="Product" hint="Used to estimate the dissection split.">
             <TouchableOpacity
