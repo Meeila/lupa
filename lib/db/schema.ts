@@ -165,3 +165,26 @@ export const scanEvents = sqliteTable("scan_events", {
 
 export type ScanEvent = typeof scanEvents.$inferSelect;
 export type NewScanEvent = typeof scanEvents.$inferInsert;
+
+/**
+ * A pet's pending diet correction, waiting to be applied to its next stock-up.
+ *
+ * One row per pet: written when a plan is adjusted and ended imbalanced,
+ * cleared once a new plan has absorbed it.
+ */
+export const carryover = sqliteTable("carryover", {
+  petId: integer("pet_id")
+    .primaryKey()
+    .references(() => pets.id, { onDelete: "cascade" }),
+  muscleG: integer("muscle_g").notNull().default(0),
+  boneG: integer("bone_g").notNull().default(0),
+  organsG: integer("organs_g").notNull().default(0),
+  liverG: integer("liver_g").notNull().default(0),
+  vegG: integer("veg_g").notNull().default(0),
+  fruitsG: integer("fruits_g").notNull().default(0),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+    .notNull()
+    .default(sql`(unixepoch() * 1000)`),
+});
+
+export type CarryoverRow = typeof carryover.$inferSelect;

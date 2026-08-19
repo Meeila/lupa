@@ -15,6 +15,8 @@ import {
 import { ageMonths, compositionFor, parseCompositionOverride } from "../../lib/domain/barf";
 import { recomputeStock } from "../../lib/domain/stock";
 import { recomputeStockUpStatus } from "../../lib/domain/recomputeStockUpStatus";
+import { componentBalance, describeCarryover, isSignificant } from "../../lib/domain/carryover";
+import { setCarryover } from "../../lib/db/queries/carryover";
 import {
   computeTargets,
   isPlanFeeding,
@@ -132,6 +134,35 @@ export default function StockUpDetail() {
             const newTargets = computeTargets(data.dailyGramsSnapshot, newDays, ratios);
             await updateStockUpTargets(data.id, newDays, newTargets);
             await recomputeStockUpStatus(data);
+            void qc.invalidateQueries();
+
+            // Adjusting rebuilds targets at the ideal ratios, which would quietly
+            // forgive an imbalance. Offer to carry it instead.
+            const balance = componentBalance(newTargets, progress.totals);
+            if (isSignificant(balance)) {
+              offerCarryover(balance);
+            }
+          },
+        },
+      ],
+    );
+  };
+
+  /**
+   * A plan can end heavy on one component and light on another. Rather than let
+   * that drift, offer to move the difference onto the next plan's targets.
+   */
+  const offerCarryover = (balance: ReturnType<typeof componentBalance>) => {
+    const summary = describeCarryover(balance, ROW_LABEL);
+    Alert.alert(
+      "Balance the next plan?",
+      `This batch came out ${summary}. Carry that to your next stock-up so the diet evens out?`,
+      [
+        { text: "No, start fresh", style: "cancel" },
+        {
+          text: "Carry it over",
+          onPress: async () => {
+            await setCarryover(data.petId, balance);
             void qc.invalidateQueries();
           },
         },

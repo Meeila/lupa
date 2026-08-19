@@ -26,6 +26,13 @@ import {
   parseCompositionOverride,
 } from "../../lib/domain/barf";
 import { recomputeStockUpStatus } from "../../lib/domain/recomputeStockUpStatus";
+import {
+  applyCarryover,
+  describeCarryover,
+  isSignificant,
+  ZERO_CARRYOVER,
+} from "../../lib/domain/carryover";
+import { clearCarryover, getCarryover } from "../../lib/db/queries/carryover";
 import { computeTargets, ROW_COLOR, ROW_LABEL, ROW_ORDER } from "../../lib/domain/stockUp";
 import { useActivePetId } from "../../lib/hooks/useActivePet";
 import { usePet } from "../../lib/hooks/usePets";
@@ -100,6 +107,13 @@ export default function NewStockUp() {
   const petId = existing.data?.petId ?? (petIdParam ? Number(petIdParam) : activeId.data ?? null);
   const pet = usePet(petId);
 
+  // A previous plan may have ended imbalanced and been carried forward.
+  const pendingCarryover = useQuery({
+    queryKey: ["carryover", petId],
+    queryFn: () => getCarryover(petId!),
+    enabled: petId != null,
+  });
+
   const today = useMemo(() => startOfDay(new Date()), []);
   const [selection, setSelection] = useState<DaySelection>({
     start: today,
@@ -157,10 +171,12 @@ export default function NewStockUp() {
         pet.data.profile.hasVeggies,
         isPuppy,
       );
-    const targets = computeTargets(calc.dailyGrams, days, ratios);
+    const base = computeTargets(calc.dailyGrams, days, ratios);
+    const carry = pendingCarryover.data ?? ZERO_CARRYOVER;
+    const targets = applyCarryover(base, carry);
     const totalG = Object.values(targets).reduce((s, v) => s + v, 0);
-    return { dailyGrams: calc.dailyGrams, targets, totalG };
-  }, [pet.data, days]);
+    return { dailyGrams: calc.dailyGrams, targets, totalG, carry };
+  }, [pet.data, days, pendingCarryover.data]);
 
   const submit = async () => {
     if (!petId || !pet.data) {
@@ -185,6 +201,8 @@ export default function NewStockUp() {
         targets: preview.targets,
       });
       await setStockUpStartedAt(id, start);
+      // The new plan has absorbed the correction; it must not apply again.
+      if (isSignificant(preview.carry)) await clearCarryover(petId);
       void qc.invalidateQueries();
       router.replace(`/stock-up/${id}` as any);
     } catch (e: any) {
@@ -273,6 +291,11 @@ export default function NewStockUp() {
             <Text className="text-xs text-muted">
               {preview.dailyGrams} g/day × {days} days
             </Text>
+            {isSignificant(preview.carry) && (
+              <Text style={{ fontSize: 12, color: colors.warn }}>
+                Balanced for last plan: {describeCarryover(preview.carry, ROW_LABEL)}
+              </Text>
+            )}
             <View className="gap-2 mt-1">
               {ROW_ORDER.map((k) => {
                 const v = preview.targets[k];
