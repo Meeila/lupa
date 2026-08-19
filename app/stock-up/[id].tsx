@@ -15,7 +15,12 @@ import {
 import { ageMonths, compositionFor, parseCompositionOverride } from "../../lib/domain/barf";
 import { recomputeStock } from "../../lib/domain/stock";
 import { recomputeStockUpStatus } from "../../lib/domain/recomputeStockUpStatus";
-import { componentBalance, describeCarryover, isSignificant } from "../../lib/domain/carryover";
+import {
+  componentBalance,
+  describeCarryover,
+  isSignificant,
+  planAdjustment,
+} from "../../lib/domain/carryover";
 import { setCarryover } from "../../lib/db/queries/carryover";
 import {
   computeTargets,
@@ -88,6 +93,12 @@ export default function StockUpDetail() {
 
   const totalTargetG = Object.values(targets).reduce((s, v) => s + v, 0);
   const totalCurrentG = Object.values(progress.totals).reduce((s, v) => s + v, 0);
+  const adjustAction = planAdjustment(
+    targets,
+    progress.totals,
+    data.targetDays,
+    data.dailyGramsSnapshot,
+  );
 
   const confirmArchive = () => {
     Alert.alert(
@@ -114,11 +125,23 @@ export default function StockUpDetail() {
       Alert.alert("No purchases logged yet", "Log purchases first.");
       return;
     }
-    const newDays = Math.max(1, Math.floor(totalCurrentG / data.dailyGramsSnapshot));
-    if (newDays === data.targetDays) {
-      Alert.alert("Already accurate", `Target is already ${newDays} days.`);
+    const action = planAdjustment(
+      targets,
+      progress.totals,
+      data.targetDays,
+      data.dailyGramsSnapshot,
+    );
+    if (action.type === "none") {
+      Alert.alert("Already accurate", "This plan matches what you bought, in length and in mix.");
       return;
     }
+    if (action.type === "balance") {
+      // Right total, wrong mix — the day count can't express this, so go
+      // straight to the correction rather than dead-ending.
+      offerCarryover(action.balance);
+      return;
+    }
+    const newDays = action.newDays;
     Alert.alert(
       `Adjust to ${newDays} days?`,
       `Based on ${(totalCurrentG / 1000).toFixed(2)} kg logged at ${data.dailyGramsSnapshot} g/day.`,
@@ -137,7 +160,8 @@ export default function StockUpDetail() {
             void qc.invalidateQueries();
 
             // Adjusting rebuilds targets at the ideal ratios, which would quietly
-            // forgive an imbalance. Offer to carry it instead.
+            // forgive an imbalance. Offer to carry it instead — measured against
+            // the targets the plan now has.
             const balance = componentBalance(newTargets, progress.totals);
             if (isSignificant(balance)) {
               offerCarryover(balance);
@@ -281,8 +305,15 @@ export default function StockUpDetail() {
 
             {!data.archivedAt && totalCurrentG > 0 && (
               <Button
-                label={`Adjust target to ${Math.max(1, Math.floor(totalCurrentG / data.dailyGramsSnapshot))} days (from purchases)`}
+                label={
+                  adjustAction.type === "days"
+                    ? `Adjust target to ${adjustAction.newDays} days (from purchases)`
+                    : adjustAction.type === "balance"
+                      ? "Balance the next plan from this one"
+                      : "Targets match your purchases"
+                }
                 variant="secondary"
+                disabled={adjustAction.type === "none"}
                 onPress={adjustDaysToActual}
               />
             )}

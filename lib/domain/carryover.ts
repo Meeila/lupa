@@ -67,3 +67,34 @@ export function describeCarryover(carryover: Carryover, labels: Record<RowKey, s
     });
   return parts.join(", ");
 }
+
+/**
+ * What the "adjust from purchases" action should actually do.
+ *
+ * Day count is derived from total grams, but a plan can hit its total and still
+ * be badly out of ratio — right kilos, wrong kilos. Deciding on the day count
+ * alone dead-ends exactly the plans that most need correcting, so the two cases
+ * are considered separately here.
+ */
+export type PlanAdjustment =
+  | { type: "days"; newDays: number; balance: Carryover }
+  | { type: "balance"; balance: Carryover }
+  | { type: "none" };
+
+export function planAdjustment(
+  targets: Targets,
+  totals: StockUpTotals,
+  targetDays: number,
+  dailyGramsSnapshot: number,
+): PlanAdjustment {
+  const totalBought = ROW_ORDER.reduce((sum, k) => sum + totals[k], 0);
+  if (totalBought <= 0 || dailyGramsSnapshot <= 0) return { type: "none" };
+
+  const newDays = Math.max(1, Math.floor(totalBought / dailyGramsSnapshot));
+  const balance = componentBalance(targets, totals);
+
+  if (newDays !== targetDays) return { type: "days", newDays, balance };
+  // Same length, but the mix is off — offer to even it out next time.
+  if (isSignificant(balance)) return { type: "balance", balance };
+  return { type: "none" };
+}
