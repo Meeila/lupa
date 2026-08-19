@@ -153,6 +153,14 @@ export const scanEvents = sqliteTable("scan_events", {
   provider: text("provider", { enum: ["own_key", "subscription"] }).notNull(),
   /** The catalogue id the scan resolved to, when it resolved to one. */
   partId: text("part_id"),
+  /** Which reader produced this result — the axis the comparison is measured on. */
+  method: text("method", { enum: ["opus", "haiku", "ocr"] }),
+  /** Grams this method read, so weight accuracy can be compared separately. */
+  grams: integer("grams"),
+  /** True when this is the result the user actually applied to the form. */
+  chosen: integer("chosen", { mode: "boolean" }).notNull().default(false),
+  /** Round-trip time, since a method being slow is a reason to reject it. */
+  durationMs: integer("duration_ms"),
 });
 
 export type ScanEvent = typeof scanEvents.$inferSelect;

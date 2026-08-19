@@ -2,7 +2,15 @@ import { FontAwesome6 } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ActivityIndicator, Alert, ScrollView, Text, TouchableOpacity, View } from "react-native";
+import {
+  ActivityIndicator,
+  Alert,
+  ScrollView,
+  Switch,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type { PetWithProfile } from "../../../lib/db/queries/pets";
@@ -16,7 +24,16 @@ import { Card } from "../../../lib/ui/Card";
 import { Field, Input } from "../../../lib/ui/Field";
 import { PhotoAvatar } from "../../../lib/ui/PhotoAvatar";
 import { SegmentedControl } from "../../../lib/ui/SegmentedControl";
-import { clearApiKey, getApiKey, maskKey, setApiKey } from "../../../lib/ai/apiKey";
+import {
+  clearApiKey,
+  clearOcrKey,
+  getApiKey,
+  getOcrKey,
+  maskKey,
+  setApiKey,
+  setOcrKey,
+} from "../../../lib/ai/apiKey";
+import { isCompareMode, setCompareMode } from "../../../lib/ai/scanPurchase";
 import { TimeField } from "../../../lib/ui/TimeField";
 import colors from "../../../lib/ui/colors";
 
@@ -80,6 +97,8 @@ export default function Profile() {
 
       <SectionTitle label="Photo logging" />
       <ApiKeyCard />
+      <OcrKeyCard />
+      <CompareModeCard />
 
       <SectionTitle label="Reminders" />
       <ReminderCard
@@ -187,6 +206,104 @@ function ApiKeyCard() {
           </View>
         </View>
       )}
+    </Card>
+  );
+}
+
+/** OCR.space key — the free-tier alternative reader in the comparison. */
+function OcrKeyCard() {
+  const [stored, setStored] = useState<string | null>(null);
+  const [draft, setDraft] = useState("");
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    void (async () => {
+      setStored(await getOcrKey());
+      setLoading(false);
+    })();
+  }, []);
+
+  if (loading) return null;
+
+  return (
+    <Card className="gap-3">
+      <Text style={{ fontSize: 13, fontWeight: "600", color: INK }}>OCR.space API key</Text>
+      <Text style={{ fontSize: 12, color: MUTED }}>
+        Free for 25,000 scans a month. Reads the label text, then matches it against the product
+        list on this device — no model, no per-scan cost. Register at ocr.space.
+      </Text>
+      {stored ? (
+        <View className="flex-row items-center justify-between">
+          <Text style={{ fontSize: 13, color: INK }}>{maskKey(stored)}</Text>
+          <TouchableOpacity
+            hitSlop={8}
+            onPress={async () => {
+              await clearOcrKey();
+              setStored(null);
+            }}
+          >
+            <Text style={{ fontSize: 14, fontWeight: "600", color: colors.danger }}>Remove</Text>
+          </TouchableOpacity>
+        </View>
+      ) : (
+        <View className="gap-2">
+          <Input
+            value={draft}
+            onChangeText={setDraft}
+            placeholder="OCR.space key"
+            autoCapitalize="none"
+            autoCorrect={false}
+            secureTextEntry
+          />
+          <Button
+            label="Save key"
+            onPress={async () => {
+              const value = draft.trim();
+              if (!value) return;
+              await setOcrKey(value);
+              setStored(value);
+              setDraft("");
+            }}
+          />
+        </View>
+      )}
+    </Card>
+  );
+}
+
+/** While on, one photo runs every reader and you pick the winner. */
+function CompareModeCard() {
+  const [on, setOn] = useState(false);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    void (async () => {
+      setOn(await isCompareMode());
+      setLoading(false);
+    })();
+  }, []);
+
+  if (loading) return null;
+
+  return (
+    <Card className="gap-3">
+      <View className="flex-row items-center justify-between">
+        <View className="flex-1 pr-3">
+          <Text style={{ fontSize: 13, fontWeight: "600", color: INK }}>Compare scan methods</Text>
+          <Text style={{ fontSize: 12, color: MUTED }}>
+            Runs every reader on the same photo and asks which got it right. Costs a scan on each
+            paid method, so turn it off once you have an answer.
+          </Text>
+        </View>
+        <Switch
+          value={on}
+          onValueChange={async (next) => {
+            setOn(next);
+            await setCompareMode(next);
+          }}
+          trackColor={{ true: ACCENT, false: colors.border }}
+        />
+      </View>
     </Card>
   );
 }

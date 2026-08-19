@@ -40,8 +40,14 @@ export function describeError(e: unknown): string {
   return "The scan failed. You can still enter the purchase by hand.";
 }
 
+/** Models we compare. Opus is what shipped; Haiku is ~7x cheaper for the same call. */
+export type ClaudeModel = "claude-opus-5" | "claude-haiku-4-5";
+
 /** The own-key path: the phone calls Anthropic directly. */
-export function directAnthropicProvider(apiKey: string): ScanProvider {
+export function directAnthropicProvider(
+  apiKey: string,
+  model: ClaudeModel = "claude-opus-5",
+): ScanProvider {
   return {
     async scan(imageBase64: string): Promise<ScanResult> {
       const client = new Anthropic({
@@ -53,7 +59,7 @@ export function directAnthropicProvider(apiKey: string): ScanProvider {
       });
 
       const response = await client.messages.create({
-        model: "claude-opus-5",
+        model,
         max_tokens: 1024,
         // Low effort is strong on this model and keeps a scan quick and cheap.
         output_config: {

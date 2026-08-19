@@ -1,6 +1,7 @@
 import * as SecureStore from "expo-secure-store";
 
 const KEY = "anthropic_api_key";
+const OCR_KEY = "ocr_space_api_key";
 
 /**
  * The user's own Anthropic key, kept in the device keychain rather than the
@@ -29,4 +30,21 @@ export async function clearApiKey(): Promise<void> {
 export function maskKey(value: string): string {
   if (value.length <= 12) return "•".repeat(value.length);
   return `${value.slice(0, 7)}…${value.slice(-4)}`;
+}
+
+/** The OCR.space key, stored the same way. Its free tier covers 25k scans a month. */
+export async function getOcrKey(): Promise<string | null> {
+  try {
+    return await SecureStore.getItemAsync(OCR_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export async function setOcrKey(value: string): Promise<void> {
+  await SecureStore.setItemAsync(OCR_KEY, value.trim());
+}
+
+export async function clearOcrKey(): Promise<void> {
+  await SecureStore.deleteItemAsync(OCR_KEY);
 }

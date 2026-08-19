@@ -1,0 +1,115 @@
+import { getAnimalPart } from "../../domain/animalParts";
+import { matchCatalogue, normalise, parseGrams } from "../matchCatalogue";
+
+const labelOf = (id: string | null) => (id ? getAnimalPart(id)?.label : null);
+
+describe("normalise", () => {
+  it("strips Polish diacritics so OCR mangling still matches", () => {
+    expect(normalise("Wątróbka")).toBe("watrobka");
+    expect(normalise("Żołądki gęsie")).toBe("zoladki gesie");
+    expect(normalise("ŚLEDZIONA")).toBe("sledziona");
+  });
+
+  it("collapses punctuation and spacing", () => {
+    expect(normalise("Filet   z  piersi,  kurczaka!")).toBe("filet z piersi kurczaka");
+  });
+});
+
+describe("matchCatalogue — real Polish label wording", () => {
+  const cases: [string, string][] = [
+    ["Filet z piersi kurczaka 500g", "Chicken Breast"],
+    ["Wątróbka drobiowa", "Chicken Liver"],
+    ["Serca z kurczaka 0,5 kg", "Chicken Heart"],
+    ["Żołądki drobiowe świeże", "Chicken Gizzard"],
+    ["Szyje indycze", "Turkey Neck"],
+    ["Skrzydełka z kurczaka", "Chicken Wing"],
+    ["Wątróbka wieprzowa", "Pork Liver"],
+    ["Ozorki wołowe", "Beef Tongue"],
+    ["Nerki wieprzowe", "Pork Kidney"],
+    ["Żeberka wieprzowe", "Pork Ribs"],
+  ];
+
+  it.each(cases)("maps %s → %s", (text, expected) => {
+    expect(labelOf(matchCatalogue(text).partId)).toBe(expected);
+  });
+
+  it("matches without diacritics, as OCR often returns them", () => {
+    expect(labelOf(matchCatalogue("Watrobka drobiowa").partId)).toBe("Chicken Liver");
+    expect(labelOf(matchCatalogue("SERCA Z KURCZAKA").partId)).toBe("Chicken Heart");
+  });
+
+  it("handles produce, which is a single word rather than animal + part", () => {
+    expect(labelOf(matchCatalogue("Marchew 1 kg").partId)).toBe("Carrot");
+    expect(labelOf(matchCatalogue("Jabłka Gala").partId)).toBe("Apple");
+    expect(labelOf(matchCatalogue("Dynia piżmowa").partId)).toBe("Pumpkin");
+  });
+});
+
+describe("matchCatalogue — refuses to guess", () => {
+  it("returns nothing for an unrelated product", () => {
+    const r = matchCatalogue("Mleko UHT 3,2% 1L");
+    expect(r.partId).toBeNull();
+    expect(r.confidence).toBe("low");
+  });
+
+  it("returns nothing for empty or unreadable text", () => {
+    expect(matchCatalogue("").partId).toBeNull();
+    expect(matchCatalogue("###").partId).toBeNull();
+  });
+
+  it("an animal with no cut is low confidence, not a guess", () => {
+    const r = matchCatalogue("Kurczak zagrodowy");
+    expect(r.partId).toBeNull();
+    expect(r.confidence).toBe("low");
+    expect(r.note).toContain("chicken");
+  });
+
+  it("a cut with no animal is low confidence, not a guess", () => {
+    const r = matchCatalogue("Wątróbka świeża");
+    expect(r.partId).toBeNull();
+    expect(r.confidence).toBe("low");
+  });
+
+  it("flags ambiguity instead of coin-flipping between equal candidates", () => {
+    // The catalogue carries bone-in and boneless breast under the same label.
+    const r = matchCatalogue("Pierś z kurczaka");
+    expect(r.confidence).toBe("low");
+    expect(r.note.length).toBeGreaterThan(0);
+  });
+
+  it("doesn't invent a combination the catalogue lacks", () => {
+    const r = matchCatalogue("Mózg z kurczaka");
+    expect(r.partId).toBeNull();
+    expect(r.note).toContain("catalogue");
+  });
+});
+
+describe("parseGrams", () => {
+  it("reads grams and kilograms", () => {
+    expect(parseGrams("Filet 500 g")).toBe(500);
+    expect(parseGrams("Filet 500g")).toBe(500);
+    expect(parseGrams("Tuszka 1.2kg")).toBe(1200);
+  });
+
+  it("handles the Polish decimal comma", () => {
+    expect(parseGrams("Serca 0,5 kg")).toBe(500);
+    expect(parseGrams("Wołowina 1,25 kg")).toBe(1250);
+  });
+
+  it("takes the pack weight, not the nutrition table's per-100g figure", () => {
+    // What OCR of a whole label actually looks like.
+    expect(
+      parseGrams("Filet z piersi kurczaka 500 g\nWartość odżywcza w 100 g: białko 20 g"),
+    ).toBe(500);
+    expect(parseGrams("Tuszka 1,4 kg\nw 100 g energia 500 kJ")).toBe(1400);
+  });
+
+  it("ignores implausible sizes and stray small numbers", () => {
+    expect(parseGrams("zawiera 5 g soli")).toBeNull();
+    expect(parseGrams("999 kg")).toBeNull();
+  });
+
+  it("returns null when no weight is printed", () => {
+    expect(parseGrams("Wątróbka drobiowa świeża")).toBeNull();
+  });
+});

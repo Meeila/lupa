@@ -42,7 +42,9 @@ import { Card } from "../../lib/ui/Card";
 import { Field, Input } from "../../lib/ui/Field";
 import { SegmentedControl } from "../../lib/ui/SegmentedControl";
 import colors from "../../lib/ui/colors";
-import { scanPurchase } from "../../lib/ai/scanPurchase";
+import { captureAndEncode, isCompareMode, scanPurchase } from "../../lib/ai/scanPurchase";
+import { compareMethods, METHOD_COST, METHOD_LABEL, type MethodOutcome } from "../../lib/ai/compare";
+import { markScanChosen } from "../../lib/db/queries/scanEvents";
 
 export default function PurchaseForm() {
   const { petId: petIdParam, purchaseId: purchaseIdParam, stockUpId: stockUpIdParam } =
@@ -69,6 +71,8 @@ export default function PurchaseForm() {
   const [scanning, setScanning] = useState(false);
   /** The model's note when it wasn't sure — shown so a guess is never silently accepted. */
   const [scanHint, setScanHint] = useState<string | null>(null);
+  /** Non-empty while the comparison sheet is showing one result per method. */
+  const [comparison, setComparison] = useState<MethodOutcome[] | null>(null);
 
   // When editing, fetch the existing purchase and prefill the form.
   useEffect(() => {
@@ -118,32 +122,49 @@ export default function PurchaseForm() {
 
   const split = useMemo(() => splitForPart(partId, grams), [partId, grams]);
 
+  const applyResult = (result: { partId: string | null; grams: number | null; confidence: "high" | "low"; note: string }) => {
+    if (result.partId) setPartId(result.partId);
+    if (result.grams != null) {
+      // Whole kilos read better as kg; anything else stays in grams.
+      if (result.grams >= 1000 && result.grams % 1000 === 0) {
+        setUnit("kg");
+        setText(String(result.grams / 1000));
+      } else {
+        setUnit("g");
+        setText(String(result.grams));
+      }
+    }
+    if (!result.partId || result.confidence === "low") {
+      setScanHint(result.note || "Not sure about this one — check the product below.");
+    } else {
+      setScanHint(null);
+    }
+  };
+
   const runScan = (source: "camera" | "library") => {
     setScanning(true);
     setScanHint(null);
     void (async () => {
       try {
+        if (await isCompareMode()) {
+          const image = await captureAndEncode(source);
+          if (!image) return;
+          const outcomes = await compareMethods(image);
+          if (outcomes.length === 0) {
+            Alert.alert("Nothing to compare", "Add a key under Profile → Photo logging first.");
+            return;
+          }
+          setComparison(outcomes);
+          return;
+        }
+
         const outcome = await scanPurchase(source);
         if (!outcome.ok) {
           // A cancelled picker isn't a failure worth an alert.
           if (!("cancelled" in outcome)) Alert.alert("Couldn't scan that", outcome.message);
           return;
         }
-        const { partId: scannedPart, grams: scannedGrams, confidence, note } = outcome.result;
-        if (scannedPart) setPartId(scannedPart);
-        if (scannedGrams != null) {
-          // Whole kilos read better as kg; anything else stays in grams.
-          if (scannedGrams >= 1000 && scannedGrams % 1000 === 0) {
-            setUnit("kg");
-            setText(String(scannedGrams / 1000));
-          } else {
-            setUnit("g");
-            setText(String(scannedGrams));
-          }
-        }
-        if (!scannedPart || confidence === "low") {
-          setScanHint(note || "Not sure about this one — check the product below.");
-        }
+        applyResult(outcome.result);
       } finally {
         setScanning(false);
       }
@@ -376,6 +397,82 @@ export default function PurchaseForm() {
           />
         )}
       </ScrollView>
+
+      <Modal visible={comparison != null} animationType="slide" transparent>
+        <Pressable
+          onPress={() => setComparison(null)}
+          style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.4)" }}
+        >
+          <Pressable
+            onPress={(e) => e.stopPropagation()}
+            style={{
+              marginTop: "auto",
+              backgroundColor: colors.bg,
+              borderTopLeftRadius: 24,
+              borderTopRightRadius: 24,
+              padding: 20,
+              paddingBottom: 34,
+              gap: 12,
+            }}
+          >
+            <Text style={{ fontSize: 18, fontWeight: "700", color: colors.ink }}>
+              Which reading is right?
+            </Text>
+            <Text style={{ fontSize: 12, color: colors.muted }}>
+              Same photo, every method. Tap the one to use — your choice is recorded, so the
+              methods can be compared over time.
+            </Text>
+
+            {(comparison ?? []).map((outcome) => {
+              const part =
+                outcome.ok && outcome.result.partId ? getAnimalPart(outcome.result.partId) : null;
+              return (
+                <TouchableOpacity
+                  key={outcome.method}
+                  activeOpacity={0.8}
+                  disabled={!outcome.ok}
+                  onPress={() => {
+                    if (!outcome.ok) return;
+                    applyResult(outcome.result);
+                    if (outcome.eventId != null) void markScanChosen(outcome.eventId);
+                    setComparison(null);
+                  }}
+                >
+                  <Card className="gap-1">
+                    <View className="flex-row items-center justify-between">
+                      <Text style={{ fontSize: 14, fontWeight: "600", color: colors.ink }}>
+                        {METHOD_LABEL[outcome.method]}
+                      </Text>
+                      <Text style={{ fontSize: 11, color: colors.muted }}>
+                        {METHOD_COST[outcome.method]} · {(outcome.durationMs / 1000).toFixed(1)}s
+                      </Text>
+                    </View>
+                    {outcome.ok ? (
+                      <>
+                        <Text style={{ fontSize: 15, color: colors.ink }}>
+                          {part ? part.label : "No product matched"}
+                          {outcome.result.grams != null
+                            ? ` · ${outcome.result.grams} g`
+                            : " · no weight"}
+                        </Text>
+                        {outcome.result.confidence === "low" && (
+                          <Text style={{ fontSize: 11, color: colors.warn }}>
+                            {outcome.result.note || "Low confidence"}
+                          </Text>
+                        )}
+                      </>
+                    ) : (
+                      <Text style={{ fontSize: 12, color: colors.danger }}>{outcome.message}</Text>
+                    )}
+                  </Card>
+                </TouchableOpacity>
+              );
+            })}
+
+            <Button label="None of these" variant="ghost" onPress={() => setComparison(null)} />
+          </Pressable>
+        </Pressable>
+      </Modal>
 
       <PartPicker
         open={pickerOpen}

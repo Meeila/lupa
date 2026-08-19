@@ -1,5 +1,6 @@
 import * as ImageManipulator from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
+import * as SecureStore from "expo-secure-store";
 import { Alert } from "react-native";
 
 import { recordScanEvent } from "../db/queries/scanEvents";
@@ -73,6 +74,12 @@ function providerFor(access: Extract<Awaited<ReturnType<typeof scanAccess>>, { a
  * Never throws: every path returns an outcome the form can show, because a
  * failed scan must still leave manual entry working.
  */
+export async function captureAndEncode(source: "camera" | "library"): Promise<string | null> {
+  const uri = await capture(source);
+  if (!uri) return null;
+  return toBase64(uri);
+}
+
 export async function scanPurchase(source: "camera" | "library"): Promise<ScanOutcome> {
   const access = await scanAccess();
   if (!access.allowed) return { ok: false, message: accessMessage(access.reason) };
@@ -96,4 +103,15 @@ export async function scanPurchase(source: "camera" | "library"): Promise<ScanOu
     });
     return { ok: false, message: describeError(e) };
   }
+}
+
+const COMPARE_FLAG = "scan_compare_mode";
+
+/** Whether a scan should run every reader and let the user pick. */
+export async function isCompareMode(): Promise<boolean> {
+  return (await SecureStore.getItemAsync(COMPARE_FLAG)) === "1";
+}
+
+export async function setCompareMode(on: boolean): Promise<void> {
+  await SecureStore.setItemAsync(COMPARE_FLAG, on ? "1" : "0");
 }
