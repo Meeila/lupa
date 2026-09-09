@@ -36,6 +36,7 @@ npx expo-doctor
 | `lib/db/` | Drizzle schema, migrations, queries |
 | `lib/ui/` | Shared components and the colour palette |
 | `lib/ai/` | Label scanning; switched off in v1 via `SCAN_ENABLED` |
+| `lib/i18n/` | Polish and English strings, plural rules, date locales |
 | `design/` | Icon source and the icon generator |
 
 ## Assets
@@ -48,6 +49,16 @@ bash design/make-icons.sh
 
 Requires `rsvg-convert` (`brew install librsvg`). Edit the bone path in that
 script to change every variant at once.
+
+## Languages
+
+Polish and English. The app follows the device language and can be overridden
+in Profile. `lib/i18n/en.ts` is the source of truth for the key tree; `pl.ts`
+mirrors it and tests enforce that they stay in step, including that plural keys
+carry the forms Polish needs (`_one` / `_few` / `_many`).
+
+Product names live in `lib/i18n/catalogue.pl.ts`, hand-written because Polish
+declension makes them impossible to compose from animal plus part.
 
 ## Health note
 

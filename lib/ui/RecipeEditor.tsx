@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Text, TouchableOpacity, View } from "react-native";
 import type { Breakdown } from "../domain/barf";
 import colors from "./colors";
+import { useTranslation } from "react-i18next";
 
 const ORDER: (keyof Breakdown)[] = ["muscle", "bone", "organs", "liver", "fruits", "veg"];
 const LABELS: Record<keyof Breakdown, string> = {
@@ -47,6 +48,7 @@ function equalEnough(a: Breakdown, b: Breakdown): boolean {
 }
 
 export function RecipeEditor({ value, defaults, dailyGrams, onChange, step = 0.01 }: Props) {
+  const { t } = useTranslation();
   const [local, setLocal] = useState<Breakdown>(value);
 
   // Reset local state when the parent value changes (e.g. after Reset).
@@ -136,7 +138,9 @@ export function RecipeEditor({ value, defaults, dailyGrams, onChange, step = 0.0
           onPress={reset}
           style={{ alignSelf: "flex-end", paddingVertical: 4, paddingHorizontal: 8 }}
         >
-          <Text style={{ fontSize: 12, fontWeight: "600", color: colors.brand }}>Reset to recommended</Text>
+          <Text style={{ fontSize: 12, fontWeight: "600", color: colors.brand }}>
+            {t("portion.resetToRecommended")}
+          </Text>
         </TouchableOpacity>
       )}
     </View>

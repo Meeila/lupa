@@ -59,6 +59,9 @@ since 28 April 2026, and Expo SDK 54 already builds with Xcode 26 by default.
 Needed before the listing can be submitted: **6.9-inch iPhone, portrait,
 1320x2868**. iPad is not required — `supportsTablet` is `false`.
 
+Two sets are needed, one per listing language. Switch with Profile ->
+Language between runs.
+
 No iOS simulator runtime is installed on this Mac, so these can't be captured
 locally yet. Either:
 

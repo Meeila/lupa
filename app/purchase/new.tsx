@@ -108,6 +108,10 @@ export default function PurchaseForm() {
     return () => {
       cancelled = true;
     };
+    // t is deliberately not a dependency: this effect loads the purchase once,
+    // and re-running it on a language change would refetch and clobber edits.
+    // The alert reads the current translation at the moment it fires.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editingId, isEditing]);
 
   const petId = isEditing

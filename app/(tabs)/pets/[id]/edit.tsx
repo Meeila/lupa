@@ -19,6 +19,7 @@ import { Field, Input } from "../../../../lib/ui/Field";
 import { PhotoField } from "../../../../lib/ui/PhotoField";
 import { PortionSlider } from "../../../../lib/ui/PortionSlider";
 import { SegmentedControl } from "../../../../lib/ui/SegmentedControl";
+import { useTranslation } from "react-i18next";
 
 type Activity = "sedentary" | "moderate" | "active";
 type WeightGoal = "maintain" | "weight_loss" | "weight_gain";
@@ -36,6 +37,7 @@ function compose(activity: Activity, goal: WeightGoal): StoredActivity {
 }
 
 export default function EditPet() {
+  const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
   const petId = Number(id);
   const pet = usePet(petId);
@@ -101,16 +103,16 @@ export default function EditPet() {
   const save = async () => {
     const trimmedName = name.trim();
     if (!trimmedName) {
-      Alert.alert("Pick a name");
+      Alert.alert(t("pet.pickName"));
       return;
     }
     const weightKg = parseFloat(weightText.replace(",", "."));
     if (!Number.isFinite(weightKg) || weightKg <= 0) {
-      Alert.alert("Invalid weight");
+      Alert.alert(t("pet.invalidWeight"));
       return;
     }
     if (!birthdate || !/^\d{4}-\d{2}-\d{2}$/.test(birthdate)) {
-      Alert.alert("Pick a birthdate");
+      Alert.alert(t("pet.pickBirthdate"));
       return;
     }
     await updatePet(petId, {
@@ -144,34 +146,34 @@ export default function EditPet() {
           />
         </Card>
         <Card className="gap-3">
-          <Field label="Name">
-            <Input value={name} onChangeText={setName} placeholder="e.g. Misty" />
+          <Field label={t("pet.name")}>
+            <Input value={name} onChangeText={setName} placeholder={t("pet.namePlaceholder")} />
           </Field>
-          <Field label="Weight (kg)">
+          <Field label={t("pet.weightKg")}>
             <Input value={weightText} onChangeText={setWeightText} keyboardType="decimal-pad" />
           </Field>
-          <Field label="Birthdate">
+          <Field label={t("pet.birthdate")}>
             <DateField value={birthdate} onChange={setBirthdate} />
           </Field>
-          <Field label="Activity">
+          <Field label={t("pet.activity")}>
             <SegmentedControl
               value={activity}
               onChange={setActivity}
               options={[
-                { label: "Sedentary", value: "sedentary" },
-                { label: "Moderate", value: "moderate" },
-                { label: "Active", value: "active" },
+                { label: t("activity.sedentary"), value: "sedentary" },
+                { label: t("activity.moderate"), value: "moderate" },
+                { label: t("activity.active"), value: "active" },
               ]}
             />
           </Field>
-          <Field label="Weight goal">
+          <Field label={t("pet.weightGoal")}>
             <SegmentedControl
               value={goal}
               onChange={setGoal}
               options={[
-                { label: "Weight loss", value: "weight_loss" },
-                { label: "Maintain", value: "maintain" },
-                { label: "Weight gain", value: "weight_gain" },
+                { label: t("goal.weight_loss"), value: "weight_loss" },
+                { label: t("goal.maintain"), value: "maintain" },
+                { label: t("goal.weight_gain"), value: "weight_gain" },
               ]}
             />
           </Field>
@@ -179,18 +181,18 @@ export default function EditPet() {
 
         <Card className="gap-3">
           <View className="flex-row items-center justify-between">
-            <Text className="text-sm text-ink">Feed raw meaty bones</Text>
+            <Text className="text-sm text-ink">{t("pet.feedRawMeatyBones")}</Text>
             <Switch value={feedsBones} onValueChange={setFeedsBones} />
           </View>
           <View className="flex-row items-center justify-between">
-            <Text className="text-sm text-ink">Include vegetables</Text>
+            <Text className="text-sm text-ink">{t("pet.includeVegetables")}</Text>
             <Switch value={hasVeggies} onValueChange={setHasVeggies} />
           </View>
         </Card>
 
         {sliderConfig && previewCalc && (
           <Card className="gap-3">
-            <Text className="text-sm font-semibold text-ink">Daily portion</Text>
+            <Text className="text-sm font-semibold text-ink">{t("pet.dailyPortion")}</Text>
             <Text className="text-xs text-muted">
               Drag the slider to fine-tune. The purple band is the recommended range for this pet.
             </Text>
@@ -208,7 +210,7 @@ export default function EditPet() {
             </View>
             {percentOverride != null && (
               <Button
-                label="Reset to recommended"
+                label={t("portion.resetToRecommended")}
                 variant="ghost"
                 onPress={() => setPercentOverride(null)}
               />
@@ -216,7 +218,7 @@ export default function EditPet() {
           </Card>
         )}
 
-        <Button label="Save" onPress={save} />
+        <Button label={t("common.save")} onPress={save} />
       </ScrollView>
     </KeyboardAvoidingView>
   );

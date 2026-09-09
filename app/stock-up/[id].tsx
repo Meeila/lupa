@@ -1,7 +1,7 @@
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { usePet } from "../../lib/hooks/usePets";
-import { format } from "date-fns";
+import { formatDate } from "../../lib/i18n/dates";
 import { ActivityIndicator, Alert, ScrollView, Text, TouchableOpacity, View } from "react-native";
 
 import {
@@ -28,7 +28,6 @@ import {
   planProgress,
   planRange,
   ROW_COLOR,
-  ROW_LABEL,
   ROW_ORDER,
   type RowKey,
 } from "../../lib/domain/stockUp";
@@ -36,8 +35,12 @@ import { Button } from "../../lib/ui/Button";
 import { Card } from "../../lib/ui/Card";
 import { Pill } from "../../lib/ui/Pill";
 import colors from "../../lib/ui/colors";
+import { useTranslation } from "react-i18next";
+import { rowLabels } from "../../lib/i18n/labels";
 
 export default function StockUpDetail() {
+  const { t } = useTranslation();
+  const rows = rowLabels(t);
   const { id } = useLocalSearchParams<{ id: string }>();
   const planId = Number(id);
   const qc = useQueryClient();
@@ -72,7 +75,7 @@ export default function StockUpDetail() {
   if (!plan.data) {
     return (
       <View className="flex-1 items-center justify-center bg-bg p-6">
-        <Text className="text-sm text-muted">This plan no longer exists.</Text>
+        <Text className="text-sm text-muted">{t("stockUp.planGone")}</Text>
       </View>
     );
   }
@@ -102,12 +105,12 @@ export default function StockUpDetail() {
 
   const confirmArchive = () => {
     Alert.alert(
-      "Archive this plan?",
-      "It will be hidden from the active list but stays in history.",
+      t("stockUp.archiveTitle"),
+      t("stockUp.archiveBody"),
       [
-        { text: "Cancel", style: "cancel" },
+        { text: t("common.cancel"), style: "cancel" },
         {
-          text: "Archive",
+          text: t("stockUp.archive"),
           onPress: async () => {
             await archiveStockUp(data.id);
             void qc.invalidateQueries();
@@ -122,7 +125,7 @@ export default function StockUpDetail() {
     if (!pet.data || !totals.data) return;
     const totalCurrentG = Object.values(progress.totals).reduce((s, v) => s + v, 0);
     if (totalCurrentG <= 0) {
-      Alert.alert("No purchases logged yet", "Log purchases first.");
+      Alert.alert(t("stockUp.noPurchasesTitle"), t("stockUp.noPurchasesBody"));
       return;
     }
     const action = planAdjustment(
@@ -132,7 +135,7 @@ export default function StockUpDetail() {
       data.dailyGramsSnapshot,
     );
     if (action.type === "none") {
-      Alert.alert("Already accurate", "This plan matches what you bought, in length and in mix.");
+      Alert.alert(t("stockUp.alreadyAccurateTitle"), t("stockUp.alreadyAccurateBody"));
       return;
     }
     if (action.type === "balance") {
@@ -143,12 +146,15 @@ export default function StockUpDetail() {
     }
     const newDays = action.newDays;
     Alert.alert(
-      `Adjust to ${newDays} days?`,
-      `Based on ${(totalCurrentG / 1000).toFixed(2)} kg logged at ${data.dailyGramsSnapshot} g/day.`,
+      t("stockUp.adjustTitle", { days: newDays }),
+      t("stockUp.adjustBody", {
+        kg: (totalCurrentG / 1000).toFixed(2),
+        grams: data.dailyGramsSnapshot,
+      }),
       [
-        { text: "Cancel", style: "cancel" },
+        { text: t("common.cancel"), style: "cancel" },
         {
-          text: "Adjust",
+          text: t("stockUp.adjust"),
           onPress: async () => {
             const isPuppy = ageMonths(pet.data!.birthdate) < 12;
             const ratios =
@@ -177,14 +183,14 @@ export default function StockUpDetail() {
    * that drift, offer to move the difference onto the next plan's targets.
    */
   const offerCarryover = (balance: ReturnType<typeof componentBalance>) => {
-    const summary = describeCarryover(balance, ROW_LABEL);
+    const summary = describeCarryover(balance, rows);
     Alert.alert(
-      "Balance the next plan?",
-      `This batch came out ${summary}. Carry that to your next stock-up so the diet evens out?`,
+      t("stockUp.balanceTitle"),
+      t("stockUp.balanceBody", { summary }),
       [
-        { text: "No, start fresh", style: "cancel" },
+        { text: t("stockUp.startFresh"), style: "cancel" },
         {
-          text: "Carry it over",
+          text: t("stockUp.carryOver"),
           onPress: async () => {
             await setCarryover(data.petId, balance);
             void qc.invalidateQueries();
@@ -196,12 +202,12 @@ export default function StockUpDetail() {
 
   const confirmDelete = () => {
     Alert.alert(
-      "Delete this plan?",
-      "The plan is removed. Linked purchases stay in your history but lose the plan link.",
+      t("stockUp.deleteTitle"),
+      t("stockUp.deleteBody"),
       [
-        { text: "Cancel", style: "cancel" },
+        { text: t("common.cancel"), style: "cancel" },
         {
-          text: "Delete",
+          text: t("common.delete"),
           style: "destructive",
           onPress: async () => {
             await deletePlanQuery(data.id);
@@ -216,7 +222,7 @@ export default function StockUpDetail() {
 
   return (
     <>
-      <Stack.Screen options={{ title: `${data.targetDays}-day stock-up` }} />
+      <Stack.Screen options={{ title: t("stock.planTitle", { count: data.targetDays }) }} />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 40 }}>
         <View style={{ gap: 12 }}>
             <Card className="gap-2">
@@ -224,8 +230,8 @@ export default function StockUpDetail() {
                 <Text className="text-xs uppercase tracking-wider text-muted">
                   Stock-up · {data.targetDays} days
                 </Text>
-                {progress.complete && <Pill label="Complete ✓" tone="good" />}
-                {data.archivedAt && <Pill label="Archived" tone="neutral" />}
+                {progress.complete && <Pill label={t("stock.complete")} tone="good" />}
+                {data.archivedAt && <Pill label={t("stock.archived")} tone="neutral" />}
               </View>
               <View className="flex-row items-end gap-2">
                 <Text className="text-4xl font-bold text-ink">
@@ -238,7 +244,7 @@ export default function StockUpDetail() {
               {range ? (
                 <View className="flex-row items-center justify-between">
                   <Text className="text-sm text-ink">
-                    {format(range.from, "EEE, MMM d")} → {format(range.to, "EEE, MMM d")}
+                    {formatDate(range.from, "EEE, MMM d")} → {formatDate(range.to, "EEE, MMM d")}
                   </Text>
                   <TouchableOpacity
                     activeOpacity={0.7}
@@ -252,7 +258,7 @@ export default function StockUpDetail() {
                 </View>
               ) : (
                 <View className="flex-row items-center justify-between">
-                  <Text className="text-sm text-muted">No dates set</Text>
+                  <Text className="text-sm text-muted">{t("stockUp.noDatesSet")}</Text>
                   <TouchableOpacity
                     activeOpacity={0.7}
                     hitSlop={8}
@@ -265,19 +271,19 @@ export default function StockUpDetail() {
                 </View>
               )}
               <Text className="text-xs text-muted">
-                Created {format(data.createdAt, "MMM d, yyyy")}
+                Created {formatDate(data.createdAt, "MMM d, yyyy")}
               </Text>
             </Card>
 
             <Card className="gap-3">
-              <Text className="text-sm font-semibold text-ink">Targets</Text>
+              <Text className="text-sm font-semibold text-ink">{t("stockUp.targets")}</Text>
               {ROW_ORDER.map((k) => {
                 const target = targets[k];
                 if (target <= 0) return null;
                 return (
                   <PlanTargetRow
                     key={k}
-                    label={ROW_LABEL[k]}
+                    label={rows[k]}
                     color={ROW_COLOR[k]}
                     currentG={progress.totals[k]}
                     targetG={target}
@@ -290,15 +296,14 @@ export default function StockUpDetail() {
             {!data.archivedAt &&
               (isPlanFeeding(data.startedAt ?? null) ? (
                 <Card className="gap-1">
-                  <Text className="text-sm font-semibold text-ink">Feeding from this batch</Text>
+                  <Text className="text-sm font-semibold text-ink">{t("stockUp.feedingTitle")}</Text>
                   <Text className="text-xs text-muted">
-                    This plan started, so its purchases are locked. Stock up before the start day, or
-                    edit the dates above.
+                    {t("stockUp.feedingBody")}
                   </Text>
                 </Card>
               ) : (
                 <Button
-                  label="Log a purchase"
+                  label={t("stockUp.logPurchase")}
                   onPress={() => router.push(`/purchase/new?stockUpId=${data.id}` as any)}
                 />
               ))}
@@ -307,10 +312,10 @@ export default function StockUpDetail() {
               <Button
                 label={
                   adjustAction.type === "days"
-                    ? `Adjust target to ${adjustAction.newDays} days (from purchases)`
+                    ? t("stockUp.adjustToDays", { count: adjustAction.newDays })
                     : adjustAction.type === "balance"
-                      ? "Balance the next plan from this one"
-                      : "Targets match your purchases"
+                      ? t("stockUp.balanceNextPlan")
+                      : t("stockUp.targetsMatch")
                 }
                 variant="secondary"
                 disabled={adjustAction.type === "none"}
@@ -322,9 +327,9 @@ export default function StockUpDetail() {
 
           <View style={{ gap: 8, marginTop: 16 }}>
             {!data.archivedAt && (
-              <Button label="Archive plan" variant="ghost" onPress={confirmArchive} />
+              <Button label={t("stockUp.archivePlan")} variant="ghost" onPress={confirmArchive} />
             )}
-            <Button label="Delete plan" variant="danger" onPress={confirmDelete} />
+            <Button label={t("stockUp.deletePlan")} variant="danger" onPress={confirmDelete} />
           </View>
       </ScrollView>
     </>

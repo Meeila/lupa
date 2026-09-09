@@ -5,9 +5,9 @@ Primary language **Polish**, with an **English** localization alongside.
 Character limits are Apple's. `python3 design/check-listing.py` verifies every
 block below against the limit in its own heading.
 
-> **The app's interface is in English.** The Polish description says so
-> explicitly, near the top where it will actually be read. A Polish listing
-> that opens into an English app earns one-star reviews otherwise.
+> **The app is fully translated.** It follows the phone's language, with a
+> System / Polski / English picker in Profile. Both listings describe an app
+> the reader can actually use in their own language.
 
 ---
 
@@ -37,7 +37,6 @@ barf,surowa dieta,karma dla psa,żywienie psa,porcje,dieta psa,zapasy,kot,szczen
 ```
 Lupa oblicza, ile surowego pokarmu naprawdę potrzebuje Twój pupil, i pilnuje, czy masz go pod dostatkiem.
 
-Uwaga: interfejs aplikacji jest w języku angielskim.
 
 Podaj wagę, wiek i poziom aktywności zwierzaka, a Lupa wyliczy dzienną porcję z podziałem na mięso, kości mięsne, organy, wątrobę, warzywa i owoce. Każdy element możesz zmienić — procent masy ciała, skład, cel wagowy — a reszta przeliczy się sama.
 
@@ -154,8 +153,9 @@ Connect will not ask.
 ```
 Lupa is a raw-feeding calculator for pets. It works entirely offline.
 
-- The app's interface is in English. The primary listing is Polish because
-  that is the main market; the English localization matches the interface.
+- The app is available in Polish and English. It follows the device
+  language; to review it in English, set the phone to English, or change it
+  in the app under Profile -> Language.
 - No account or sign-in is required, and there is nothing to log into.
 - On first launch the app goes straight into onboarding, which creates your
   first pet (name, weight, age, diet preferences). The Today tab shows a
@@ -172,8 +172,9 @@ Lupa is a raw-feeding calculator for pets. It works entirely offline.
 Required: **6.9-inch iPhone, portrait, 1320x2868** (1290x2796 and 1260x2736
 also accepted). iPad is not needed — `supportsTablet` is `false`.
 
-Apple scales these down for smaller devices, so this is the only set needed.
-The interface is English, so one set covers both localizations.
+Apple scales these down for smaller devices, so this is the only set needed
+per language. Capture two sets — Polish for the Polish listing, English for
+the English one — by switching Profile -> Language between runs.
 
 Suggested shots, in order:
 1. **Today** — days left, with the calendar range highlighted

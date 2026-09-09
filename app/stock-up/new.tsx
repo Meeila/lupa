@@ -1,7 +1,7 @@
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { format, startOfDay } from "date-fns";
+import { startOfDay } from "date-fns";
 import {
   Alert,
   KeyboardAvoidingView,
@@ -33,7 +33,7 @@ import {
   ZERO_CARRYOVER,
 } from "../../lib/domain/carryover";
 import { clearCarryover, getCarryover } from "../../lib/db/queries/carryover";
-import { computeTargets, ROW_COLOR, ROW_LABEL, ROW_ORDER } from "../../lib/domain/stockUp";
+import { computeTargets, ROW_COLOR, ROW_ORDER } from "../../lib/domain/stockUp";
 import { useActivePetId } from "../../lib/hooks/useActivePet";
 import { usePet } from "../../lib/hooks/usePets";
 import { Button } from "../../lib/ui/Button";
@@ -45,6 +45,9 @@ import {
   type DaySelection,
 } from "../../lib/domain/daySelection";
 import colors from "../../lib/ui/colors";
+import { useTranslation } from "react-i18next";
+import { rowLabels } from "../../lib/i18n/labels";
+import { formatDate } from "../../lib/i18n/dates";
 import {
   markOutline,
   markRange,
@@ -66,10 +69,11 @@ function StepperButton({
   onPress: () => void;
   disabled?: boolean;
 }) {
+  const { t } = useTranslation();
   return (
     <TouchableOpacity
       accessibilityRole="button"
-      accessibilityLabel={label === "+" ? "Add a day" : "Remove a day"}
+      accessibilityLabel={label === "+" ? t("stockUp.addDay") : t("stockUp.removeDay")}
       activeOpacity={0.7}
       onPress={onPress}
       disabled={disabled}
@@ -91,6 +95,8 @@ function StepperButton({
 }
 
 export default function NewStockUp() {
+  const { t } = useTranslation();
+  const rows = rowLabels(t);
   const params = useLocalSearchParams<{ petId?: string; planId?: string }>();
   const petIdParam = params.petId;
   const editingId = params.planId ? Number(params.planId) : null;
@@ -180,7 +186,7 @@ export default function NewStockUp() {
 
   const submit = async () => {
     if (!petId || !pet.data) {
-      Alert.alert("No active pet");
+      Alert.alert(t("purchase.noActivePet"));
       return;
     }
     if (!preview) return;
@@ -206,23 +212,26 @@ export default function NewStockUp() {
       void qc.invalidateQueries();
       router.replace(`/stock-up/${id}` as any);
     } catch (e: any) {
-      Alert.alert(editingId != null ? "Couldn't save changes" : "Couldn't create plan", e?.message ?? "Try again.");
+      Alert.alert(
+        editingId != null ? t("stockUp.saveFailed") : t("stockUp.createFailed"),
+        e?.message ?? t("common.tryAgain"),
+      );
       setSubmitting(false);
     }
   };
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <Stack.Screen options={{ title: editingId != null ? "Edit stock-up" : "Plan a stock-up" }} />
+      <Stack.Screen
+        options={{ title: editingId != null ? t("stockUp.titleEdit") : t("stockUp.titleNew") }}
+      />
       <ScrollView className="bg-bg" contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 40 }}>
         <Card className="gap-3">
           <Text className="text-base font-semibold text-ink">
-            {editingId != null ? "Edit stock-up" : "Plan a stock-up"}
+            {editingId != null ? t("stockUp.titleEdit") : t("stockUp.titleNew")}
           </Text>
           <Text className="text-xs text-muted">
-            {awaitingEnd
-              ? "Now tap the last day of the batch."
-              : "Tap a day to start the batch, then tap its last day — or set the number of days below."}
+            {awaitingEnd ? t("stockUp.tapLastDay") : t("stockUp.tapToStart")}
           </Text>
 
           <PlanCalendar
@@ -233,12 +242,12 @@ export default function NewStockUp() {
           />
 
           <Text className="text-sm font-semibold text-ink">
-            Number of days (min {MIN_DAYS}, max {MAX_DAYS})
+            {t("stockUp.numberOfDays", { min: MIN_DAYS, max: MAX_DAYS })}
           </Text>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
             <StepperButton label="−" onPress={() => setDays(days - 1)} disabled={days <= 0} />
             <TextInput
-              accessibilityLabel="Number of days"
+              accessibilityLabel={t("stockUp.numberOfDaysA11y")}
               value={days === 0 ? "" : String(days)}
               onChangeText={(v) => {
                 const n = parseInt(v.replace(/[^0-9]/g, ""), 10);
@@ -268,14 +277,14 @@ export default function NewStockUp() {
             />
             <TouchableOpacity activeOpacity={0.7} onPress={clear} hitSlop={8}>
               <Text style={{ fontSize: 15, fontWeight: "600", color: colors.brand }}>
-                Clear calendar
+                {t("stockUp.clearCalendar")}
               </Text>
             </TouchableOpacity>
           </View>
 
           {end && (
             <Text className="text-xs text-muted">
-              {format(start, "EEE, MMM d")} → {format(end, "EEE, MMM d")}
+              {formatDate(start, "EEE, MMM d")} → {formatDate(end, "EEE, MMM d")}
             </Text>
           )}
         </Card>
@@ -286,14 +295,16 @@ export default function NewStockUp() {
               <Text className="text-3xl font-bold text-ink">
                 {(preview.totalG / 1000).toFixed(2)}
               </Text>
-              <Text className="pb-1 text-sm text-muted">kg total target</Text>
+              <Text className="pb-1 text-sm text-muted">{t("stockUp.kgTotalTarget")}</Text>
             </View>
             <Text className="text-xs text-muted">
-              {preview.dailyGrams} g/day × {days} days
+              {t("stockUp.perDay", { grams: preview.dailyGrams, days })}
             </Text>
             {isSignificant(preview.carry) && (
               <Text style={{ fontSize: 12, color: colors.warn }}>
-                Balanced for last plan: {describeCarryover(preview.carry, ROW_LABEL)}
+                {t("stockUp.balancedForLastPlan", {
+                  summary: describeCarryover(preview.carry, rows),
+                })}
               </Text>
             )}
             <View className="gap-2 mt-1">
@@ -304,7 +315,7 @@ export default function NewStockUp() {
                   <View key={k} className="flex-row items-center justify-between">
                     <View className="flex-row items-center gap-2">
                       <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: ROW_COLOR[k] }} />
-                      <Text className="text-sm text-ink">{ROW_LABEL[k]}</Text>
+                      <Text className="text-sm text-ink">{rows[k]}</Text>
                     </View>
                     <Text className="text-sm font-medium text-ink">{v} g</Text>
                   </View>
@@ -315,12 +326,12 @@ export default function NewStockUp() {
         )}
 
         <Button
-          label={editingId != null ? "Save changes" : "Create plan"}
+          label={editingId != null ? t("purchase.saveEdit") : t("stockUp.createPlan")}
           onPress={submit}
           loading={submitting}
           disabled={!preview}
         />
-        <Button label="Cancel" variant="ghost" onPress={() => router.back()} disabled={submitting} />
+        <Button label={t("common.cancel")} variant="ghost" onPress={() => router.back()} disabled={submitting} />
       </ScrollView>
     </KeyboardAvoidingView>
   );
