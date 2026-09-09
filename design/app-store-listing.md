@@ -1,59 +1,119 @@
-# App Store Connect listing — BARF v1.0
+# App Store Connect listing — Lupa v1.0
 
-Fill these into App Store Connect once the app record exists. Character limits
-are Apple's; the counts below are checked by `design/check-listing.py`.
+Primary language **Polish**, with an **English** localization alongside.
+
+Character limits are Apple's. `python3 design/check-listing.py` verifies every
+block below against the limit in its own heading.
+
+> **The app's interface is in English.** The Polish description says so
+> explicitly, near the top where it will actually be read. A Polish listing
+> that opens into an English app earns one-star reviews otherwise.
 
 ---
 
-## Name (limit 30)
-```
-BARF — Raw Feeding Planner
-```
-> If "BARF" alone is available, prefer it and move the rest to the subtitle.
-> The name is claimed when the app record is created, so decide first.
+# Polish (primary)
 
-## Subtitle (limit 30)
+### Name (limit 30)
+```
+Lupa: Kalkulator BARF
+```
+
+### Subtitle (limit 30)
+```
+Porcje, zapasy, przypomnienia
+```
+
+### Promotional text (limit 170)
+```
+Oblicz, ile surowego jedzenia potrzebuje Twój pupil każdego dnia, zaplanuj zakupy i zobacz, kiedy zapas się skończy — zanim naprawdę się skończy.
+```
+
+### Keywords (limit 100)
+```
+barf,surowa dieta,karma dla psa,żywienie psa,porcje,dieta psa,zapasy,kot,szczeniak,kalkulator
+```
+
+### Description (limit 4000)
+```
+Lupa oblicza, ile surowego pokarmu naprawdę potrzebuje Twój pupil, i pilnuje, czy masz go pod dostatkiem.
+
+Uwaga: interfejs aplikacji jest w języku angielskim.
+
+Podaj wagę, wiek i poziom aktywności zwierzaka, a Lupa wyliczy dzienną porcję z podziałem na mięso, kości mięsne, organy, wątrobę, warzywa i owoce. Każdy element możesz zmienić — procent masy ciała, skład, cel wagowy — a reszta przeliczy się sama.
+
+ZAPLANUJ ZAKUPY
+Zaznacz na kalendarzu okres, a Lupa policzy całe zakupy: ile kilogramów każdego składnika potrzebujesz, żeby przez ten czas przejść. Odhaczaj zakupy i patrz, jak plan się wypełnia.
+
+WIEDZ, KIEDY ZAPAS SIĘ SKOŃCZY
+Ekran Dziś pokazuje, ile dni zostało i jaki okres pokrywa obecna partia. Ustaw przypomnienie, a Lupa da znać, zanim jedzenie się skończy — nie po fakcie.
+
+UTRZYMAJ RÓWNOWAGĘ DIETY
+Prawdziwe zakupy nigdy nie zgadzają się z planem co do grama. Kiedy wyjdzie za dużo mięsa, a za mało kości, Lupa może przenieść tę różnicę na kolejny plan, żeby dieta sama się wyrównała, zamiast po cichu dryfować.
+
+WSZYSTKO ZOSTAJE NA TWOIM TELEFONIE
+Bez konta. Bez rejestracji. Bez serwera. Nic nie jest wysyłane ani śledzone, nie ma reklam. Usuwasz aplikację — dane znikają razem z nią.
+
+Lupa wylicza porcje na podstawie ogólnych zasad żywienia surowego. To nie jest porada weterynaryjna — skonsultuj się z weterynarzem przed zmianą diety pupila, zwłaszcza jeśli choruje.
+```
+
+### What's New in This Version (limit 4000)
+```
+Pierwsze wydanie.
+```
+
+---
+
+# English (localization)
+
+### Name (limit 30)
+```
+Lupa: BARF Calculator
+```
+
+### Subtitle (limit 30)
 ```
 Raw diet portions & stock
 ```
 
-## Promotional text (limit 170, editable without a new build)
+### Promotional text (limit 170)
 ```
 Work out exactly how much raw food your dog needs each day, plan a stock-up batch, and see the day you'll run out — before you do.
 ```
 
-## Keywords (limit 100, comma-separated, no spaces after commas)
+### Keywords (limit 100)
 ```
 raw feeding,barf diet,dog food,pet nutrition,portion,meal planner,puppy,pet care,dog,feeding
 ```
 
-## Description (limit 4000)
+### Description (limit 4000)
 ```
-BARF works out how much raw food your pet actually needs, and keeps track of whether you have enough of it.
+Lupa works out how much raw food your pet actually needs, and keeps track of whether you have enough of it.
 
 Tell it your pet's weight, age and activity level, and it calculates a daily portion split across muscle meat, raw meaty bones, organs, liver, vegetables and fruit. Adjust any of it — the percentage of bodyweight, the composition, a weight goal — and everything downstream follows.
 
 PLAN A BATCH
-Pick a stretch of days on the calendar and BARF sizes the whole shop: how many kilos of each component you need to get through it. Tick purchases off as you make them and watch the plan fill up.
+Pick a stretch of days on the calendar and Lupa sizes the whole shop: how many kilos of each component you need to get through it. Tick purchases off as you make them and watch the plan fill up.
 
 KNOW WHEN YOU'LL RUN OUT
-The Today screen shows the days you have left and the range your current batch covers. Set a reminder and BARF tells you before the food runs out, not after.
+The Today screen shows the days you have left and the range your current batch covers. Set a reminder and Lupa tells you before the food runs out, not after.
 
 KEEP THE DIET HONEST
-Real shopping never matches the plan exactly. When a batch comes out heavy on meat and light on bone, BARF can carry that difference into your next plan so the balance evens out instead of quietly drifting.
+Real shopping never matches the plan exactly. When a batch comes out heavy on meat and light on bone, Lupa can carry that difference into your next plan so the balance evens out instead of quietly drifting.
 
 EVERYTHING STAYS ON YOUR PHONE
 No account. No sign-up. No server. Nothing is uploaded, nothing is tracked, and there are no ads. Delete the app and it is all gone.
 
-BARF calculates portions from general raw-feeding guidelines. It is not veterinary advice — please talk to your vet before changing your pet's diet, especially if they have a health condition.
+Lupa calculates portions from general raw-feeding guidelines. It is not veterinary advice — please talk to your vet before changing your pet's diet, especially if they have a health condition.
 ```
 
-## What's New in This Version (limit 4000)
+### What's New in This Version (limit 4000)
 ```
 First release.
 ```
 
 ---
+
+# Everything else (not localized)
 
 ## URLs
 
@@ -77,7 +137,7 @@ question in the questionnaire "None".
 
 Answer: **"No, we do not collect data from this app."**
 
-This is accurate for v1.0. Scanning is switched off (`SCAN_ENABLED` in
+Accurate for v1.0. Scanning is switched off (`SCAN_ENABLED` in
 `lib/ai/featureFlag.ts`), so the app makes no network requests at all. Pet
 photos are copied into the app's private storage and never transmitted.
 
@@ -92,8 +152,10 @@ Connect will not ask.
 
 ## App Review notes
 ```
-BARF is a raw-feeding calculator for pets. It works entirely offline.
+Lupa is a raw-feeding calculator for pets. It works entirely offline.
 
+- The app's interface is in English. The primary listing is Polish because
+  that is the main market; the English localization matches the interface.
 - No account or sign-in is required, and there is nothing to log into.
 - On first launch the app goes straight into onboarding, which creates your
   first pet (name, weight, age, diet preferences). The Today tab shows a
@@ -111,6 +173,7 @@ Required: **6.9-inch iPhone, portrait, 1320x2868** (1290x2796 and 1260x2736
 also accepted). iPad is not needed — `supportsTablet` is `false`.
 
 Apple scales these down for smaller devices, so this is the only set needed.
+The interface is English, so one set covers both localizations.
 
 Suggested shots, in order:
 1. **Today** — days left, with the calendar range highlighted

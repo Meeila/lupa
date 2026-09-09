@@ -1,4 +1,4 @@
-# BARF
+# Lupa
 
 A raw-feeding planner for dogs and cats. Works out daily portions from your
 pet's weight, age and activity, sizes a stock-up batch, tracks what you've
@@ -51,5 +51,5 @@ script to change every variant at once.
 
 ## Health note
 
-BARF calculates portions from general raw-feeding guidelines. It is not
+Lupa calculates portions from general raw-feeding guidelines. It is not
 veterinary advice.

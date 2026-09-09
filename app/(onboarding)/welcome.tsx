@@ -8,7 +8,7 @@ export default function Welcome() {
     <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
       <View className="flex-1 px-6 pt-8 gap-6">
         <View className="gap-3">
-          <Text className="text-4xl font-bold text-ink">BARF</Text>
+          <Text className="text-4xl font-bold text-ink">Lupa</Text>
           <Text className="text-base text-muted">
             Calculate raw-diet portions, plan your stock-ups, and keep track of what you’ve
             bought — all on-device.
@@ -30,7 +30,7 @@ export default function Welcome() {
         />
 
         <Text className="pb-2 text-center text-xs text-muted">
-          BARF works out portions from general raw-feeding guidelines. It isn’t veterinary
+          Lupa works out portions from general raw-feeding guidelines. It isn’t veterinary
           advice — check with your vet before changing your pet’s diet, especially if they
           have a health condition.
         </Text>

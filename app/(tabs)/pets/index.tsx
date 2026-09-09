@@ -115,8 +115,8 @@ export default function Profile() {
       <View className="mt-6 items-center">
         <Text className="text-xs text-muted text-center">
           {SCAN_ENABLED
-            ? "BARF v1.0 · your data stays on this device — only label scans are sent to Anthropic"
-            : "BARF v1.0 · all data stays on this device"}
+            ? "Lupa v1.0 · your data stays on this device — only label scans are sent to Anthropic"
+            : "Lupa v1.0 · all data stays on this device"}
         </Text>
         <Text className="mt-2 text-xs text-muted text-center">
           Portions follow general raw-feeding guidelines, not veterinary advice. Check with

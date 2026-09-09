@@ -1,4 +1,4 @@
-# Submitting BARF to the App Store
+# Submitting Lupa to the App Store
 
 A runbook. Steps marked **(you)** need an Apple account, a payment method or a
 password, so they can't be automated.
