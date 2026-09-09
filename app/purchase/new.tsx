@@ -22,9 +22,7 @@ import {
   updatePurchase,
 } from "../../lib/db/queries/purchases";
 import {
-  ANIMAL_LABELS,
   ANIMAL_ORDER,
-  CATEGORY_LABELS,
   CATEGORY_ORDER,
   getAnimalPart,
   partsByAnimal,
@@ -42,12 +40,17 @@ import { Card } from "../../lib/ui/Card";
 import { Field, Input } from "../../lib/ui/Field";
 import { SegmentedControl } from "../../lib/ui/SegmentedControl";
 import colors from "../../lib/ui/colors";
+import { useTranslation } from "react-i18next";
+import { rowLabels, animalLabels, categoryLabels } from "../../lib/i18n/labels";
+import { partText } from "../../lib/i18n/catalogue";
 import { captureAndEncode, isCompareMode, scanPurchase } from "../../lib/ai/scanPurchase";
 import { compareMethods, METHOD_COST, METHOD_LABEL, type MethodOutcome } from "../../lib/ai/compare";
 import { markScanChosen } from "../../lib/db/queries/scanEvents";
 import { SCAN_ENABLED } from "../../lib/ai/featureFlag";
 
 export default function PurchaseForm() {
+  const { t, i18n } = useTranslation();
+  const rows = rowLabels(t);
   const { petId: petIdParam, purchaseId: purchaseIdParam, stockUpId: stockUpIdParam } =
     useLocalSearchParams<{
       petId?: string;
@@ -83,7 +86,7 @@ export default function PurchaseForm() {
       const p = await getPurchase(editingId);
       if (cancelled) return;
       if (!p) {
-        Alert.alert("Purchase not found", "It may have already been deleted.");
+        Alert.alert(t("purchase.notFoundTitle"), t("purchase.notFoundBody"));
         router.back();
         return;
       }
@@ -182,19 +185,19 @@ export default function PurchaseForm() {
 
   const submit = async () => {
     if (!petId) {
-      Alert.alert("No active pet");
+      Alert.alert(t("purchase.noActivePet"));
       return;
     }
     if (grams <= 0) {
-      Alert.alert("Enter a positive amount");
+      Alert.alert(t("purchase.positiveAmount"));
       return;
     }
     if (!isEditing && stockUpId != null) {
       const plan = await getStockUp(stockUpId);
       if (plan && isPlanFeeding(plan.startedAt ?? null)) {
         Alert.alert(
-          "Plan already started",
-          "This stock-up has started feeding, so its purchases are locked.",
+          t("purchase.planStartedTitle"),
+          t("purchase.planStartedBody"),
         );
         return;
       }
@@ -232,7 +235,7 @@ export default function PurchaseForm() {
       void qc.invalidateQueries();
       router.back();
     } catch (e: any) {
-      Alert.alert("Couldn't save", e?.message ?? "Try again.");
+      Alert.alert(t("purchase.saveFailed"), e?.message ?? t("common.tryAgain"));
     } finally {
       setSubmitting(false);
     }
@@ -241,12 +244,12 @@ export default function PurchaseForm() {
   const confirmDelete = () => {
     if (!isEditing || !editingId || !petId) return;
     Alert.alert(
-      "Delete this purchase?",
-      "Removing it will recompute your stock and notification.",
+      t("purchase.deleteTitle"),
+      t("purchase.deleteBody"),
       [
-        { text: "Cancel", style: "cancel" },
+        { text: t("common.cancel"), style: "cancel" },
         {
-          text: "Delete",
+          text: t("common.delete"),
           style: "destructive",
           onPress: async () => {
             setDeleting(true);
@@ -256,7 +259,7 @@ export default function PurchaseForm() {
               void qc.invalidateQueries();
               router.back();
             } catch (e: any) {
-              Alert.alert("Couldn't delete", e?.message ?? "Try again.");
+              Alert.alert(t("purchase.deleteFailed"), e?.message ?? t("common.tryAgain"));
               setDeleting(false);
             }
           },
@@ -268,7 +271,7 @@ export default function PurchaseForm() {
   if (loading) {
     return (
       <>
-        <Stack.Screen options={{ title: isEditing ? "Edit purchase" : "Log a purchase" }} />
+        <Stack.Screen options={{ title: isEditing ? t("purchase.titleEdit") : t("purchase.titleNew") }} />
         <View className="flex-1 items-center justify-center bg-bg">
           <Text className="text-sm text-muted">Loading…</Text>
         </View>
@@ -278,10 +281,10 @@ export default function PurchaseForm() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <Stack.Screen options={{ title: isEditing ? "Edit purchase" : "Log a purchase" }} />
+      <Stack.Screen options={{ title: isEditing ? t("purchase.titleEdit") : t("purchase.titleNew") }} />
       <ScrollView className="bg-bg" contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 40 }}>
         <Card className="gap-3">
-          <Field label="Amount you actually bought">
+          <Field label={t("purchase.amountBought")}>
             <View className="flex-row gap-2">
               <Input
                 value={text}
@@ -331,7 +334,7 @@ export default function PurchaseForm() {
             </>
           )}
 
-          <Field label="Product" hint="Used to estimate the dissection split.">
+          <Field label={t("purchase.product")} hint={t("purchase.productHint")}>
             <TouchableOpacity
               activeOpacity={0.7}
               onPress={() => setPickerOpen(true)}
@@ -339,8 +342,12 @@ export default function PurchaseForm() {
             >
               <Text className={selectedPart ? "text-ink" : "text-muted"}>
                 {selectedPart
-                  ? `${selectedPart.label}${selectedPart.note ? " (" + selectedPart.note + ")" : ""}`
-                  : "Pick a product…"}
+                  ? `${partText(selectedPart, i18n.language).label}${
+                      partText(selectedPart, i18n.language).note
+                        ? " (" + partText(selectedPart, i18n.language).note + ")"
+                        : ""
+                    }`
+                  : t("purchase.pickProduct")}
               </Text>
               <Text className="text-muted">›</Text>
             </TouchableOpacity>
@@ -350,14 +357,14 @@ export default function PurchaseForm() {
 
         {selectedPart && grams > 0 && split && (
           <Card className="gap-2">
-            <Text className="text-sm font-semibold text-ink">Dissection split</Text>
+            <Text className="text-sm font-semibold text-ink">{t("purchase.dissectionSplit")}</Text>
             <View className="mt-1 gap-1">
-              {split.muscleG > 0 && <SplitRow label="Muscle meat" grams={split.muscleG} color={colors.brand} />}
-              {split.boneG > 0 && <SplitRow label="Bones" grams={split.boneG} color={colors.muted} />}
-              {split.liverG > 0 && <SplitRow label="Liver" grams={split.liverG} color="#9a3412" />}
-              {split.organsG > 0 && <SplitRow label="Other organs" grams={split.organsG} color={colors.warn} />}
-              {split.vegG > 0 && <SplitRow label="Vegetables" grams={split.vegG} color={colors.good} />}
-              {split.fruitsG > 0 && <SplitRow label="Fruits" grams={split.fruitsG} color="#ec4899" />}
+              {split.muscleG > 0 && <SplitRow label={rows.muscleG} grams={split.muscleG} color={colors.brand} />}
+              {split.boneG > 0 && <SplitRow label={rows.boneG} grams={split.boneG} color={colors.muted} />}
+              {split.liverG > 0 && <SplitRow label={rows.liverG} grams={split.liverG} color="#9a3412" />}
+              {split.organsG > 0 && <SplitRow label={rows.organsG} grams={split.organsG} color={colors.warn} />}
+              {split.vegG > 0 && <SplitRow label={rows.vegG} grams={split.vegG} color={colors.good} />}
+              {split.fruitsG > 0 && <SplitRow label={rows.fruitsG} grams={split.fruitsG} color="#ec4899" />}
             </View>
             <View className="mt-2 h-2 flex-row overflow-hidden rounded-full bg-border">
               {split.muscleG > 0 && (
@@ -387,14 +394,14 @@ export default function PurchaseForm() {
         </Text>
 
         <Button
-          label={isEditing ? "Save changes" : "Save purchase"}
+          label={isEditing ? t("purchase.saveEdit") : t("purchase.saveNew")}
           onPress={submit}
           loading={submitting}
           disabled={deleting}
         />
         {isEditing && (
           <Button
-            label="Delete purchase"
+            label={t("purchase.deleteAction")}
             variant="danger"
             onPress={confirmDelete}
             loading={deleting}
@@ -515,6 +522,9 @@ function PartPicker({
   onPick: (p: AnimalPart) => void;
   selectedId: string | null;
 }) {
+  const { t, i18n } = useTranslation();
+  const animals = animalLabels(t);
+  const categories = categoryLabels(t);
   const grouped = useMemo(() => partsByAnimal(), []);
 
   const selectedAnimal = selectedId
@@ -546,7 +556,7 @@ function PartPicker({
         <View className="flex-row items-center justify-between border-b border-border px-4 py-3">
           <Text className="text-base font-semibold text-ink">Product</Text>
           <TouchableOpacity onPress={onClose} activeOpacity={0.7}>
-            <Text className="text-brand font-semibold">Close</Text>
+            <Text className="text-brand font-semibold">{t("purchase.close")}</Text>
           </TouchableOpacity>
         </View>
         <ScrollView contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: 40 }}>
@@ -568,7 +578,7 @@ function PartPicker({
                   className="flex-row items-center justify-between px-4 py-3"
                 >
                   <Text className="text-base font-semibold text-ink">
-                    {ANIMAL_LABELS[animal]}
+                    {animals[animal]}
                   </Text>
                   <Text className="text-lg text-muted" style={{ transform: [{ rotate: isOpen ? "90deg" : "0deg" }] }}>
                     ›
@@ -582,7 +592,7 @@ function PartPicker({
                       return (
                         <View key={cat} className="gap-1">
                           <Text className="px-1 text-[11px] uppercase tracking-wider text-muted">
-                            {CATEGORY_LABELS[cat]}
+                            {categories[cat]}
                           </Text>
                           <View className="overflow-hidden rounded-xl border border-border bg-card">
                             {list.map((p, idx) => {
@@ -601,9 +611,13 @@ function PartPicker({
                                       "px-4 py-3 " + (idx > 0 ? "border-t border-border" : "")
                                     }
                                   >
-                                    <Text className="text-sm text-ink">{p.label}</Text>
-                                    {p.note ? (
-                                      <Text className="text-xs text-muted">{p.note}</Text>
+                                    <Text className="text-sm text-ink">
+                                      {partText(p, i18n.language).label}
+                                    </Text>
+                                    {partText(p, i18n.language).note ? (
+                                      <Text className="text-xs text-muted">
+                                        {partText(p, i18n.language).note}
+                                      </Text>
                                     ) : null}
                                   </View>
                                 </Pressable>

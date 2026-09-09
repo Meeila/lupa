@@ -14,9 +14,11 @@ import { recomputeStock } from "../../lib/domain/stock";
 import { usePet } from "../../lib/hooks/usePets";
 import { Button } from "../../lib/ui/Button";
 import { Card } from "../../lib/ui/Card";
+import { useTranslation } from "react-i18next";
 import { PortionSlider } from "../../lib/ui/PortionSlider";
 
 export default function EditPortion() {
+  const { t } = useTranslation();
   const { petId } = useLocalSearchParams<{ petId: string }>();
   const id = Number(petId);
   const pet = usePet(id);
@@ -74,7 +76,7 @@ export default function EditPortion() {
       void qc.invalidateQueries({ queryKey: ["stock", activePet.id] });
       router.back();
     } catch (e: any) {
-      Alert.alert("Couldn't save", e?.message ?? "Try again.");
+      Alert.alert(t("portion.saveFailed"), e?.message ?? t("common.tryAgain"));
       setSaving(false);
     }
   };
@@ -87,7 +89,7 @@ export default function EditPortion() {
       void qc.invalidateQueries();
       router.back();
     } catch (e: any) {
-      Alert.alert("Couldn't reset", e?.message ?? "Try again.");
+      Alert.alert(t("portion.resetFailed"), e?.message ?? t("common.tryAgain"));
       setSaving(false);
     }
   };
@@ -96,10 +98,10 @@ export default function EditPortion() {
     <ScrollView className="bg-bg" contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 40 }}>
       <Card className="gap-3">
         <Text className="text-base font-semibold text-ink">
-          Adjust portion for {activePet.name}
+          {t("portion.adjustFor", { name: activePet.name })}
         </Text>
         <Text className="text-xs text-muted">
-          Drag the slider to change the percent of bodyweight. The purple band shows the recommended range for this pet's species, age and activity.
+          {t("portion.sliderHint")}
         </Text>
         <PortionSlider
           value={currentPercent}
@@ -111,20 +113,20 @@ export default function EditPortion() {
         />
         <View className="mt-2 flex-row items-end gap-2">
           <Text className="text-3xl font-bold text-ink">{previewGrams}</Text>
-          <Text className="pb-1 text-sm text-muted">grams / day</Text>
+          <Text className="pb-1 text-sm text-muted">{t("portion.gramsPerDay")}</Text>
         </View>
       </Card>
 
-      <Button label={saving ? "Saving…" : "Save"} onPress={save} loading={saving} />
+      <Button label={saving ? t("portion.saving") : t("common.save")} onPress={save} loading={saving} />
       {activePet.profile.percentOverride != null && (
         <Button
-          label="Reset to recommended"
+          label={t("portion.resetToRecommended")}
           variant="ghost"
           onPress={resetToRecommended}
           disabled={saving}
         />
       )}
-      <Button label="Cancel" variant="ghost" onPress={() => router.back()} disabled={saving} />
+      <Button label={t("common.cancel")} variant="ghost" onPress={() => router.back()} disabled={saving} />
     </ScrollView>
   );
 }

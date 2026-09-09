@@ -7,6 +7,7 @@ import ReanimatedSwipeable, {
 
 import type { Purchase } from "../db/schema";
 import { getAnimalPart } from "../domain/animalParts";
+import { partText } from "../i18n/catalogue";
 import { Card } from "./Card";
 import colors from "./colors";
 import { useTranslation } from "react-i18next";
@@ -24,10 +25,11 @@ export function PurchaseRow({
   onEdit: () => void;
   onDelete: () => Promise<void>;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const ref = useRef<SwipeableMethods | null>(null);
   const close = () => ref.current?.close();
   const part = purchase.animalPartId ? getAnimalPart(purchase.animalPartId) : null;
+  const partName = part ? partText(part, i18n.language).label : null;
 
   const handleDelete = () => {
     Alert.alert(t("purchaseRow.deleteTitle"), t("purchaseRow.deleteBody"), [
@@ -91,7 +93,7 @@ export function PurchaseRow({
       <Card className="flex-row items-center justify-between">
         <View className="flex-1 pr-3">
           <Text className="text-sm font-semibold text-ink">
-            {part ? part.label : t("purchaseRow.unspecified")}
+            {partName ?? t("purchaseRow.unspecified")}
           </Text>
           <Text className="text-xs text-muted">
             {formatDate(purchase.purchasedAt, "EEE, MMM d · HH:mm")}

@@ -16,6 +16,7 @@ import { recomputeAllPets } from "../lib/domain/stock";
 import { configureNotificationHandler } from "../lib/notifications/scheduler";
 import migrations from "../lib/db/migrations/migrations";
 import colors from "../lib/ui/colors";
+import { useTranslation } from "react-i18next";
 import { useAppLanguage } from "../lib/i18n/useAppLanguage";
 
 configureNotificationHandler();
@@ -26,6 +27,7 @@ function LanguageSync() {
 }
 
 export default function RootLayout() {
+  const { t } = useTranslation();
   const queryClient = useMemo(() => new QueryClient(), []);
 
   const { success, error } = useMigrations(db, migrations);
@@ -86,19 +88,19 @@ export default function RootLayout() {
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
             <Stack.Screen
               name="purchase/new"
-              options={{ presentation: "modal", title: "Log a purchase" }}
+              options={{ presentation: "modal", title: t("screens.logPurchase") }}
             />
             <Stack.Screen
               name="portion/[petId]"
-              options={{ presentation: "modal", title: "Daily portion" }}
+              options={{ presentation: "modal", title: t("screens.dailyPortion") }}
             />
             <Stack.Screen
               name="stock-up/new"
-              options={{ presentation: "modal", title: "Plan a stock-up" }}
+              options={{ presentation: "modal", title: t("screens.planStockUp") }}
             />
             <Stack.Screen
               name="stock-up/[id]"
-              options={{ title: "Stock-up" }}
+              options={{ title: t("screens.stockUp") }}
             />
           </Stack>
         </QueryClientProvider>

@@ -11,8 +11,10 @@ import { Button } from "../../../../lib/ui/Button";
 import { Card } from "../../../../lib/ui/Card";
 import { PhotoAvatar } from "../../../../lib/ui/PhotoAvatar";
 import { Pill } from "../../../../lib/ui/Pill";
+import { useTranslation } from "react-i18next";
 
 export default function PetDetail() {
+  const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
   const petId = Number(id);
   const pet = usePet(petId);
@@ -55,17 +57,17 @@ export default function PetDetail() {
 
       {calc && (
         <Card className="gap-2">
-          <Text className="text-xs uppercase tracking-wider text-muted">Daily portion</Text>
+          <Text className="text-xs uppercase tracking-wider text-muted">{t("petDetail.dailyPortion")}</Text>
           <Text className="text-3xl font-bold text-ink">{calc.dailyGrams} g/day</Text>
           {data.profile.dailyGramsOverride && (
-            <Pill label="Manual override" tone="neutral" />
+            <Pill label={t("petDetail.manualOverride")} tone="neutral" />
           )}
         </Card>
       )}
 
       {calc && (
         <Card className="gap-2">
-          <Text className="text-sm font-semibold text-ink">Composition</Text>
+          <Text className="text-sm font-semibold text-ink">{t("petDetail.composition")}</Text>
           {(["muscle", "bone", "organs", "liver", "fruits", "veg"] as Component[])
             .filter((k) => calc.breakdown[k] > 0)
             .map((k) => (
@@ -79,7 +81,7 @@ export default function PetDetail() {
 
       {stock.data && (
         <Card className="gap-1">
-          <Text className="text-sm font-semibold text-ink">Stock</Text>
+          <Text className="text-sm font-semibold text-ink">{t("petDetail.stock")}</Text>
           <Text className="text-sm text-ink">
             {(stock.data.currentGrams / 1000).toFixed(2)} kg remaining
             {stock.data.daysLeft != null ? ` · ${stock.data.daysLeft} days left` : ""}
@@ -87,18 +89,18 @@ export default function PetDetail() {
         </Card>
       )}
 
-      <Button label="Edit pet" variant="secondary" onPress={() => router.push(`/(tabs)/pets/${data.id}/edit` as any)} />
+      <Button label={t("petDetail.editPet")} variant="secondary" onPress={() => router.push(`/(tabs)/pets/${data.id}/edit` as any)} />
       <Button
-        label="Delete pet"
+        label={t("petDetail.deletePet")}
         variant="danger"
         onPress={() =>
           Alert.alert(
             `Delete ${data.name}?`,
-            "This permanently removes the pet, all purchases, and the running totals. This can't be undone.",
+            t("petDetail.deleteBody"),
             [
-              { text: "Cancel", style: "cancel" },
+              { text: t("common.cancel"), style: "cancel" },
               {
-                text: "Delete",
+                text: t("common.delete"),
                 style: "destructive",
                 onPress: async () => {
                   await deletePet(data.id);
