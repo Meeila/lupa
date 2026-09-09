@@ -119,6 +119,8 @@ export const settings = sqliteTable("settings", {
     .notNull()
     .default("kg"),
   notifLeadDays: integer("notif_lead_days").notNull().default(3),
+  // null means "follow the phone" — an explicit choice is stored, absence is not.
+  language: text("language", { enum: ["pl", "en"] }),
   notifHour: integer("notif_hour").notNull().default(9),
   activePetId: integer("active_pet_id").references(() => pets.id, {
     onDelete: "set null",

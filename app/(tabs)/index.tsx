@@ -4,8 +4,10 @@ import { router } from "expo-router";
 import { useMemo } from "react";
 import { ActivityIndicator, RefreshControl, ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { addDays, format } from "date-fns";
+import { addDays } from "date-fns";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useTranslation } from "react-i18next";
+import { formatDate } from "../../lib/i18n/dates";
 
 import { calculateBarf, parseCompositionOverride } from "../../lib/domain/barf";
 import { activePlan, planSchedule, stockedWindow } from "../../lib/domain/stockUp";
@@ -38,6 +40,7 @@ function stateColor(daysLeft: number | null): string {
 }
 
 export default function Today() {
+  const { t } = useTranslation();
   const qc = useQueryClient();
   const insets = useSafeAreaInsets();
   const pets = usePets();
@@ -111,7 +114,7 @@ export default function Today() {
       />
 
       <Button
-        label="Plan a stock up"
+        label={t("today.planStockUp")}
         onPress={() => router.push(`/stock-up/new?petId=${activePet.id}`)}
       />
 
@@ -122,19 +125,19 @@ export default function Today() {
           {calc && (
             <View style={{ gap: 8 }}>
               <Text style={{ fontSize: 14, color: MUTED }}>
-                Daily portion: {calc.dailyGrams}g
+                {t("today.dailyPortion", { grams: calc.dailyGrams })}
               </Text>
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 16 }}>
-                <NutrientStat grams={calc.breakdown.muscle + calc.breakdown.bone} label="meat and bone">
+                <NutrientStat grams={calc.breakdown.muscle + calc.breakdown.bone} label={t("today.meatAndBone")}>
                   <FontAwesome6 name="drumstick-bite" size={15} color={INK} />
                 </NutrientStat>
-                <NutrientStat grams={calc.breakdown.liver} label="liver">
+                <NutrientStat grams={calc.breakdown.liver} label={t("today.liver")}>
                   <LiverIcon />
                 </NutrientStat>
-                <NutrientStat grams={calc.breakdown.organs} label="giblets">
+                <NutrientStat grams={calc.breakdown.organs} label={t("today.giblets")}>
                   <MaterialCommunityIcons name="stomach" size={16} color={INK} />
                 </NutrientStat>
-                <NutrientStat grams={calc.breakdown.fruits + calc.breakdown.veg} label="fruits and vegetables">
+                <NutrientStat grams={calc.breakdown.fruits + calc.breakdown.veg} label={t("today.fruitsAndVegetables")}>
                   <FontAwesome6 name="carrot" size={15} color={INK} />
                 </NutrientStat>
               </View>
@@ -155,9 +158,10 @@ function NutrientStat({
   label: string;
   children: React.ReactNode;
 }) {
+  const { t } = useTranslation();
   return (
     <View
-      accessibilityLabel={`${grams} grams ${label}`}
+      accessibilityLabel={t("today.nutrientA11y", { grams, label })}
       style={{ flexDirection: "row", alignItems: "center", gap: 4 }}
     >
       <View style={{ width: 16, height: 16, alignItems: "center", justifyContent: "center" }}>
@@ -198,6 +202,7 @@ function ScheduleCard({
   dailyGramsSnapshot: number | null;
   purchasedG: number;
 }) {
+  const { t } = useTranslation();
   const today = new Date();
   const todayISO = toISODate(today);
 
@@ -230,14 +235,14 @@ function ScheduleCard({
           {daysLeft != null ? daysLeft : "—"}
         </Text>
         <Text style={{ fontSize: 16, color: MUTED, paddingBottom: 12 }}>
-          {daysLeft === 1 ? "day left" : "days left"}
+          {t("today.daysLeft", { count: daysLeft ?? 0 })}
         </Text>
       </View>
       {schedule?.status === "scheduled" && startedAt != null && (
         // Without this the count reads as if feeding had already begun.
         <Text style={{ fontSize: 14, color: MUTED, marginBottom: 12 }}>
-          Starts {format(startedAt, "EEE, MMM d")} · in {schedule.daysUntilStart}{" "}
-          {schedule.daysUntilStart === 1 ? "day" : "days"}
+          {t("today.startsOn", { date: formatDate(startedAt, "EEE, MMM d") })} ·{" "}
+          {t("today.inDays", { count: schedule.daysUntilStart })}
         </Text>
       )}
 

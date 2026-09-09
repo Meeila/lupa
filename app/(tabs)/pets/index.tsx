@@ -37,12 +37,17 @@ import { isCompareMode, setCompareMode } from "../../../lib/ai/scanPurchase";
 import { SCAN_ENABLED } from "../../../lib/ai/featureFlag";
 import { TimeField } from "../../../lib/ui/TimeField";
 import colors from "../../../lib/ui/colors";
+import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
+import { formatDate } from "../../../lib/i18n/dates";
+import { LANGUAGES, type Language } from "../../../lib/i18n";
 
 const INK = colors.ink;
 const MUTED = colors.muted;
 const ACCENT = colors.brand;
 
 export default function Profile() {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const qc = useQueryClient();
   const pets = usePets();
@@ -73,25 +78,42 @@ export default function Profile() {
         gap: 16,
       }}
     >
-      <SectionTitle label="Your pets" />
+      <SectionTitle label={t("profile.yourPets")} />
       {(pets.data ?? []).map((pet) => (
         <PetRow key={pet.id} pet={pet} />
       ))}
       {(pets.data ?? []).length === 0 && (
         <Card>
-          <Text className="text-sm text-muted">No pets yet.</Text>
+          <Text className="text-sm text-muted">{t("profile.noPets")}</Text>
         </Card>
       )}
 
-      <SectionTitle label="Settings" />
+      <SectionTitle label={t("profile.settings")} />
       <Card className="gap-3">
-        <Text style={{ fontSize: 13, fontWeight: "600", color: INK }}>Default weight unit</Text>
+        <Text style={{ fontSize: 13, fontWeight: "600", color: INK }}>{t("profile.defaultWeightUnit")}</Text>
         <SegmentedControl
           value={settings.data?.weightUnitDefault ?? "kg"}
           onChange={(unit) => void saveSettings({ weightUnitDefault: unit })}
           options={[
-            { label: "Kilograms", value: "kg" },
-            { label: "Pounds", value: "lb" },
+            { label: t("profile.kilograms"), value: "kg" },
+            { label: t("profile.pounds"), value: "lb" },
+          ]}
+        />
+      </Card>
+
+      <Card className="gap-3">
+        <Text style={{ fontSize: 13, fontWeight: "600", color: INK }}>{t("profile.language")}</Text>
+        <SegmentedControl
+          value={settings.data?.language ?? "system"}
+          onChange={(v) =>
+            // "system" is not a language, it is the absence of a choice.
+            void saveSettings({ language: v === "system" ? null : (v as Language) })
+          }
+          options={[
+            { label: t("profile.languageSystem"), value: "system" as const },
+            // Endonyms: someone stranded in the wrong language still recognises
+            // their own, which is the whole point of this control.
+            ...LANGUAGES.map((l) => ({ label: LANGUAGE_NAMES[l], value: l })),
           ]}
         />
       </Card>
@@ -105,7 +127,7 @@ export default function Profile() {
         </>
       )}
 
-      <SectionTitle label="Reminders" />
+      <SectionTitle label={t("profile.reminders")} />
       <ReminderCard
         leadDays={settings.data?.notifLeadDays ?? 3}
         hour={settings.data?.notifHour ?? 9}
@@ -114,13 +136,10 @@ export default function Profile() {
 
       <View className="mt-6 items-center">
         <Text className="text-xs text-muted text-center">
-          {SCAN_ENABLED
-            ? "Lupa v1.0 · your data stays on this device — only label scans are sent to Anthropic"
-            : "Lupa v1.0 · all data stays on this device"}
+          {SCAN_ENABLED ? t("profile.footerScanning") : t("profile.footerOffline")}
         </Text>
         <Text className="mt-2 text-xs text-muted text-center">
-          Portions follow general raw-feeding guidelines, not veterinary advice. Check with
-          your vet before changing your pet’s diet.
+          {t("profile.disclaimer")}
         </Text>
       </View>
     </ScrollView>
@@ -319,11 +338,17 @@ function CompareModeCard() {
   );
 }
 
+const LANGUAGE_NAMES: Record<Language, string> = {
+  pl: "Polski",
+  en: "English",
+};
+
 function SectionTitle({ label }: { label: string }) {
   return <Text style={{ fontSize: 20, fontWeight: "700", color: INK }}>{label}</Text>;
 }
 
 function PetRow({ pet }: { pet: PetWithProfile }) {
+  const { t } = useTranslation();
   const calc = useMemo(
     () =>
       calculateBarf({
@@ -350,7 +375,9 @@ function PetRow({ pet }: { pet: PetWithProfile }) {
           <PhotoAvatar uri={pet.photoUri} species={pet.species} size={40} shape="square" />
           <View className="flex-1">
             <Text style={{ fontSize: 17, fontWeight: "600", color: INK }}>{pet.name}</Text>
-            <Text style={{ fontSize: 12, color: MUTED }}>Daily portion: {calc.dailyGrams}g</Text>
+            <Text style={{ fontSize: 12, color: MUTED }}>
+              {t("profile.dailyPortion", { grams: calc.dailyGrams })}
+            </Text>
           </View>
         </View>
         <FontAwesome6 name="chevron-right" size={14} color={ACCENT} />
@@ -359,12 +386,15 @@ function PetRow({ pet }: { pet: PetWithProfile }) {
   );
 }
 
-function formatReminder(leadDays: number, hour: number): string {
-  const h12 = hour % 12 === 0 ? 12 : hour % 12;
-  const ampm = hour < 12 ? "am" : "pm";
+function formatReminder(t: TFunction, leadDays: number, hour: number): string {
+  const at = new Date();
+  at.setHours(hour, 0, 0, 0);
   const when =
-    leadDays === 0 ? "On runout day" : leadDays === 1 ? "1 day before" : `${leadDays} days before`;
-  return `${when} at ${h12}:00 ${ampm}`;
+    leadDays === 0
+      ? t("profile.reminderOnRunout")
+      : t("profile.reminderDaysBefore", { count: leadDays });
+  // "p" is date-fns' locale-aware short time: 9:00 AM in English, 09:00 in Polish.
+  return t("profile.reminderAt", { when, time: formatDate(at, "p") });
 }
 
 function ReminderCard({
@@ -376,6 +406,7 @@ function ReminderCard({
   hour: number;
   onSave: (leadDays: number, hour: number) => void;
 }) {
+  const { t } = useTranslation();
   const enabled = leadDays >= 0;
   const [editing, setEditing] = useState(false);
   const [leadText, setLeadText] = useState(String(enabled ? leadDays : 2));
@@ -384,7 +415,7 @@ function ReminderCard({
   const save = () => {
     const lead = parseInt(leadText, 10);
     if (!Number.isFinite(lead) || lead < 0 || lead > 14) {
-      Alert.alert("Lead days must be 0–14");
+      Alert.alert(t("profile.leadDaysError"));
       return;
     }
     onSave(lead, hourDraft);
@@ -410,11 +441,11 @@ function ReminderCard({
           >
             <FontAwesome6 name="bell" solid size={16} color={INK} />
             <Text style={{ fontSize: 13, fontWeight: "600", color: INK }}>
-              {formatReminder(leadDays, hour)}
+              {formatReminder(t, leadDays, hour)}
             </Text>
           </TouchableOpacity>
           <TouchableOpacity
-            accessibilityLabel="Remove reminder"
+            accessibilityLabel={t("profile.removeReminder")}
             hitSlop={8}
             onPress={() => onSave(-1, hour)}
           >
@@ -425,15 +456,15 @@ function ReminderCard({
 
       {editing ? (
         <View className="gap-3 pt-2">
-          <Field label="Days before runout" hint="0 = the day stock runs out">
+          <Field label={t("profile.daysBeforeRunout")} hint={t("profile.daysBeforeHint")}>
             <Input value={leadText} onChangeText={setLeadText} keyboardType="number-pad" />
           </Field>
-          <Field label="Time of day" hint="When the reminder fires">
+          <Field label={t("profile.timeOfDay")} hint={t("profile.timeOfDayHint")}>
             <TimeField hour={hourDraft} onChange={setHourDraft} />
           </Field>
           <View className="flex-row gap-2">
-            <Button label="Save" onPress={save} className="flex-1" />
-            <Button label="Cancel" variant="ghost" onPress={() => setEditing(false)} className="flex-1" />
+            <Button label={t("common.save")} onPress={save} className="flex-1" />
+            <Button label={t("common.cancel")} variant="ghost" onPress={() => setEditing(false)} className="flex-1" />
           </View>
         </View>
       ) : (
@@ -445,7 +476,7 @@ function ReminderCard({
             style={{ paddingVertical: 8 }}
           >
             <FontAwesome6 name="plus" size={14} color={ACCENT} />
-            <Text style={{ fontSize: 13, fontWeight: "600", color: ACCENT }}>Add reminder</Text>
+            <Text style={{ fontSize: 13, fontWeight: "600", color: ACCENT }}>{t("profile.addReminder")}</Text>
           </TouchableOpacity>
         )
       )}

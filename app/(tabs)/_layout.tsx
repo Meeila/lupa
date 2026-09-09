@@ -3,6 +3,7 @@ import { FontAwesome6 } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useTranslation } from "react-i18next";
 
 import colors from "../../lib/ui/colors";
 
@@ -84,15 +85,16 @@ function PillTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
 }
 
 export default function TabsLayout() {
+  const { t } = useTranslation();
   return (
     <Tabs
       tabBar={(props) => <PillTabBar {...props} />}
       // sceneStyle so a screen that doesn't paint its own background still sits on `bg`.
       screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.bg } }}
     >
-      <Tabs.Screen name="index" options={{ title: "Today" }} />
-      <Tabs.Screen name="stock" options={{ title: "Stock" }} />
-      <Tabs.Screen name="pets" options={{ title: "Profile" }} />
+      <Tabs.Screen name="index" options={{ title: t("tabs.today") }} />
+      <Tabs.Screen name="stock" options={{ title: t("tabs.stock") }} />
+      <Tabs.Screen name="pets" options={{ title: t("tabs.profile") }} />
     </Tabs>
   );
 }

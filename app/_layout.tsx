@@ -16,11 +16,18 @@ import { recomputeAllPets } from "../lib/domain/stock";
 import { configureNotificationHandler } from "../lib/notifications/scheduler";
 import migrations from "../lib/db/migrations/migrations";
 import colors from "../lib/ui/colors";
+import { useAppLanguage } from "../lib/i18n/useAppLanguage";
 
 configureNotificationHandler();
 
+function LanguageSync() {
+  useAppLanguage();
+  return null;
+}
+
 export default function RootLayout() {
   const queryClient = useMemo(() => new QueryClient(), []);
+
   const { success, error } = useMigrations(db, migrations);
   const router = useRouter();
   const responseSub = useRef<Notifications.Subscription | null>(null);
@@ -65,6 +72,7 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <QueryClientProvider client={queryClient}>
+          <LanguageSync />
           <StatusBar style="dark" />
           <Stack
             screenOptions={{

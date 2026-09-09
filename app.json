@@ -57,7 +57,8 @@
           "cameraPermission": "Lupa uses the camera so you can take a photo of your pet for their profile."
         }
       ],
-      "expo-font"
+      "expo-font",
+      "expo-localization"
     ],
     "experiments": {
       "typedRoutes": true

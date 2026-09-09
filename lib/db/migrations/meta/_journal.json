@@ -78,6 +78,13 @@
       "when": 1787122156034,
       "tag": "0010_broken_night_nurse",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1788980167893,
+      "tag": "0011_useful_thena",
+      "breakpoints": true
     }
   ]
 }
