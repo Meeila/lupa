@@ -1,4 +1,6 @@
 import { addDays, differenceInCalendarDays, format } from "date-fns";
+
+import { formatDate } from "../i18n/dates";
 import { Text, View } from "react-native";
 import { Calendar, type DateData } from "react-native-calendars";
 
@@ -72,7 +74,7 @@ export function PlanCalendar({
         renderHeader={(date: any) => (
           <View style={{ alignItems: "flex-start" }}>
             <Text style={{ fontSize: 17, fontWeight: "600", color: colors.ink }}>
-              {format(new Date(date), "MMMM yyyy")}
+              {formatDate(new Date(date), "MMMM yyyy")}
             </Text>
           </View>
         )}

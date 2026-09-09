@@ -4,6 +4,8 @@ import DateTimePicker, {
 import { useMemo, useState } from "react";
 import { Modal, Platform, Pressable, Text, TouchableOpacity, View } from "react-native";
 import colors from "./colors";
+import { useTranslation } from "react-i18next";
+import { formatDate } from "../i18n/dates";
 
 type Props = {
   value: string | null | undefined;
@@ -25,7 +27,9 @@ function formatISO(d: Date): string {
 }
 
 function formatHuman(d: Date): string {
-  return d.toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
+  // Not toLocaleDateString: that follows the device, which can differ from the
+  // language the user picked in the app.
+  return formatDate(d, "d MMMM yyyy");
 }
 
 const TWO_YEARS_AGO = () => {
@@ -43,12 +47,16 @@ const TWENTY_FIVE_YEARS_AGO = () => {
 export function DateField({
   value,
   onChange,
-  placeholder = "Pick a date",
-  title = "Birthdate",
+  placeholder,
+  title,
   minimumDate,
   maximumDate,
   defaultDate,
 }: Props) {
+  const { t } = useTranslation();
+  // Defaults live here rather than in the signature so they can be translated.
+  const placeholderText = placeholder ?? t("fields.pickDate");
+  const titleText = title ?? t("fields.birthdate");
   const fallbackDate = defaultDate ?? TWO_YEARS_AGO();
   const initialDate = useMemo(() => {
     if (!value) return fallbackDate;
@@ -93,7 +101,7 @@ export function DateField({
         className="h-12 flex-row items-center justify-between rounded-2xl border border-border bg-card px-4"
       >
         <Text className={value ? "text-base text-ink" : "text-base text-muted"}>
-          {value ? formatHuman(initialDate) : placeholder}
+          {value ? formatHuman(initialDate) : placeholderText}
         </Text>
         <Text className="text-muted">›</Text>
       </TouchableOpacity>
@@ -122,11 +130,11 @@ export function DateField({
               }}
             >
               <TouchableOpacity activeOpacity={0.7} onPress={cancel}>
-                <Text style={{ fontSize: 16, color: colors.muted }}>Cancel</Text>
+                <Text style={{ fontSize: 16, color: colors.muted }}>{t("common.cancel")}</Text>
               </TouchableOpacity>
-              <Text style={{ fontSize: 16, fontWeight: "600", color: colors.ink }}>{title}</Text>
+              <Text style={{ fontSize: 16, fontWeight: "600", color: colors.ink }}>{titleText}</Text>
               <TouchableOpacity activeOpacity={0.7} onPress={confirm}>
-                <Text style={{ fontSize: 16, fontWeight: "600", color: colors.brand }}>Done</Text>
+                <Text style={{ fontSize: 16, fontWeight: "600", color: colors.brand }}>{t("common.done")}</Text>
               </TouchableOpacity>
             </View>
             <DateTimePicker

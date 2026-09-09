@@ -1,4 +1,4 @@
-import { format } from "date-fns";
+import { formatDate } from "../i18n/dates";
 import { useRef } from "react";
 import { Alert, Text, TouchableOpacity, View } from "react-native";
 import ReanimatedSwipeable, {
@@ -9,6 +9,7 @@ import type { Purchase } from "../db/schema";
 import { getAnimalPart } from "../domain/animalParts";
 import { Card } from "./Card";
 import colors from "./colors";
+import { useTranslation } from "react-i18next";
 
 /**
  * One logged purchase, swipe-left for Edit and Delete. Used wherever purchases
@@ -23,21 +24,22 @@ export function PurchaseRow({
   onEdit: () => void;
   onDelete: () => Promise<void>;
 }) {
+  const { t } = useTranslation();
   const ref = useRef<SwipeableMethods | null>(null);
   const close = () => ref.current?.close();
   const part = purchase.animalPartId ? getAnimalPart(purchase.animalPartId) : null;
 
   const handleDelete = () => {
-    Alert.alert("Delete this purchase?", "It will be removed from history.", [
-      { text: "Cancel", style: "cancel", onPress: close },
+    Alert.alert(t("purchaseRow.deleteTitle"), t("purchaseRow.deleteBody"), [
+      { text: t("common.cancel"), style: "cancel", onPress: close },
       {
-        text: "Delete",
+        text: t("common.delete"),
         style: "destructive",
         onPress: async () => {
           try {
             await onDelete();
           } catch (e: any) {
-            Alert.alert("Couldn't delete", e?.message ?? "Try again.");
+            Alert.alert(t("purchaseRow.deleteFailed"), e?.message ?? t("common.tryAgain"));
             close();
           }
         },
@@ -89,10 +91,10 @@ export function PurchaseRow({
       <Card className="flex-row items-center justify-between">
         <View className="flex-1 pr-3">
           <Text className="text-sm font-semibold text-ink">
-            {part ? part.label : "Unspecified"}
+            {part ? part.label : t("purchaseRow.unspecified")}
           </Text>
           <Text className="text-xs text-muted">
-            {format(purchase.purchasedAt, "EEE, MMM d · HH:mm")}
+            {formatDate(purchase.purchasedAt, "EEE, MMM d · HH:mm")}
           </Text>
         </View>
         <Text className="text-base font-semibold text-ink">

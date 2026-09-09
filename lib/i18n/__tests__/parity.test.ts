@@ -57,10 +57,12 @@ describe("translation parity", () => {
   });
 
   it("no string is left untranslated by accident", () => {
-    // Identical text is legitimate for units and proper nouns, but anything
-    // longer is almost certainly a copy-paste that never got translated.
+    // Identical text is legitimate when there is nothing to translate: units,
+    // proper nouns, and strings that are mostly interpolation such as
+    // "{{current}} / {{target}} kg". Judge only the prose that remains.
+    const prose = (s: string) => s.replace(/\{\{\w+\}\}/g, "").replace(/[^\p{L}]/gu, "");
     const suspicious = Object.entries(EN).filter(
-      ([k, v]) => PL[k] === v && v.length > 12 && !/^Lupa/.test(v),
+      ([k, v]) => PL[k] === v && prose(v).length > 12 && !/^Lupa/.test(v),
     );
     expect(suspicious.map(([k]) => k)).toEqual([]);
   });

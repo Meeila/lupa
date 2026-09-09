@@ -1,6 +1,7 @@
 import DateTimePicker, {
   type DateTimePickerEvent,
 } from "@react-native-community/datetimepicker";
+import { useTranslation } from "react-i18next";
 import { useMemo, useState } from "react";
 import { Modal, Platform, Pressable, Text, TouchableOpacity, View } from "react-native";
 
@@ -22,6 +23,7 @@ function formatHour(hour: number): string {
 }
 
 export function TimeField({ hour, onChange }: Props) {
+  const { t } = useTranslation();
   const initialDate = useMemo(() => dateForHour(hour), [hour]);
 
   const [open, setOpen] = useState(false);
@@ -78,13 +80,13 @@ export function TimeField({ hour, onChange }: Props) {
               }}
             >
               <TouchableOpacity activeOpacity={0.7} onPress={cancel}>
-                <Text style={{ fontSize: 16, color: "#737373" }}>Cancel</Text>
+                <Text style={{ fontSize: 16, color: "#737373" }}>{t("common.cancel")}</Text>
               </TouchableOpacity>
               <Text style={{ fontSize: 16, fontWeight: "600", color: "#171717" }}>
                 Reminder time
               </Text>
               <TouchableOpacity activeOpacity={0.7} onPress={confirm}>
-                <Text style={{ fontSize: 16, fontWeight: "600", color: "#7c3aed" }}>Done</Text>
+                <Text style={{ fontSize: 16, fontWeight: "600", color: "#7c3aed" }}>{t("common.done")}</Text>
               </TouchableOpacity>
             </View>
             <DateTimePicker

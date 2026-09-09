@@ -67,6 +67,46 @@ const pl = {
     disclaimer:
       "Porcje wyliczane są na podstawie ogólnych zasad żywienia surowego, to nie jest porada weterynaryjna. Skonsultuj się z weterynarzem przed zmianą diety pupila.",
   },
+  stock: {
+    title: "Zapasy",
+    planStockUp: "Zaplanuj zakupy",
+    active: "Aktywne",
+    archived: "Archiwum",
+    complete: "Gotowe ✓",
+    planTitle_one: "Zapas na {{count}} dzień",
+    planTitle_few: "Zapas na {{count}} dni",
+    planTitle_many: "Zapas na {{count}} dni",
+    createdOn: "Utworzono {{date}}",
+    targetKg: "cel {{kg}} kg",
+    progressKg: "{{current}} / {{target}} kg",
+    emptyArchived: "Nic tu jeszcze nie ma. Zakończone plany trafiają tutaj razem z zakupami.",
+    emptyActive:
+      "Nie masz jeszcze żadnego planu. Dotknij \u201eZaplanuj zakupy\u201d, żeby wyliczyć następną partię i odhaczać zakupy w miarę ich robienia.",
+  },
+  photo: {
+    cameraDeniedTitle: "Potrzebny dostęp do aparatu",
+    cameraDeniedBody: "Włącz go w Ustawieniach, żeby zrobić zdjęcie.",
+    libraryDeniedTitle: "Potrzebny dostęp do zdjęć",
+    libraryDeniedBody: "Włącz go w Ustawieniach, żeby wybrać zdjęcie.",
+    takePhoto: "Zrób zdjęcie",
+    chooseFromLibrary: "Wybierz z galerii",
+    removePhoto: "Usuń zdjęcie",
+    sheetTitle: "Zdjęcie pupila",
+    sheetUpdate: "Zmień lub usuń zdjęcie.",
+    sheetAdd: "Dodaj zdjęcie.",
+    tapToChange: "Dotknij, aby zmienić zdjęcie",
+    tapToAdd: "Dotknij, aby dodać zdjęcie",
+  },
+  fields: {
+    pickDate: "Wybierz datę",
+    birthdate: "Data urodzenia",
+  },
+  purchaseRow: {
+    deleteTitle: "Usunąć ten zakup?",
+    deleteBody: "Zniknie z historii.",
+    deleteFailed: "Nie udało się usunąć",
+    unspecified: "Nieokreślone",
+  },
 };
 
 export default pl;

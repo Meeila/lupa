@@ -1,7 +1,7 @@
 import { router } from "expo-router";
 import { useState } from "react";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { format } from "date-fns";
+import { formatDate } from "../../lib/i18n/dates";
 import { ActivityIndicator, FlatList, Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -21,6 +21,7 @@ import {
 } from "../../lib/domain/stockUp";
 import { recomputeStockUpStatus } from "../../lib/domain/recomputeStockUpStatus";
 import colors from "../../lib/ui/colors";
+import { useTranslation } from "react-i18next";
 import { useActivePetId } from "../../lib/hooks/useActivePet";
 import { usePet } from "../../lib/hooks/usePets";
 import { Button } from "../../lib/ui/Button";
@@ -32,6 +33,7 @@ import { SegmentedControl } from "../../lib/ui/SegmentedControl";
 type Tab = "active" | "archived";
 
 export default function Stock() {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const activeId = useActivePetId();
   const pet = usePet(activeId.data ?? null);
@@ -79,10 +81,10 @@ export default function Stock() {
       }}
       ListHeaderComponent={
         <View style={{ gap: 12 }}>
-          <Text style={{ fontSize: 20, fontWeight: "700", color: colors.ink }}>Stock</Text>
+          <Text style={{ fontSize: 20, fontWeight: "700", color: colors.ink }}>{t("stock.title")}</Text>
           {tab === "active" && (
             <Button
-              label="Plan a stock-up"
+              label={t("stock.planStockUp")}
               onPress={() => router.push(`/stock-up/new?petId=${pet.data!.id}` as any)}
             />
           )}
@@ -90,8 +92,8 @@ export default function Stock() {
             value={tab}
             onChange={setTab}
             options={[
-              { label: "Active", value: "active" },
-              { label: "Archived", value: "archived" },
+              { label: t("stock.active"), value: "active" },
+              { label: t("stock.archived"), value: "archived" },
             ]}
           />
         </View>
@@ -112,9 +114,7 @@ export default function Stock() {
       ListEmptyComponent={
         <Card>
           <Text className="text-sm text-muted">
-            {tab === "archived"
-              ? "Nothing archived yet. Finished plans land here with their purchases."
-              : "No stock-up plans yet. Tap “Plan a stock-up” to size your next batch and tick off purchases as you make them."}
+            {tab === "archived" ? t("stock.emptyArchived") : t("stock.emptyActive")}
           </Text>
         </Card>
       }
@@ -133,6 +133,7 @@ function PlanCard({
   archived: boolean;
   onDeletePurchase: (purchaseId: number) => Promise<void>;
 }) {
+  const { t } = useTranslation();
   const progress = totals ? planProgress(plan, totals) : null;
   const range = plan.startedAt ? planRange(plan.startedAt, plan.targetDays) : null;
 
@@ -157,16 +158,16 @@ function PlanCard({
         <Card className="gap-2">
           <View className="flex-row items-center justify-between">
             <Text className="text-sm font-semibold text-ink">
-              {plan.targetDays}-day stock-up
+              {t("stock.planTitle", { count: plan.targetDays })}
             </Text>
-            {progress?.complete && <Pill label="Complete ✓" tone="good" />}
-            {archived && <Pill label="Archived" tone="neutral" />}
+            {progress?.complete && <Pill label={t("stock.complete")} tone="good" />}
+            {archived && <Pill label={t("stock.archived")} tone="neutral" />}
           </View>
           <Text className="text-xs text-muted">
             {range
-              ? `${format(range.from, "MMM d")} → ${format(range.to, "MMM d")}`
-              : `Created ${format(plan.createdAt, "MMM d")}`}{" "}
-            · target {(totalTarget / 1000).toFixed(2)} kg
+              ? `${formatDate(range.from, "MMM d")} → ${formatDate(range.to, "MMM d")}`
+              : t("stock.createdOn", { date: formatDate(plan.createdAt, "MMM d") })}{" "}
+            · {t("stock.targetKg", { kg: (totalTarget / 1000).toFixed(2) })}
           </Text>
           <View className="mt-1 h-2 overflow-hidden rounded-full bg-border">
             <View
@@ -178,7 +179,10 @@ function PlanCard({
             />
           </View>
           <Text className="text-xs text-muted">
-            {(totalCurrent / 1000).toFixed(2)} / {(totalTarget / 1000).toFixed(2)} kg
+            {t("stock.progressKg", {
+              current: (totalCurrent / 1000).toFixed(2),
+              target: (totalTarget / 1000).toFixed(2),
+            })}
           </Text>
         </Card>
       </TouchableOpacity>

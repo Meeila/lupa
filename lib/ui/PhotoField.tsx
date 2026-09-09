@@ -3,6 +3,9 @@ import * as ImagePicker from "expo-image-picker";
 import { Alert, Text, TouchableOpacity, View } from "react-native";
 import { PhotoAvatar } from "./PhotoAvatar";
 import colors from "./colors";
+import { useTranslation } from "react-i18next";
+// takePhoto/pickFromLibrary run outside React, so they use the standalone t.
+import i18n from "../i18n";
 
 type Props = {
   uri: string | null | undefined;
@@ -26,7 +29,7 @@ async function persistPhoto(sourceUri: string): Promise<string> {
 async function takePhoto(): Promise<string | null> {
   const perm = await ImagePicker.requestCameraPermissionsAsync();
   if (!perm.granted) {
-    Alert.alert("Camera permission needed", "Enable it in Settings to take a photo.");
+    Alert.alert(i18n.t("photo.cameraDeniedTitle"), i18n.t("photo.cameraDeniedBody"));
     return null;
   }
   const result = await ImagePicker.launchCameraAsync({
@@ -42,7 +45,7 @@ async function takePhoto(): Promise<string | null> {
 async function pickFromLibrary(): Promise<string | null> {
   const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
   if (!perm.granted) {
-    Alert.alert("Photo library permission needed", "Enable it in Settings to pick a photo.");
+    Alert.alert(i18n.t("photo.libraryDeniedTitle"), i18n.t("photo.libraryDeniedBody"));
     return null;
   }
   const result = await ImagePicker.launchImageLibraryAsync({
@@ -56,17 +59,18 @@ async function pickFromLibrary(): Promise<string | null> {
 }
 
 export function PhotoField({ uri, species, onChange }: Props) {
+  const { t } = useTranslation();
   const open = () => {
     const actions: { text: string; onPress?: () => void; style?: "cancel" | "destructive" }[] = [
       {
-        text: "Take photo",
+        text: t("photo.takePhoto"),
         onPress: async () => {
           const next = await takePhoto();
           if (next) onChange(next);
         },
       },
       {
-        text: "Choose from library",
+        text: t("photo.chooseFromLibrary"),
         onPress: async () => {
           const next = await pickFromLibrary();
           if (next) onChange(next);
@@ -75,13 +79,13 @@ export function PhotoField({ uri, species, onChange }: Props) {
     ];
     if (uri) {
       actions.push({
-        text: "Remove photo",
+        text: t("photo.removePhoto"),
         onPress: () => onChange(null),
         style: "destructive",
       });
     }
-    actions.push({ text: "Cancel", style: "cancel" });
-    Alert.alert("Pet photo", uri ? "Update or remove the photo." : "Add a photo.", actions);
+    actions.push({ text: t("common.cancel"), style: "cancel" });
+    Alert.alert(t("photo.sheetTitle"), uri ? t("photo.sheetUpdate") : t("photo.sheetAdd"), actions);
   };
 
   return (
@@ -100,7 +104,7 @@ export function PhotoField({ uri, species, onChange }: Props) {
         </View>
       </TouchableOpacity>
       <Text style={{ fontSize: 12, color: colors.brand, fontWeight: "600" }}>
-        {uri ? "Tap to change photo" : "Tap to add photo"}
+        {uri ? t("photo.tapToChange") : t("photo.tapToAdd")}
       </Text>
     </View>
   );

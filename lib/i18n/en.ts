@@ -64,6 +64,45 @@ const en = {
     disclaimer:
       "Portions follow general raw-feeding guidelines, not veterinary advice. Check with your vet before changing your pet's diet.",
   },
+  stock: {
+    title: "Stock",
+    planStockUp: "Plan a stock-up",
+    active: "Active",
+    archived: "Archived",
+    complete: "Complete ✓",
+    planTitle_one: "{{count}}-day stock-up",
+    planTitle_other: "{{count}}-day stock-up",
+    createdOn: "Created {{date}}",
+    targetKg: "target {{kg}} kg",
+    progressKg: "{{current}} / {{target}} kg",
+    emptyArchived: "Nothing archived yet. Finished plans land here with their purchases.",
+    emptyActive:
+      "No stock-up plans yet. Tap \u201cPlan a stock-up\u201d to size your next batch and tick off purchases as you make them.",
+  },
+  photo: {
+    cameraDeniedTitle: "Camera permission needed",
+    cameraDeniedBody: "Enable it in Settings to take a photo.",
+    libraryDeniedTitle: "Photo library permission needed",
+    libraryDeniedBody: "Enable it in Settings to pick a photo.",
+    takePhoto: "Take photo",
+    chooseFromLibrary: "Choose from library",
+    removePhoto: "Remove photo",
+    sheetTitle: "Pet photo",
+    sheetUpdate: "Update or remove the photo.",
+    sheetAdd: "Add a photo.",
+    tapToChange: "Tap to change photo",
+    tapToAdd: "Tap to add photo",
+  },
+  fields: {
+    pickDate: "Pick a date",
+    birthdate: "Birthdate",
+  },
+  purchaseRow: {
+    deleteTitle: "Delete this purchase?",
+    deleteBody: "It will be removed from history.",
+    deleteFailed: "Couldn't delete",
+    unspecified: "Unspecified",
+  },
 };
 
 export default en;
