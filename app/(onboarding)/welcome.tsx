@@ -10,7 +10,8 @@ export default function Welcome() {
         <View className="gap-3">
           <Text className="text-4xl font-bold text-ink">BARF</Text>
           <Text className="text-base text-muted">
-            Calculate raw-diet portions, track restocks, and log how your pet feels — all on-device.
+            Calculate raw-diet portions, plan your stock-ups, and keep track of what you’ve
+            bought — all on-device.
           </Text>
         </View>
 
@@ -27,6 +28,12 @@ export default function Welcome() {
           label="Add my first pet"
           onPress={() => router.push("/(onboarding)/pet/name")}
         />
+
+        <Text className="pb-2 text-center text-xs text-muted">
+          BARF works out portions from general raw-feeding guidelines. It isn’t veterinary
+          advice — check with your vet before changing your pet’s diet, especially if they
+          have a health condition.
+        </Text>
       </View>
     </ScrollView>
   );

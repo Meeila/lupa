@@ -25,7 +25,7 @@ describe("scanAccess", () => {
 
 describe("accessMessage", () => {
   it("explains every denial reason", () => {
-    for (const reason of ["no_key", "quota_exhausted", "not_subscribed"] as const) {
+    for (const reason of ["no_key"] as const) {
       expect(accessMessage(reason).length).toBeGreaterThan(0);
     }
   });

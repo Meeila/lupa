@@ -34,6 +34,7 @@ import {
   setOcrKey,
 } from "../../../lib/ai/apiKey";
 import { isCompareMode, setCompareMode } from "../../../lib/ai/scanPurchase";
+import { SCAN_ENABLED } from "../../../lib/ai/featureFlag";
 import { TimeField } from "../../../lib/ui/TimeField";
 import colors from "../../../lib/ui/colors";
 
@@ -95,10 +96,14 @@ export default function Profile() {
         />
       </Card>
 
-      <SectionTitle label="Photo logging" />
-      <ApiKeyCard />
-      <OcrKeyCard />
-      <CompareModeCard />
+      {SCAN_ENABLED && (
+        <>
+          <SectionTitle label="Photo logging" />
+          <ApiKeyCard />
+          <OcrKeyCard />
+          <CompareModeCard />
+        </>
+      )}
 
       <SectionTitle label="Reminders" />
       <ReminderCard
@@ -109,7 +114,13 @@ export default function Profile() {
 
       <View className="mt-6 items-center">
         <Text className="text-xs text-muted text-center">
-          BARF v0.1 · your data stays on this device — only label scans are sent to Anthropic
+          {SCAN_ENABLED
+            ? "BARF v1.0 · your data stays on this device — only label scans are sent to Anthropic"
+            : "BARF v1.0 · all data stays on this device"}
+        </Text>
+        <Text className="mt-2 text-xs text-muted text-center">
+          Portions follow general raw-feeding guidelines, not veterinary advice. Check with
+          your vet before changing your pet’s diet.
         </Text>
       </View>
     </ScrollView>

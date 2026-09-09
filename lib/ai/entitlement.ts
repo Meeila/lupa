@@ -10,7 +10,7 @@ import { getApiKey } from "./apiKey";
 export type ScanAccess =
   | { allowed: true; via: "own_key"; apiKey: string }
   | { allowed: true; via: "subscription"; authToken: string }
-  | { allowed: false; reason: "no_key" | "quota_exhausted" | "not_subscribed" };
+  | { allowed: false; reason: "no_key" };
 
 export async function scanAccess(): Promise<ScanAccess> {
   // Later: check the subscription first and return `via: "subscription"`, so a
@@ -21,14 +21,17 @@ export async function scanAccess(): Promise<ScanAccess> {
   return { allowed: false, reason: "no_key" };
 }
 
-/** What to tell the user when a scan isn't available. */
-export function accessMessage(reason: "no_key" | "quota_exhausted" | "not_subscribed"): string {
+/**
+ * What to tell the user when a scan isn't available.
+ *
+ * There is exactly one way to be locked out today, and no paid tier exists —
+ * so there is no pricing copy here. Quota and subscription messages lived here
+ * once and were removed: unreachable strings still ship inside the binary, and
+ * promising "the paid plan" with no purchase behind it is worse than silence.
+ */
+export function accessMessage(reason: "no_key"): string {
   switch (reason) {
     case "no_key":
       return "Add an Anthropic API key under Profile → Photo logging to scan labels.";
-    case "quota_exhausted":
-      return "You've used all your scans for this month.";
-    case "not_subscribed":
-      return "Scanning labels is part of the paid plan.";
   }
 }

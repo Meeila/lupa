@@ -45,6 +45,7 @@ import colors from "../../lib/ui/colors";
 import { captureAndEncode, isCompareMode, scanPurchase } from "../../lib/ai/scanPurchase";
 import { compareMethods, METHOD_COST, METHOD_LABEL, type MethodOutcome } from "../../lib/ai/compare";
 import { markScanChosen } from "../../lib/db/queries/scanEvents";
+import { SCAN_ENABLED } from "../../lib/ai/featureFlag";
 
 export default function PurchaseForm() {
   const { petId: petIdParam, purchaseId: purchaseIdParam, stockUpId: stockUpIdParam } =
@@ -304,26 +305,30 @@ export default function PurchaseForm() {
             </View>
           </Field>
 
-          <TouchableOpacity
-            activeOpacity={0.7}
-            onPress={offerScan}
-            disabled={scanning}
-            className="h-12 flex-row items-center justify-center gap-2 rounded-full border border-border bg-card"
-          >
-            {scanning ? (
-              <ActivityIndicator color={colors.brand} />
-            ) : (
-              <>
-                <FontAwesome6 name="camera" size={15} color={colors.brand} />
-                <Text style={{ fontSize: 15, fontWeight: "600", color: colors.brand }}>
-                  Scan a label
-                </Text>
-              </>
-            )}
-          </TouchableOpacity>
+          {SCAN_ENABLED && (
+            <>
+              <TouchableOpacity
+                activeOpacity={0.7}
+                onPress={offerScan}
+                disabled={scanning}
+                className="h-12 flex-row items-center justify-center gap-2 rounded-full border border-border bg-card"
+              >
+                {scanning ? (
+                  <ActivityIndicator color={colors.brand} />
+                ) : (
+                  <>
+                    <FontAwesome6 name="camera" size={15} color={colors.brand} />
+                    <Text style={{ fontSize: 15, fontWeight: "600", color: colors.brand }}>
+                      Scan a label
+                    </Text>
+                  </>
+                )}
+              </TouchableOpacity>
 
-          {scanHint && (
-            <Text style={{ fontSize: 12, color: colors.muted }}>{scanHint}</Text>
+              {scanHint && (
+                <Text style={{ fontSize: 12, color: colors.muted }}>{scanHint}</Text>
+              )}
+            </>
           )}
 
           <Field label="Product" hint="Used to estimate the dissection split.">

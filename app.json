@@ -2,15 +2,16 @@
   "expo": {
     "name": "BARF",
     "slug": "barf-app",
-    "version": "0.1.0",
+    "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "barfapp",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
-      "supportsTablet": true,
+      "supportsTablet": false,
       "bundleIdentifier": "com.bozenaczech.barfapp",
+      "buildNumber": "1",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }
@@ -44,7 +45,7 @@
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#ffffff"
+          "backgroundColor": "#fff7ec"
         }
       ],
       "@react-native-community/datetimepicker",
@@ -52,10 +53,11 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "BARF uses your photos so you can scan a product label instead of typing it in.",
-          "cameraPermission": "BARF uses the camera so you can photograph a product label instead of typing it in."
+          "photosPermission": "BARF uses your photo library so you can pick a photo of your pet for their profile.",
+          "cameraPermission": "BARF uses the camera so you can take a photo of your pet for their profile."
         }
-      ]
+      ],
+      "expo-font"
     ],
     "experiments": {
       "typedRoutes": true
