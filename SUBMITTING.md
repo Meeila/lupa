@@ -1,0 +1,103 @@
+# Submitting BARF to the App Store
+
+A runbook. Steps marked **(you)** need an Apple account, a payment method or a
+password, so they can't be automated.
+
+---
+
+## 1. Apple Developer Program — **(you)**, start this first
+
+It gates everything else and takes 1–3 days, occasionally up to two weeks.
+
+1. Enrol: <https://developer.apple.com/programs/enroll/> — $99/year.
+2. Your Apple Account needs **two-factor authentication on** and your **legal
+   name** in the first/last name fields. An alias or a company name there is
+   the most common cause of delay. No P.O. boxes.
+3. When approved, create the app record in App Store Connect:
+   - Name: see `design/app-store-listing.md` (claimed here — decide first)
+   - Bundle ID: `com.bozenaczech.barfapp`
+   - SKU: any stable string, e.g. `barf-001`
+4. Write down three values the build needs:
+   - **Apple ID** — the account email
+   - **ascAppId** — the numeric App ID from the app record's URL
+   - **Team ID** — from Membership details
+
+## 2. Host the privacy policy and a support page — **(you)**
+
+Both URLs are required, and App Store Connect will not accept the listing
+without them.
+
+`PRIVACY.md` is written and ready. It needs a public URL. Cheapest route is
+GitHub Pages off this repo, which requires the repo to be public. Add a
+contact email to the file before publishing — it currently has a placeholder.
+
+## 3. Build
+
+```bash
+npx eas-cli@latest init          # writes extra.eas.projectId into app.json
+```
+
+Then fill in `eas.json` → `submit.production`, which is empty today:
+
+```json
+"submit": {
+  "production": {
+    "ios": { "appleId": "…", "ascAppId": "…", "appleTeamId": "…" }
+  }
+}
+```
+
+```bash
+npx eas-cli@latest build --platform ios --profile production
+```
+
+No `image` override is needed. Apple has required Xcode 26 / the iOS 26 SDK
+since 28 April 2026, and Expo SDK 54 already builds with Xcode 26 by default.
+
+## 4. Screenshots
+
+Needed before the listing can be submitted: **6.9-inch iPhone, portrait,
+1320x2868**. iPad is not required — `supportsTablet` is `false`.
+
+No iOS simulator runtime is installed on this Mac, so these can't be captured
+locally yet. Either:
+
+```bash
+xcodebuild -downloadPlatform iOS     # several GB
+```
+
+then capture from a booted iPhone 17 Pro Max, or take them on a physical
+6.9-inch iPhone. See `design/app-store-listing.md` for the suggested shots.
+
+## 5. Submit
+
+```bash
+npx eas-cli@latest submit --platform ios --profile production
+```
+
+Then in App Store Connect: paste the listing copy, answer App Privacy
+(**"No, we do not collect data from this app"** — accurate for v1.0), set the
+age rating (4+), and attach the screenshots.
+
+Send the build to **TestFlight first** and use it on your own phone for a day
+before promoting it to review.
+
+---
+
+## Before any release build
+
+```bash
+npm run typecheck && npm test && npm run lint && npx expo-doctor
+```
+
+Baseline: tsc clean, 165 tests passing, lint at 4 problems (3 pre-existing
+unescaped-apostrophe errors and 1 unused-import warning), expo-doctor 18/18.
+
+## If scanning is ever switched back on
+
+`SCAN_ENABLED` in `lib/ai/featureFlag.ts` is `false` for v1.0. Turning it on
+sends photos to Anthropic, which means:
+
+- the App Privacy answer must change before that build ships
+- the camera purpose strings in `app.json` should mention label scanning again
+- bring-your-own-API-key is the part App Review is most likely to question

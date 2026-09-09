@@ -1,0 +1,55 @@
+# BARF
+
+A raw-feeding planner for dogs and cats. Works out daily portions from your
+pet's weight, age and activity, sizes a stock-up batch, tracks what you've
+bought against it, and reminds you before you run out.
+
+Everything runs on the device. There is no account and no server.
+
+## Stack
+
+Expo SDK 54 (managed / CNG) · expo-router · React Native 0.81 · NativeWind ·
+Drizzle ORM on expo-sqlite · TanStack Query · TypeScript
+
+## Running it
+
+```bash
+npm install
+npm start          # then scan the QR code with Expo Go
+```
+
+## Checks
+
+```bash
+npm run typecheck  # tsc --noEmit
+npm test           # jest
+npm run lint
+npx expo-doctor
+```
+
+## Layout
+
+| Path | What lives there |
+|---|---|
+| `app/` | Screens, routed by file (expo-router) |
+| `lib/domain/` | Portion maths, stock-up planning, carryover — pure and tested |
+| `lib/db/` | Drizzle schema, migrations, queries |
+| `lib/ui/` | Shared components and the colour palette |
+| `lib/ai/` | Label scanning; switched off in v1 via `SCAN_ENABLED` |
+| `design/` | Icon source and the icon generator |
+
+## Assets
+
+Icons and the splash mark are generated from one source:
+
+```bash
+bash design/make-icons.sh
+```
+
+Requires `rsvg-convert` (`brew install librsvg`). Edit the bone path in that
+script to change every variant at once.
+
+## Health note
+
+BARF calculates portions from general raw-feeding guidelines. It is not
+veterinary advice.
