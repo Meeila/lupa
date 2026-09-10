@@ -58,15 +58,17 @@ now gitignored so session data stays out.
 npx eas-cli@latest init          # writes extra.eas.projectId into app.json
 ```
 
-Then fill in `eas.json` → `submit.production`, which is empty today:
+`eas.json` already carries `ascAppId` (6810550880). The other two identify
+*you* rather than the app, and this repo is public, so they are passed as
+environment variables instead of being committed:
 
-```json
-"submit": {
-  "production": {
-    "ios": { "appleId": "…", "ascAppId": "…", "appleTeamId": "…" }
-  }
-}
+```bash
+export EXPO_APPLE_ID="your-apple-account@email"
 ```
+
+The team id is read from your Apple session, and `eas submit` prompts for
+anything it still needs. If you would rather not export anything, just run the
+submit and answer its questions — the result is identical.
 
 ```bash
 npx eas-cli@latest build --platform ios --profile production
