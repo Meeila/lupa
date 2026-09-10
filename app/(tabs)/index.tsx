@@ -241,7 +241,7 @@ function ScheduleCard({
       {schedule?.status === "scheduled" && startedAt != null && (
         // Without this the count reads as if feeding had already begun.
         <Text style={{ fontSize: 14, color: MUTED, marginBottom: 12 }}>
-          {t("today.startsOn", { date: formatDate(startedAt, "EEE, MMM d") })} ·{" "}
+          {t("today.startsOn", { date: formatDate(startedAt, "weekdayDayMonth") })} ·{" "}
           {t("today.inDays", { count: schedule.daysUntilStart })}
         </Text>
       )}

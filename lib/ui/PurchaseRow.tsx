@@ -96,7 +96,7 @@ export function PurchaseRow({
             {partName ?? t("purchaseRow.unspecified")}
           </Text>
           <Text className="text-xs text-muted">
-            {formatDate(purchase.purchasedAt, "EEE, MMM d · HH:mm")}
+            {formatDate(purchase.purchasedAt, "weekdayDayMonthTime")}
           </Text>
         </View>
         <Text className="text-base font-semibold text-ink">

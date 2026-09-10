@@ -165,8 +165,8 @@ function PlanCard({
           </View>
           <Text className="text-xs text-muted">
             {range
-              ? `${formatDate(range.from, "MMM d")} → ${formatDate(range.to, "MMM d")}`
-              : t("stock.createdOn", { date: formatDate(plan.createdAt, "MMM d") })}{" "}
+              ? `${formatDate(range.from, "dayMonth")} → ${formatDate(range.to, "dayMonth")}`
+              : t("stock.createdOn", { date: formatDate(plan.createdAt, "dayMonth") })}{" "}
             · {t("stock.targetKg", { kg: (totalTarget / 1000).toFixed(2) })}
           </Text>
           <View className="mt-1 h-2 overflow-hidden rounded-full bg-border">

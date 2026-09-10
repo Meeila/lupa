@@ -29,7 +29,7 @@ function formatISO(d: Date): string {
 function formatHuman(d: Date): string {
   // Not toLocaleDateString: that follows the device, which can differ from the
   // language the user picked in the app.
-  return formatDate(d, "d MMMM yyyy");
+  return formatDate(d, "longDate");
 }
 
 const TWO_YEARS_AGO = () => {

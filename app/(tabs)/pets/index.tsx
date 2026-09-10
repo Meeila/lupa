@@ -394,7 +394,7 @@ function formatReminder(t: TFunction, leadDays: number, hour: number): string {
       ? t("profile.reminderOnRunout")
       : t("profile.reminderDaysBefore", { count: leadDays });
   // "p" is date-fns' locale-aware short time: 9:00 AM in English, 09:00 in Polish.
-  return t("profile.reminderAt", { when, time: formatDate(at, "p") });
+  return t("profile.reminderAt", { when, time: formatDate(at, "time") });
 }
 
 function ReminderCard({

@@ -284,7 +284,7 @@ export default function NewStockUp() {
 
           {end && (
             <Text className="text-xs text-muted">
-              {formatDate(start, "EEE, MMM d")} → {formatDate(end, "EEE, MMM d")}
+              {formatDate(start, "weekdayDayMonth")} → {formatDate(end, "weekdayDayMonth")}
             </Text>
           )}
         </Card>

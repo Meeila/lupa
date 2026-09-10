@@ -244,7 +244,7 @@ export default function StockUpDetail() {
               {range ? (
                 <View className="flex-row items-center justify-between">
                   <Text className="text-sm text-ink">
-                    {formatDate(range.from, "EEE, MMM d")} → {formatDate(range.to, "EEE, MMM d")}
+                    {formatDate(range.from, "weekdayDayMonth")} → {formatDate(range.to, "weekdayDayMonth")}
                   </Text>
                   <TouchableOpacity
                     activeOpacity={0.7}
@@ -271,7 +271,7 @@ export default function StockUpDetail() {
                 </View>
               )}
               <Text className="text-xs text-muted">
-                Created {formatDate(data.createdAt, "MMM d, yyyy")}
+                Created {formatDate(data.createdAt, "dayMonthYear")}
               </Text>
             </Card>
 

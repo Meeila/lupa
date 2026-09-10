@@ -74,7 +74,7 @@ export function PlanCalendar({
         renderHeader={(date: any) => (
           <View style={{ alignItems: "flex-start" }}>
             <Text style={{ fontSize: 17, fontWeight: "600", color: colors.ink }}>
-              {formatDate(new Date(date), "LLLL yyyy")}
+              {formatDate(new Date(date), "monthYear")}
             </Text>
           </View>
         )}
