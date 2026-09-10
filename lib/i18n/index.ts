@@ -1,3 +1,11 @@
+// Hermes ships Intl but not Intl.PluralRules, so i18next cannot work out that
+// Polish needs "many" for 12 — it falls back to English and the headline
+// counter reads "12 days left" inside an otherwise Polish screen. Forced
+// rather than conditional so every platform resolves plurals identically.
+import "@formatjs/intl-pluralrules/polyfill-force";
+import "@formatjs/intl-pluralrules/locale-data/en";
+import "@formatjs/intl-pluralrules/locale-data/pl";
+
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 import * as Localization from "expo-localization";
@@ -57,6 +65,22 @@ LocaleConfig.locales.pl = {
 export function applyLanguage(lang: Language) {
   if (i18n.language !== lang) void i18n.changeLanguage(lang);
   LocaleConfig.defaultLocale = lang;
+}
+
+/**
+ * Node has Intl.PluralRules, so the plural tests pass in jest whatever the app
+ * engine does. This asserts the thing those tests cannot: that the engine
+ * actually running the app agrees about Polish.
+ */
+if (__DEV__) {
+  const pr = new Intl.PluralRules("pl");
+  const got = [1, 2, 5].map((n) => pr.select(n)).join(",");
+  if (got !== "one,few,many") {
+    console.error(
+      `i18n: Polish plural rules resolve as "${got}", expected "one,few,many". ` +
+        "Plural strings will silently fall back to English.",
+    );
+  }
 }
 
 applyLanguage(deviceLanguage());
