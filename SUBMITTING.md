@@ -27,9 +27,30 @@ It gates everything else and takes 1–3 days, occasionally up to two weeks.
 Both URLs are required, and App Store Connect will not accept the listing
 without them.
 
-`PRIVACY.md` is written and ready. It needs a public URL. Cheapest route is
-GitHub Pages off this repo, which requires the repo to be public. Add a
-contact email to the file before publishing — it currently has a placeholder.
+Both pages are written and bilingual, in `docs/`:
+
+- `docs/privacy.html` — the privacy policy
+- `docs/index.html` — support page with contact details and an FAQ
+
+**Before publishing, replace `ADRES@EMAIL` in both files** — four places — with
+an address you will actually read. Apple checks that support contact works.
+
+This repo has **no git remote yet**, so GitHub Pages needs three steps:
+
+1. Create a repository on GitHub. It must be public for Pages on the free tier.
+2. `git remote add origin <url> && git push -u origin main`
+3. Settings → Pages → Source: *Deploy from a branch*, branch `main`, folder
+   `/docs`.
+
+The URLs are then:
+
+- Privacy: `https://<user>.github.io/<repo>/privacy.html`
+- Support: `https://<user>.github.io/<repo>/`
+
+Making the repo public publishes its whole history. That history has been
+scanned: no credentials, no `.env`, no key files — the only secret-shaped match
+is an obviously fake fixture in `lib/ai/__tests__/apiKey.test.ts`. `.claude/` is
+now gitignored so session data stays out.
 
 ## 3. Build
 
