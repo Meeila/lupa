@@ -8,7 +8,7 @@
 set -euo pipefail
 UDID="${1:?usage: seed-screenshots.sh <udid> <pl|en>}"
 LANG_CODE="${2:?usage: seed-screenshots.sh <udid> <pl|en>}"
-BUNDLE=com.bozenaczech.barfapp
+BUNDLE=com.bozenaczech.lupa
 
 CONTAINER=$(xcrun simctl get_app_container "$UDID" "$BUNDLE" data)
 DB="$CONTAINER/Documents/SQLite/barf.db"

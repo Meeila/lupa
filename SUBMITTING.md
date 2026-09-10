@@ -15,8 +15,8 @@ It gates everything else and takes 1–3 days, occasionally up to two weeks.
    the most common cause of delay. No P.O. boxes.
 3. When approved, create the app record in App Store Connect:
    - Name: see `design/app-store-listing.md` (claimed here — decide first)
-   - Bundle ID: `com.bozenaczech.barfapp`
-   - SKU: any stable string, e.g. `barf-001`
+   - Bundle ID: `com.bozenaczech.lupa`
+   - SKU: any stable string, e.g. `lupa-001` (internal only, permanent)
 4. Write down three values the build needs:
    - **Apple ID** — the account email
    - **ascAppId** — the numeric App ID from the app record's URL
