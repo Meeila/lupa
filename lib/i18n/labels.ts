@@ -1,5 +1,6 @@
 import type { TFunction } from "i18next";
 
+import type { Component } from "../domain/barf";
 import type { Animal, PartCategory } from "../domain/animalParts";
 import { ANIMAL_ORDER, CATEGORY_ORDER } from "../domain/animalParts";
 import { ROW_ORDER, type RowKey } from "../domain/stockUp";
@@ -26,6 +27,15 @@ export function animalLabels(t: TFunction): Record<Animal, string> {
 export function categoryLabels(t: TFunction): Record<PartCategory, string> {
   return Object.fromEntries(CATEGORY_ORDER.map((c) => [c, t(`categories.${c}`)])) as Record<
     PartCategory,
+    string
+  >;
+}
+
+const COMPONENT_ORDER: Component[] = ["muscle", "bone", "organs", "liver", "veg", "fruits"];
+
+export function componentLabels(t: TFunction): Record<Component, string> {
+  return Object.fromEntries(COMPONENT_ORDER.map((c) => [c, t(`components.${c}`)])) as Record<
+    Component,
     string
   >;
 }

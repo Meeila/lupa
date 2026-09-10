@@ -1,5 +1,7 @@
 import * as Notifications from "expo-notifications";
-import { format } from "date-fns";
+
+import i18n from "../i18n";
+import { formatDate } from "../i18n/dates";
 
 export async function scheduleStockNotif(
   petId: number,
@@ -9,8 +11,13 @@ export async function scheduleStockNotif(
 ): Promise<string> {
   return Notifications.scheduleNotificationAsync({
     content: {
-      title: `${petName} is running low`,
-      body: `Stock runs out ${format(runoutDate, "EEE, MMM d")}. Time to restock.`,
+      // Scheduled ahead of time, so the text is frozen in whatever language is
+      // active now. A language change reschedules (see useAppLanguage), and
+      // every foreground recompute rewrites these anyway.
+      title: i18n.t("notifications.runningLowTitle", { name: petName }),
+      body: i18n.t("notifications.runningLowBody", {
+        date: formatDate(runoutDate, "weekdayDayMonth"),
+      }),
       data: { type: "stock", petId },
     },
     trigger: {

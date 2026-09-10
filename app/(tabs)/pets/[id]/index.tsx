@@ -4,7 +4,8 @@ import { ActivityIndicator, Alert, ScrollView, Text, View } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import { deletePet, listActivePets } from "../../../../lib/db/queries/pets";
 import { updateSettings } from "../../../../lib/db/queries/settings";
-import { calculateBarf, COMPONENT_LABEL, parseCompositionOverride, type Component } from "../../../../lib/domain/barf";
+import { calculateBarf, parseCompositionOverride, type Component } from "../../../../lib/domain/barf";
+import { componentLabels } from "../../../../lib/i18n/labels";
 import { usePet } from "../../../../lib/hooks/usePets";
 import { useStock } from "../../../../lib/hooks/useStock";
 import { Button } from "../../../../lib/ui/Button";
@@ -15,6 +16,7 @@ import { useTranslation } from "react-i18next";
 
 export default function PetDetail() {
   const { t } = useTranslation();
+  const components = componentLabels(t);
   const { id } = useLocalSearchParams<{ id: string }>();
   const petId = Number(id);
   const pet = usePet(petId);
@@ -72,7 +74,7 @@ export default function PetDetail() {
             .filter((k) => calc.breakdown[k] > 0)
             .map((k) => (
               <View key={k} className="flex-row items-center justify-between">
-                <Text className="text-sm text-ink">{COMPONENT_LABEL[k]}</Text>
+                <Text className="text-sm text-ink">{components[k]}</Text>
                 <Text className="text-sm font-medium text-ink">{calc.breakdown[k]} g</Text>
               </View>
             ))}

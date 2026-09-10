@@ -305,6 +305,19 @@ const pl = {
     missingInfoTitle: "Brakuje danych",
     missingInfoBody: "Wróć i uzupełnij wcześniejsze kroki.",
   },
+  notifications: {
+    runningLowTitle: "{{name}} — kończy się zapas",
+    runningLowBody: "Zapas kończy się {{date}}. Czas na zakupy.",
+    channelName: "Przypomnienia o końcu zapasu",
+  },
+  components: {
+    muscle: "Mięso",
+    bone: "Kości mięsne",
+    organs: "Podroby (pozostałe)",
+    liver: "Wątroba",
+    fruits: "Owoce",
+    veg: "Warzywa",
+  },
 };
 
 export default pl;

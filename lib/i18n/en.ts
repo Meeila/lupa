@@ -299,6 +299,19 @@ const en = {
     missingInfoTitle: "Missing info",
     missingInfoBody: "Go back and complete the earlier steps.",
   },
+  notifications: {
+    runningLowTitle: "{{name}} is running low",
+    runningLowBody: "Stock runs out {{date}}. Time to restock.",
+    channelName: "Stock runout reminders",
+  },
+  components: {
+    muscle: "Muscle meat",
+    bone: "Raw meaty bones",
+    organs: "Organs (other)",
+    liver: "Liver",
+    fruits: "Fruits",
+    veg: "Vegetables",
+  },
 };
 
 export default en;

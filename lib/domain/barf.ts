@@ -219,12 +219,3 @@ export function parseCompositionOverride(raw: string | null | undefined): Breakd
     return null;
   }
 }
-
-export const COMPONENT_LABEL: Record<Component, string> = {
-  muscle: "Muscle meat",
-  bone: "Raw meaty bones",
-  organs: "Organs (other)",
-  liver: "Liver",
-  fruits: "Fruits",
-  veg: "Vegetables",
-};

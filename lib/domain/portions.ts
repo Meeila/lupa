@@ -20,15 +20,6 @@ export const COMPONENT_KEYS: ComponentKey[] = [
   "veg",
 ];
 
-export const COMPONENT_LABELS: Record<ComponentKey, string> = {
-  muscle: "Muscle meat",
-  bone: "Bones",
-  organs: "Other organs",
-  liver: "Liver",
-  veg: "Vegetables",
-  fruits: "Fruits",
-};
-
 export const COMPONENT_COLORS: Record<ComponentKey, string> = {
   muscle: colors.brand,
   bone: colors.muted,
