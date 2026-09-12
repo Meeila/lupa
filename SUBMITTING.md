@@ -70,6 +70,39 @@ The team id is read from your Apple session, and `eas submit` prompts for
 anything it still needs. If you would rather not export anything, just run the
 submit and answer its questions — the result is identical.
 
+**Authenticate with an App Store Connect API key, not your Apple ID.**
+
+Apple has retired the `olympus/v1/app/config` endpoint that fastlane's Apple ID
+login reads its service key from — it returns a hard 404 while the rest of
+App Store Connect is fine. The symptom is:
+
+```
+Authentication with Apple Developer Portal failed!
+iTunes service key is empty
+```
+
+That is not a wrong password, a stale keychain entry, or an unsigned agreement.
+No local change fixes it. The API key uses a different mechanism entirely (a
+JWT signed with a .p8 against api.appstoreconnect.apple.com) and is unaffected.
+
+1. App Store Connect → **Users and Access** → **Integrations** → App Store
+   Connect API → **Team Keys** → **+**
+2. Name it (e.g. "EAS Build"), Access: **Admin** — App Manager cannot create
+   signing certificates
+3. **Download the .p8. Apple shows it once and never again.**
+4. Note the **Issuer ID** (top of the page) and the **Key ID**
+
+Keep the .p8 out of this repo — it is public, and that file is a private key.
+`~/.appstoreconnect/private_keys/` is the conventional home. Then:
+
+```bash
+npx eas-cli@latest credentials
+```
+
+Choose iOS → production → App Store Connect API Key → set up a new key. EAS
+stores it server-side afterwards, so the local file is a one-time input and
+later builds need no Apple interaction at all.
+
 ```bash
 npx eas-cli@latest build --platform ios --profile production
 ```
