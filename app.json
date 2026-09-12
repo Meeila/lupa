@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "Lupa",
-    "slug": "barf-app",
+    "slug": "lupa",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -23,7 +23,10 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "package": "com.bozenaczech.lupa",
-      "edgeToEdgeEnabled": true
+      "edgeToEdgeEnabled": true,
+      "permissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "web": {
       "bundler": "metro",
@@ -62,6 +65,13 @@
     ],
     "experiments": {
       "typedRoutes": true
-    }
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "e17d123b-8e7d-461c-b406-76cfe8308adc"
+      }
+    },
+    "owner": "meeila"
   }
 }
