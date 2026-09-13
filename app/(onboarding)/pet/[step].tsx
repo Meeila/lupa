@@ -232,7 +232,7 @@ function AgeStep({ onNext }: { onNext: () => void }) {
           ]}
         />
       </Field>
-      <Field label={t("wizard2.weightGoalQuestion")} hint={t("wizard.weightGoalHint")}>
+      <Field label={t("wizard2.weightGoalQuestion")}>
         <RadioGroup
           value={goal}
           onChange={setGoal}

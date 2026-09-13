@@ -278,8 +278,6 @@ const en = {
     positiveNumber: "Enter a positive number",
     ageAndLifestyle: "Age & lifestyle",
     activityLevel: "Activity level",
-    weightGoalHint:
-      "Losing or gaining overrides the activity-based portion. Maintaining keeps it.",
     neuteredField: "Neutered / spayed",
     neuteredLabel: "Neutered or spayed",
     dietPreferences: "Diet preferences",

@@ -284,8 +284,6 @@ const pl = {
     positiveNumber: "Podaj liczbę większą od zera",
     ageAndLifestyle: "Wiek i tryb życia",
     activityLevel: "Poziom aktywności",
-    weightGoalHint:
-      "Schudnąć i przybrać zastępują porcję wyliczoną z aktywności. Utrzymać wagę ją zachowuje.",
     neuteredField: "Sterylizacja / kastracja",
     neuteredLabel: "Po sterylizacji lub kastracji",
     dietPreferences: "Preferencje diety",
