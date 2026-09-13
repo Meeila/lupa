@@ -21,6 +21,7 @@ import { Pill } from "../../../lib/ui/Pill";
 import { PortionSlider } from "../../../lib/ui/PortionSlider";
 import { RecipeEditor } from "../../../lib/ui/RecipeEditor";
 import { SegmentedControl } from "../../../lib/ui/SegmentedControl";
+import { RadioGroup } from "../../../lib/ui/RadioGroup";
 import { useTranslation } from "react-i18next";
 const STEPS = ["name", "weight", "age", "diet", "allergies", "review"] as const;
 type Step = (typeof STEPS)[number];
@@ -199,7 +200,7 @@ function AgeStep({ onNext }: { onNext: () => void }) {
   return (
     <View className="gap-6">
       <Text className="text-2xl font-bold text-ink">{t("wizard.ageAndLifestyle")}</Text>
-      <Field label={t("pet.birthdate")} hint={t("wizard.birthdateHint")} error={error}>
+      <Field label={t("pet.birthdate")} error={error}>
         <DateField
           value={pet.birthdate}
           onChange={(v) => {
@@ -209,26 +210,35 @@ function AgeStep({ onNext }: { onNext: () => void }) {
         />
       </Field>
       <Field label={t("wizard.activityLevel")}>
-        <SegmentedControl
+        <RadioGroup
           value={activity}
           onChange={setActivity}
           options={[
-            { label: t("activity.sedentary"), value: "sedentary" },
-            { label: t("activity.moderate"), value: "moderate" },
-            { label: t("activity.active"), value: "active" },
+            {
+              label: t("activity.sedentary"),
+              description: t("activity.sedentaryHint"),
+              value: "sedentary",
+            },
+            {
+              label: t("activity.moderate"),
+              description: t("activity.moderateHint"),
+              value: "moderate",
+            },
+            {
+              label: t("activity.active"),
+              description: t("activity.activeHint"),
+              value: "active",
+            },
           ]}
         />
       </Field>
-      <Field
-        label={t("pet.weightGoal")}
-        hint={t("wizard.weightGoalHint")}
-      >
-        <SegmentedControl
+      <Field label={t("wizard2.weightGoalQuestion")} hint={t("wizard.weightGoalHint")}>
+        <RadioGroup
           value={goal}
           onChange={setGoal}
           options={[
+            { label: t("goal.maintain"), value: "maintain" },
             { label: t("goal.weight_loss"), value: "weight_loss" },
-            { label: "Maintain", value: "maintain" },
             { label: t("goal.weight_gain"), value: "weight_gain" },
           ]}
         />
@@ -267,7 +277,7 @@ function DietStep({ onNext }: { onNext: () => void }) {
       <Text className="text-2xl font-bold text-ink">{t("wizard.dietPreferences")}</Text>
       <ToggleRow
         label={t("wizard.firstTimeRaw")}
-        hint={t("wizard.firstTimeRawHint")}
+        hint={t("wizard2.firstTimeRawHint")}
         value={profile.firstTimeOnRaw ?? false}
         onChange={(v) => setProfile({ firstTimeOnRaw: v })}
       />
@@ -294,6 +304,8 @@ function AllergiesStep({ onNext }: { onNext: () => void }) {
   const allergies = useOnboardingStore((s) => s.allergies);
   const setAllergies = useOnboardingStore((s) => s.setAllergies);
   const [text, setText] = useState("");
+  const trimmed = text.trim().toLowerCase();
+  const canAdd = trimmed.length > 0 && !allergies.includes(trimmed);
 
   return (
     <View className="gap-6">
@@ -308,14 +320,11 @@ function AllergiesStep({ onNext }: { onNext: () => void }) {
           />
           <Button
             label="+"
-            variant="secondary"
+            // Nothing to add until something is typed, and nothing to add twice.
+            variant={canAdd ? "primary" : "secondary"}
+            disabled={!canAdd}
             onPress={() => {
-              const v = text.trim().toLowerCase();
-              if (!v || allergies.includes(v)) {
-                setText("");
-                return;
-              }
-              setAllergies([...allergies, v]);
+              setAllergies([...allergies, text.trim().toLowerCase()]);
               setText("");
             }}
             className="w-14"
@@ -428,8 +437,10 @@ function ReviewStep() {
       <Text className="text-2xl font-bold text-ink">{t("wizard.dailyRecipe")}</Text>
       <Card className="gap-2">
         <Text className="text-base font-semibold text-ink">{draft.pet.name}</Text>
-        <Text className="text-sm capitalize text-muted">
-          {draft.pet.species} · {gramsToDisplay(draft.pet.weightG ?? 0, draft.pet.weightUnit ?? "kg")} {draft.pet.weightUnit}
+        <Text className="text-sm text-muted">
+          {t(draft.pet.species === "cat" ? "wizard.cat" : "wizard.dog")} ·{" "}
+          {gramsToDisplay(draft.pet.weightG ?? 0, draft.pet.weightUnit ?? "kg")}{" "}
+          {draft.pet.weightUnit}
         </Text>
         {calc && (
           <View className="mt-2 gap-1">
@@ -437,8 +448,8 @@ function ReviewStep() {
               {t("wizard.gramsPerDay", { grams: calc.dailyGrams })}
             </Text>
             <Text className="text-xs text-muted">
-              {(calc.percent * 100).toFixed(1)}% of bodyweight
-              {calc.isPuppy ? " · puppy band" : ""}
+              {t("recipe.percentValue", { pct: (calc.percent * 100).toFixed(1) })}
+              {calc.isPuppy ? t("recipe.puppyBand") : ""}
             </Text>
           </View>
         )}
@@ -446,9 +457,9 @@ function ReviewStep() {
 
       {sliderConfig && (
         <Card className="gap-2">
-          <Text className="text-sm font-semibold text-ink">% of bodyweight</Text>
+          <Text className="text-sm font-semibold text-ink">{t("recipe.percentOfBodyweight")}</Text>
           <Text className="text-xs text-muted">
-            Drag to adjust the daily portion. The purple band is the recommended range for this pet.
+            {t("recipe.sliderHint")}
           </Text>
           <PortionSlider
             value={sliderConfig.currentPercent}
@@ -465,7 +476,7 @@ function ReviewStep() {
         <Card className="gap-3">
           <Text className="text-sm font-semibold text-ink">{t("wizard.adjustEachComponent")}</Text>
           <Text className="text-xs text-muted">
-            Tap + / − to fine-tune the per-day amount. The total should add up to 100%.
+            {t("recipe.adjustHint")}
           </Text>
           <RecipeEditor
             value={draft.compositionOverride ?? defaultRatios}
@@ -487,7 +498,7 @@ function ReviewStep() {
 
       {draft.allergies.length > 0 && (
         <Card className="gap-2">
-          <Text className="text-sm font-semibold text-ink">Allergies</Text>
+          <Text className="text-sm font-semibold text-ink">{t("recipe.allergies")}</Text>
           <View className="flex-row flex-wrap gap-2">
             {draft.allergies.map((a) => <Pill key={a} label={a} tone="bad" />)}
           </View>

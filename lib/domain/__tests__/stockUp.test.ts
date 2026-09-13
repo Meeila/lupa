@@ -1,15 +1,5 @@
 import type { StockUpPlan } from "../../db/schema";
-import {
-  activePlan,
-  computeTargets,
-  isPlanArchived,
-  isPlanFeeding,
-  planProgress,
-  planRange,
-  planSchedule,
-  planWindow,
-  stockedWindow,
-} from "../stockUp";
+import { activePlan, computeTargets, isPlanArchived, isPlanFeeding, planProgress, planRange, planSchedule, planWindow, stockedDaysLeft, stockedWindow } from "../stockUp";
 
 const ADULT_DOG_RATIOS = {
   muscle: 0.5,
@@ -367,5 +357,46 @@ describe("isPlanArchived", () => {
 
   it("the last day still counts as active", () => {
     expect(isPlanArchived(plan({ startedAt: new Date(2026, 6, 11), targetDays: 10 }), now)).toBe(false);
+  });
+});
+
+describe("stockedDaysLeft", () => {
+  const start = new Date(2026, 8, 13);
+  const daily = 500;
+
+  it("is zero when a plan exists but nothing has been bought", () => {
+    // The case that prompted this: a plan is made, the shop hasn't happened,
+    // and the counter used to read the plan's remaining window instead of the
+    // food in the house.
+    expect(stockedDaysLeft(start, 14, daily, 0, start)).toBe(0);
+  });
+
+  it("counts the days the purchases actually cover", () => {
+    expect(stockedDaysLeft(start, 14, daily, 4000, start)).toBe(8);
+  });
+
+  it("never promises more days than the plan is long", () => {
+    expect(stockedDaysLeft(start, 5, daily, 100_000, start)).toBe(5);
+  });
+
+  it("shows the full length for a plan that hasn't started yet", () => {
+    // A 10-day plan bought in full, starting in a week, is still 10 days of food.
+    const future = new Date(2026, 8, 20);
+    expect(stockedDaysLeft(future, 10, daily, 5000, start)).toBe(10);
+  });
+
+  it("subtracts the days already eaten", () => {
+    const dayFour = new Date(2026, 8, 16);
+    expect(stockedDaysLeft(start, 14, daily, 4000, dayFour)).toBe(5);
+  });
+
+  it("agrees with the stretch the calendar fills", () => {
+    const bought = 4000;
+    const days = stockedDaysLeft(start, 14, daily, bought, start);
+    const window = stockedWindow(start, 14, daily, bought, start);
+    expect(window).not.toBeNull();
+    const span =
+      Math.round((window!.to.getTime() - window!.from.getTime()) / (24 * 60 * 60 * 1000)) + 1;
+    expect(span).toBe(days);
   });
 });

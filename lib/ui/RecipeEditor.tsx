@@ -2,17 +2,10 @@ import { useEffect, useState } from "react";
 import { Text, TouchableOpacity, View } from "react-native";
 import type { Breakdown } from "../domain/barf";
 import colors from "./colors";
+import { componentLabels } from "../i18n/labels";
 import { useTranslation } from "react-i18next";
 
 const ORDER: (keyof Breakdown)[] = ["muscle", "bone", "organs", "liver", "fruits", "veg"];
-const LABELS: Record<keyof Breakdown, string> = {
-  muscle: "Muscle meat",
-  bone: "Bones",
-  organs: "Organs (other)",
-  liver: "Liver",
-  fruits: "Fruits",
-  veg: "Vegetables",
-};
 const COLORS: Record<keyof Breakdown, string> = {
   muscle: colors.brand,
   bone: colors.muted,
@@ -49,6 +42,7 @@ function equalEnough(a: Breakdown, b: Breakdown): boolean {
 
 export function RecipeEditor({ value, defaults, dailyGrams, onChange, step = 0.01 }: Props) {
   const { t } = useTranslation();
+  const LABELS = componentLabels(t);
   const [local, setLocal] = useState<Breakdown>(value);
 
   // Reset local state when the parent value changes (e.g. after Reset).
@@ -76,7 +70,7 @@ export function RecipeEditor({ value, defaults, dailyGrams, onChange, step = 0.0
     <View style={{ gap: 12 }}>
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
         <Text style={{ fontSize: 13, color: colors.muted }}>
-          Total {sumPct.toFixed(0)}%
+          {t("recipe.total", { pct: sumPct.toFixed(0) })}
         </Text>
         <Text
           style={{
@@ -85,7 +79,9 @@ export function RecipeEditor({ value, defaults, dailyGrams, onChange, step = 0.0
             color: sumOk ? colors.good : colors.warn,
           }}
         >
-          {sumOk ? "✓ Balanced" : `Off by ${(sumPct - 100).toFixed(0)}%`}
+          {sumOk
+            ? t("recipe.balanced")
+            : t("recipe.offBy", { pct: (sumPct - 100).toFixed(0) })}
         </Text>
       </View>
 

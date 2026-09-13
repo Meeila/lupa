@@ -10,7 +10,13 @@ import { useTranslation } from "react-i18next";
 import { formatDate } from "../../lib/i18n/dates";
 
 import { calculateBarf, parseCompositionOverride } from "../../lib/domain/barf";
-import { activePlan, planSchedule, stockedWindow } from "../../lib/domain/stockUp";
+import {
+  activePlan,
+  planSchedule,
+  planWindow,
+  stockedDaysLeft,
+  stockedWindow,
+} from "../../lib/domain/stockUp";
 import { listStockUps, purchaseTotalsForStockUp } from "../../lib/db/queries/stockUp";
 import type { StockUpTotals } from "../../lib/domain/stockUp";
 import { useActivePetId } from "../../lib/hooks/useActivePet";
@@ -21,6 +27,7 @@ import { PhotoAvatar } from "../../lib/ui/PhotoAvatar";
 import {
   markOutline,
   markRange,
+  markRangeOutline,
   PlanCalendar,
   toISODate,
   type Marked,
@@ -62,6 +69,21 @@ export default function Today() {
     queryFn: () => purchaseTotalsForStockUp(currentPlan.data!.id),
     enabled: currentPlan.data != null,
   });
+
+  // A plan whose targets are not yet covered by purchases still needs shopping.
+  const planNeedsShopping = useMemo(() => {
+    const plan = currentPlan.data;
+    if (!plan) return false;
+    const target =
+      plan.targetMuscleG +
+      plan.targetBoneG +
+      plan.targetOrgansG +
+      plan.targetLiverG +
+      plan.targetVegG +
+      plan.targetFruitsG;
+    const bought = planTotals.data ? sumTotals(planTotals.data) : 0;
+    return target > 0 && bought < target;
+  }, [currentPlan.data, planTotals.data]);
 
   const calc = useMemo(() => {
     if (!pet.data) return null;
@@ -113,10 +135,18 @@ export default function Today() {
         purchasedG={planTotals.data ? sumTotals(planTotals.data) : 0}
       />
 
-      <Button
-        label={t("today.planStockUp")}
-        onPress={() => router.push(`/stock-up/new?petId=${activePet.id}`)}
-      />
+      {/* An unfinished plan needs shopping, not another plan. */}
+      {planNeedsShopping ? (
+        <Button
+          label={t("today2.addPurchase")}
+          onPress={() => router.push(`/purchase/new?petId=${activePet.id}`)}
+        />
+      ) : (
+        <Button
+          label={t("today.planStockUp")}
+          onPress={() => router.push(`/stock-up/new?petId=${activePet.id}`)}
+        />
+      )}
 
       <View style={{ flexDirection: "row", gap: 8 }}>
         <PhotoAvatar uri={activePet.photoUri} species={activePet.species} size={90} shape="square" />
@@ -220,10 +250,21 @@ function ScheduleCard({
       ? { from: addDays(today, 1), to: addDays(today, stockDaysLeft) }
       : null;
 
-  const daysLeft = schedule ? schedule.daysLeft : stockDaysLeft;
+  // With a plan, days left means days of food bought for it — not how much of
+  // the plan's window is still ahead. A plan with an empty fridge is zero days.
+  const daysLeft =
+    hasPlan && dailyGramsSnapshot != null
+      ? stockedDaysLeft(startedAt, targetDays, dailyGramsSnapshot, purchasedG, today)
+      : schedule
+        ? schedule.daysLeft
+        : stockDaysLeft;
   const color = stateColor(daysLeft);
 
   const markedDates: Marked = {};
+  // Outline the plan first so the days it covers are visible even with nothing
+  // bought, then fill the stretch the purchases actually pay for.
+  const planned = hasPlan ? planWindow(startedAt, targetDays, today) : null;
+  if (planned) markRangeOutline(planned.from, planned.to, colors.border, markedDates);
   if (window) markRange(window.from, window.to, color, markedDates);
   // Today keeps its outline even when it falls inside the covered stretch.
   markOutline(markedDates, today, TODAY_OUTLINE);

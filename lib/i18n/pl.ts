@@ -46,7 +46,6 @@ const pl = {
     kilograms: "Kilogramy",
     pounds: "Funty",
     language: "Język",
-    languageSystem: "Systemowy",
     dailyPortion: "Dzienna porcja: {{grams}} g",
     reminders: "Przypomnienia",
     addReminder: "Dodaj przypomnienie",
@@ -174,7 +173,7 @@ const pl = {
     title: "Dzienna porcja",
     adjustFor: "Dostosuj porcję dla {{name}}",
     sliderHint:
-      "Przesuń suwak, aby zmienić procent masy ciała. Fioletowy pasek pokazuje zakres zalecany dla gatunku, wieku i aktywności tego zwierzaka.",
+      "Przesuń suwak, aby zmienić procent masy ciała. Zaznaczony zakres jest zalecany dla gatunku, wieku i aktywności tego zwierzaka.",
     gramsPerDay: "gramów dziennie",
     saving: "Zapisywanie…",
     resetToRecommended: "Przywróć zalecaną",
@@ -209,7 +208,6 @@ const pl = {
     numberOfDaysA11y: "Liczba dni",
     addDay: "Dodaj dzień",
     removeDay: "Usuń dzień",
-    clearCalendar: "Wyczyść kalendarz",
     kgTotalTarget: "kg w sumie",
     perDay: "{{grams}} g dziennie × {{days}} dni",
     balancedForLastPlan: "Wyrównane po poprzednim planie: {{summary}}",
@@ -261,13 +259,16 @@ const pl = {
   },
   activity: {
     sedentary: "Mało aktywny",
+    sedentaryHint: "Spokojne spacery w wolnym tempie",
     moderate: "Umiarkowanie aktywny",
-    active: "Aktywny",
+    moderateHint: "Aport i bieganie, do godziny dziennie",
+    active: "Bardzo aktywny",
+    activeHint: "Treningi sportowe, długie wędrówki lub bieganie",
   },
   goal: {
-    weight_loss: "Chudnięcie",
-    maintain: "Utrzymanie wagi",
-    weight_gain: "Przybieranie",
+    weight_loss: "Schudnąć",
+    maintain: "Utrzymać wagę",
+    weight_gain: "Przybrać na masie",
   },
   wizard: {
     whoAreWeFeeding: "Kogo karmimy?",
@@ -282,10 +283,9 @@ const pl = {
     weightHint: "Służy do wyliczenia dziennej porcji.",
     positiveNumber: "Podaj liczbę większą od zera",
     ageAndLifestyle: "Wiek i tryb życia",
-    birthdateHint: "Dotknij, aby wybrać datę",
     activityLevel: "Poziom aktywności",
     weightGoalHint:
-      "Chudnięcie i przybieranie zastępują porcję wyliczoną z aktywności. Utrzymanie ją zachowuje.",
+      "Schudnąć i przybrać zastępują porcję wyliczoną z aktywności. Utrzymać wagę ją zachowuje.",
     neuteredField: "Sterylizacja / kastracja",
     neuteredLabel: "Po sterylizacji lub kastracji",
     dietPreferences: "Preferencje diety",
@@ -317,6 +317,29 @@ const pl = {
     liver: "Wątroba",
     fruits: "Owoce",
     veg: "Warzywa",
+  },
+  wizard2: {
+    weightGoalQuestion: "Co chcesz osiągnąć z psem?",
+    firstTimeRawHint: "Zapisujemy to na przyszłość — na razie nie zmienia porcji.",
+    clear: "Wyczyść",
+  },
+  recipe: {
+    percentOfBodyweight: "% masy ciała",
+    percentValue: "{{pct}}% masy ciała",
+    puppyBand: " · zakres dla szczeniaka",
+    sliderHint:
+      "Przesuń suwak, aby zmienić procent masy ciała. Zaznaczony zakres to wartości zalecane dla tego zwierzaka.",
+    inRange: "✓ W zalecanym zakresie",
+    outOfRange: "⚠︎ Poza zalecanym zakresem",
+    recommendedRange: "zalecane {{min}}–{{max}}%",
+    adjustHint: "Dotknij + / −, aby dopasować dzienną ilość. Suma powinna wynosić 100%.",
+    total: "Razem {{pct}}%",
+    balanced: "✓ Zbilansowane",
+    offBy: "Różnica {{pct}}%",
+    allergies: "Alergie",
+  },
+  today2: {
+    addPurchase: "Dodaj zakup",
   },
 };
 

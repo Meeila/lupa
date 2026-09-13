@@ -164,6 +164,30 @@ export function planRange(startedAt: Date, targetDays: number): { from: Date; to
  * an empty one covers nothing, so the calendar never promises meals that
  * haven't been purchased.
  */
+/**
+ * Days of food actually in the house, counting from today.
+ *
+ * Derived from what was bought, not from where the calendar is: a plan with
+ * nothing purchased leaves zero days regardless of how much of its window is
+ * still ahead. The counter on the Today screen and the filled stretch on its
+ * calendar both read this, so they cannot disagree — which they used to,
+ * showing "12 dni zapasu" above a calendar filling only eight.
+ */
+export function stockedDaysLeft(
+  startedAt: Date,
+  targetDays: number,
+  dailyGramsSnapshot: number,
+  purchasedG: number,
+  now: Date = new Date(),
+): number {
+  if (dailyGramsSnapshot <= 0) return 0;
+  const boughtDays = Math.min(Math.floor(purchasedG / dailyGramsSnapshot), targetDays);
+  const sched = planSchedule(startedAt, targetDays, now);
+  // Days already fed have eaten into the stock.
+  const eaten = sched.status === "active" ? sched.dayNumber - 1 : 0;
+  return Math.max(0, Math.min(boughtDays - eaten, sched.daysLeft));
+}
+
 export function stockedWindow(
   startedAt: Date,
   targetDays: number,
@@ -174,11 +198,7 @@ export function stockedWindow(
   const window = planWindow(startedAt, targetDays, now);
   if (!window || dailyGramsSnapshot <= 0) return null;
 
-  const boughtDays = Math.min(Math.floor(purchasedG / dailyGramsSnapshot), targetDays);
-  const sched = planSchedule(startedAt, targetDays, now);
-  // Days already fed have eaten into the stock.
-  const eaten = sched.status === "active" ? sched.dayNumber - 1 : 0;
-  const covered = Math.min(boughtDays - eaten, sched.daysLeft);
+  const covered = stockedDaysLeft(startedAt, targetDays, dailyGramsSnapshot, purchasedG, now);
   if (covered <= 0) return null;
 
   const { from } = window;

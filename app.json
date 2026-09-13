@@ -13,7 +13,12 @@
       "bundleIdentifier": "com.bozenaczech.lupa",
       "buildNumber": "1",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "CFBundleLocalizations": [
+          "pl",
+          "en"
+        ],
+        "CFBundleDevelopmentRegion": "pl"
       },
       "appleTeamId": "NV6PYMDYH9"
     },

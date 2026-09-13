@@ -2,12 +2,17 @@
 # Seeds the simulator's database with realistic demo data for App Store
 # screenshots, then sets the app language.
 #
-#   bash design/seed-screenshots.sh <udid> <pl|en>
+#   bash design/seed-screenshots.sh <udid> <pl|en> [empty]
+#
+# "empty" seeds the plan with no purchases at all — the state where the plan
+# exists but the shopping hasn't happened, which the Today screen has to show
+# as zero days with the plan's days outlined rather than filled.
 #
 # The app must have been launched once already so migrations have run.
 set -euo pipefail
 UDID="${1:?usage: seed-screenshots.sh <udid> <pl|en>}"
-LANG_CODE="${2:?usage: seed-screenshots.sh <udid> <pl|en>}"
+LANG_CODE="${2:?usage: seed-screenshots.sh <udid> <pl|en> [empty]}"
+MODE="${3:-full}"
 BUNDLE=com.bozenaczech.lupa
 
 CONTAINER=$(xcrun simctl get_app_container "$UDID" "$BUNDLE" data)
@@ -18,6 +23,20 @@ NOW=$(($(date +%s) * 1000))
 DAY=$((24 * 60 * 60 * 1000))
 STARTED=$((NOW - 2 * DAY))     # plan is two days in
 RUNOUT=$((NOW + 8 * DAY))      # purchases cover eight days
+
+if [ "$MODE" = "empty" ]; then
+  PURCHASES=""
+else
+  PURCHASES="INSERT INTO purchases
+  (pet_id,purchased_at,grams,animal_part_id,meat_g,bone_g,organs_g,liver_g,veg_g,fruits_g,stock_up_id)
+VALUES
+  (1,$((NOW - 3 * DAY)),2500,'chicken_thigh',1975,525,0,0,0,0,1),
+  (1,$((NOW - 3 * DAY)),300,'beef_liver',0,0,0,300,0,0,1),
+  (1,$((NOW - 2 * DAY)),900,'veg_carrot',0,0,0,0,900,0,1),
+  (1,$((NOW - 1 * DAY)),400,'chicken_heart',0,0,400,0,0,0,1);
+
+INSERT INTO stock_state (pet_id,current_grams,runout_date) VALUES (1,4100,$RUNOUT);"
+fi
 
 sqlite3 "$DB" <<SQL
 PRAGMA foreign_keys = OFF;
@@ -38,18 +57,10 @@ INSERT INTO stock_up_plans
 VALUES (1,1,14,450,3465,630,315,315,1260,315,$STARTED,$STARTED);
 
 -- Part-filled, so the progress bars read as a real shop in progress
-INSERT INTO purchases
-  (pet_id,purchased_at,grams,animal_part_id,meat_g,bone_g,organs_g,liver_g,veg_g,fruits_g,stock_up_id)
-VALUES
-  (1,$((NOW - 3 * DAY)),2500,'chicken_thigh',1975,525,0,0,0,0,1),
-  (1,$((NOW - 3 * DAY)),300,'beef_liver',0,0,0,300,0,0,1),
-  (1,$((NOW - 2 * DAY)),900,'veg_carrot',0,0,0,0,900,0,1),
-  (1,$((NOW - 1 * DAY)),400,'chicken_heart',0,0,400,0,0,0,1);
-
-INSERT INTO stock_state (pet_id,current_grams,runout_date) VALUES (1,4100,$RUNOUT);
+$PURCHASES
 
 INSERT INTO settings (id,weight_unit_default,notif_lead_days,notif_hour,active_pet_id,language)
 VALUES (1,'kg',3,9,1,'$LANG_CODE');
 SQL
 
-echo "seeded ($LANG_CODE): pet Lupa, 14-day plan two days in, 4 purchases, 8 days of stock"
+echo "seeded ($LANG_CODE, $MODE): pet Lupa, 14-day plan two days in"

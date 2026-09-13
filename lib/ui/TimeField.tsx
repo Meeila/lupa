@@ -23,7 +23,7 @@ function formatHour(hour: number): string {
 }
 
 export function TimeField({ hour, onChange }: Props) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const initialDate = useMemo(() => dateForHour(hour), [hour]);
 
   const [open, setOpen] = useState(false);
@@ -90,6 +90,7 @@ export function TimeField({ hour, onChange }: Props) {
               </TouchableOpacity>
             </View>
             <DateTimePicker
+              locale={i18n.language}
               value={draft}
               mode="time"
               minuteInterval={30}

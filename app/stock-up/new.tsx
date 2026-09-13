@@ -277,7 +277,7 @@ export default function NewStockUp() {
             />
             <TouchableOpacity activeOpacity={0.7} onPress={clear} hitSlop={8}>
               <Text style={{ fontSize: 15, fontWeight: "600", color: colors.brand }}>
-                {t("stockUp.clearCalendar")}
+                {t("wizard2.clear")}
               </Text>
             </TouchableOpacity>
           </View>

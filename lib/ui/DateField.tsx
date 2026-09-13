@@ -53,7 +53,7 @@ export function DateField({
   maximumDate,
   defaultDate,
 }: Props) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   // Defaults live here rather than in the signature so they can be translated.
   const placeholderText = placeholder ?? t("fields.pickDate");
   const titleText = title ?? t("fields.birthdate");
@@ -138,6 +138,7 @@ export function DateField({
               </TouchableOpacity>
             </View>
             <DateTimePicker
+              locale={i18n.language}
               value={draft}
               mode="date"
               display={Platform.OS === "ios" ? "spinner" : "spinner"}

@@ -27,6 +27,23 @@ export function markRange(from: Date, to: Date, color: string, into: Marked = {}
 }
 
 /** Outline a day, keeping any fill it already has. */
+/**
+ * Outlines a stretch of days without filling them: the plan is for these days,
+ * but the food has not been bought yet.
+ */
+export function markRangeOutline(from: Date, to: Date, color: string, into: Marked = {}): Marked {
+  const span = Math.min(differenceInCalendarDays(to, from), 365);
+  for (let i = 0; i <= span; i++) {
+    into[toISODate(addDays(from, i))] = {
+      customStyles: {
+        container: { borderWidth: 1, borderColor: color, borderRadius: 10 },
+        text: { color: colors.muted },
+      },
+    };
+  }
+  return into;
+}
+
 export function markOutline(into: Marked, day: Date, color: string): Marked {
   const iso = toISODate(day);
   into[iso] = {

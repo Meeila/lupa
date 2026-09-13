@@ -40,7 +40,7 @@ import colors from "../../../lib/ui/colors";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { formatDate } from "../../../lib/i18n/dates";
-import { LANGUAGES, type Language } from "../../../lib/i18n";
+import { LANGUAGES, resolveLanguage, type Language } from "../../../lib/i18n";
 
 const INK = colors.ink;
 const MUTED = colors.muted;
@@ -52,6 +52,7 @@ export default function Profile() {
   const qc = useQueryClient();
   const pets = usePets();
   const settings = useQuery({ queryKey: ["settings"], queryFn: getSettings });
+  const language = resolveLanguage(settings.data?.language ?? null);
 
   const saveSettings = async (patch: Parameters<typeof updateSettings>[0]) => {
     await updateSettings(patch);
@@ -89,32 +90,33 @@ export default function Profile() {
       )}
 
       <SectionTitle label={t("profile.settings")} />
-      <Card className="gap-3">
-        <Text style={{ fontSize: 13, fontWeight: "600", color: INK }}>{t("profile.defaultWeightUnit")}</Text>
-        <SegmentedControl
-          value={settings.data?.weightUnitDefault ?? "kg"}
-          onChange={(unit) => void saveSettings({ weightUnitDefault: unit })}
-          options={[
-            { label: t("profile.kilograms"), value: "kg" },
-            { label: t("profile.pounds"), value: "lb" },
-          ]}
-        />
-      </Card>
+      {/* Pounds are an English-market concern; a Polish user has no use for
+          the choice, so it isn't offered. */}
+      {language === "en" && (
+        <Card className="gap-3">
+          <Text style={{ fontSize: 13, fontWeight: "600", color: INK }}>
+            {t("profile.defaultWeightUnit")}
+          </Text>
+          <SegmentedControl
+            value={settings.data?.weightUnitDefault ?? "kg"}
+            onChange={(unit) => void saveSettings({ weightUnitDefault: unit })}
+            options={[
+              { label: t("profile.kilograms"), value: "kg" },
+              { label: t("profile.pounds"), value: "lb" },
+            ]}
+          />
+        </Card>
+      )}
 
       <Card className="gap-3">
         <Text style={{ fontSize: 13, fontWeight: "600", color: INK }}>{t("profile.language")}</Text>
         <SegmentedControl
-          value={settings.data?.language ?? "system"}
-          onChange={(v) =>
-            // "system" is not a language, it is the absence of a choice.
-            void saveSettings({ language: v === "system" ? null : (v as Language) })
-          }
-          options={[
-            { label: t("profile.languageSystem"), value: "system" as const },
-            // Endonyms: someone stranded in the wrong language still recognises
-            // their own, which is the whole point of this control.
-            ...LANGUAGES.map((l) => ({ label: LANGUAGE_NAMES[l], value: l })),
-          ]}
+          value={language}
+          onChange={(v) => void saveSettings({ language: v })}
+          // Endonyms: someone stranded in the wrong language still recognises
+          // their own, which is the whole point of this control. The device
+          // language still decides the default — it just isn't a third button.
+          options={LANGUAGES.map((l) => ({ label: LANGUAGE_NAMES[l], value: l }))}
         />
       </Card>
 

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { PanResponder, Text, View } from "react-native";
 import colors from "./colors";
+import { useTranslation } from "react-i18next";
 
 type Props = {
   value: number;
@@ -36,8 +37,9 @@ export function PortionSlider({
   step = 0.0025,
   onChange,
   onCommit,
-  unitLabel = "% of bodyweight",
+  unitLabel,
 }: Props) {
+  const { t } = useTranslation();
   const [trackWidth, setTrackWidth] = useState(0);
 
   // Refs hold the *live* values so the PanResponder (created once) reads
@@ -100,7 +102,9 @@ export function PortionSlider({
     <View style={{ gap: 12 }}>
       <View style={{ flexDirection: "row", alignItems: "baseline", gap: 6 }}>
         <Text style={{ fontSize: 28, fontWeight: "700", color: colors.ink }}>{pctLabel}</Text>
-        <Text style={{ fontSize: 13, color: colors.muted }}>{unitLabel}</Text>
+        <Text style={{ fontSize: 13, color: colors.muted }}>
+          {unitLabel ?? t("recipe.percentOfBodyweight")}
+        </Text>
       </View>
       <Text
         style={{
@@ -109,7 +113,7 @@ export function PortionSlider({
           color: inBand ? colors.good : colors.warn,
         }}
       >
-        {inBand ? "✓ In recommended range" : "⚠︎ Outside recommended range"}
+        {inBand ? t("recipe.inRange") : t("recipe.outOfRange")}
       </Text>
 
       <View
@@ -166,7 +170,10 @@ export function PortionSlider({
       <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
         <Text style={{ fontSize: 11, color: colors.muted }}>{(min * 100).toFixed(1)}%</Text>
         <Text style={{ fontSize: 11, color: colors.brand, fontWeight: "600" }}>
-          recommended {(recommendedMin * 100).toFixed(1)}–{(recommendedMax * 100).toFixed(1)}%
+          {t("recipe.recommendedRange", {
+            min: (recommendedMin * 100).toFixed(1),
+            max: (recommendedMax * 100).toFixed(1),
+          })}
         </Text>
         <Text style={{ fontSize: 11, color: colors.muted }}>{(max * 100).toFixed(1)}%</Text>
       </View>
