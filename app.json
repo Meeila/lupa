@@ -62,7 +62,8 @@
         }
       ],
       "expo-font",
-      "expo-localization"
+      "expo-localization",
+      "./plugins/withoutUserScriptSandbox"
     ],
     "experiments": {
       "typedRoutes": true
