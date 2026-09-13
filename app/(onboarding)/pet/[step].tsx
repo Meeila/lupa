@@ -119,16 +119,26 @@ function NameStep({ onNext }: { onNext: () => void }) {
 }
 
 function WeightStep({ onNext }: { onNext: () => void }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const pet = useOnboardingStore((s) => s.pet);
   const setPet = useOnboardingStore((s) => s.setPet);
   const [text, setText] = useState(pet.weightG ? gramsToDisplay(pet.weightG, pet.weightUnit ?? "kg") : "");
   const [error, setError] = useState<string | undefined>();
 
+  // Pounds are an English-market concern. A Polish user gets kilograms and no
+  // choice to make — and, importantly, no way to leave lb selected by accident.
+  const showUnits = i18n.language === "en";
+  const unit = showUnits ? (pet.weightUnit ?? "kg") : "kg";
+
   return (
     <View className="gap-6">
       <Text className="text-2xl font-bold text-ink">{t("wizard.currentWeight")}</Text>
-      <Field label={t("wizard.weight")} hint={t("wizard.weightHint")} error={error}>
+      <Field
+        // With no unit to choose, the label has to say which one it wants.
+        label={showUnits ? t("wizard.weight") : t("pet.weightKg")}
+        hint={t("wizard.weightHint")}
+        error={error}
+      >
         <View className="flex-row gap-2">
           <Input
             value={text}
@@ -138,16 +148,18 @@ function WeightStep({ onNext }: { onNext: () => void }) {
             placeholder="0.0"
             className="flex-1"
           />
-          <View className="w-28">
-            <SegmentedControl
-              value={pet.weightUnit ?? "kg"}
-              onChange={(v) => setPet({ weightUnit: v })}
-              options={[
-                { label: "kg", value: "kg" },
-                { label: "lb", value: "lb" },
-              ]}
-            />
-          </View>
+          {showUnits && (
+            <View className="w-28">
+              <SegmentedControl
+                value={unit}
+                onChange={(v) => setPet({ weightUnit: v })}
+                options={[
+                  { label: "kg", value: "kg" },
+                  { label: "lb", value: "lb" },
+                ]}
+              />
+            </View>
+          )}
         </View>
       </Field>
       <View className="flex-1" />
@@ -159,7 +171,6 @@ function WeightStep({ onNext }: { onNext: () => void }) {
             setError(t("wizard.positiveNumber"));
             return;
           }
-          const unit = pet.weightUnit ?? "kg";
           const grams = Math.round(unit === "kg" ? value * 1000 : value * 453.592);
           setPet({ weightG: grams });
           onNext();
