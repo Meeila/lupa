@@ -1,5 +1,17 @@
 import type { StockUpPlan } from "../../db/schema";
-import { activePlan, computeTargets, isPlanArchived, isPlanFeeding, planProgress, planRange, planSchedule, planWindow, stockedDaysLeft, stockedWindow } from "../stockUp";
+import {
+  activePlan,
+  computeTargets,
+  daysOfFoodLeft,
+  isPlanArchived,
+  isPlanFeeding,
+  planProgress,
+  planRange,
+  planSchedule,
+  planWindow,
+  stockedDaysLeft,
+  stockedWindow,
+} from "../stockUp";
 
 const ADULT_DOG_RATIOS = {
   muscle: 0.5,
@@ -398,5 +410,28 @@ describe("stockedDaysLeft", () => {
     const span =
       Math.round((window!.to.getTime() - window!.from.getTime()) / (24 * 60 * 60 * 1000)) + 1;
     expect(span).toBe(days);
+  });
+});
+
+describe("daysOfFoodLeft", () => {
+  const start = new Date(2026, 8, 13);
+  const plan = { startedAt: start, targetDays: 14, dailyGramsSnapshot: 500 };
+
+  it("reads the plan's purchases when a plan has started", () => {
+    // The tracker says zero; the plan has 8 days bought. The plan wins, on
+    // every screen, which is the point of routing both through here.
+    expect(daysOfFoodLeft(plan, 4000, 0, start)).toBe(8);
+  });
+
+  it("falls back to the stock tracker without a plan", () => {
+    expect(daysOfFoodLeft(null, 0, 5, start)).toBe(5);
+  });
+
+  it("falls back to the stock tracker for a plan with no start date", () => {
+    expect(daysOfFoodLeft({ ...plan, startedAt: null }, 4000, 3, start)).toBe(3);
+  });
+
+  it("is null when nothing is known at all", () => {
+    expect(daysOfFoodLeft(null, 0, null, start)).toBeNull();
   });
 });

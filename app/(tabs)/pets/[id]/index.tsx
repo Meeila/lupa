@@ -7,7 +7,9 @@ import { updateSettings } from "../../../../lib/db/queries/settings";
 import { calculateBarf, parseCompositionOverride, type Component } from "../../../../lib/domain/barf";
 import { componentLabels } from "../../../../lib/i18n/labels";
 import { usePet } from "../../../../lib/hooks/usePets";
-import { useStock } from "../../../../lib/hooks/useStock";
+import { useDaysLeft } from "../../../../lib/hooks/useDaysLeft";
+import { formatDate } from "../../../../lib/i18n/dates";
+import { parseISO } from "date-fns";
 import { Button } from "../../../../lib/ui/Button";
 import { Card } from "../../../../lib/ui/Card";
 import { PhotoAvatar } from "../../../../lib/ui/PhotoAvatar";
@@ -20,7 +22,7 @@ export default function PetDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const petId = Number(id);
   const pet = usePet(petId);
-  const stock = useStock(petId);
+  const daysLeft = useDaysLeft(petId);
   const qc = useQueryClient();
 
   const calc = useMemo(() => {
@@ -52,15 +54,26 @@ export default function PetDetail() {
       <View className="items-center gap-2">
         <PhotoAvatar uri={data.photoUri} species={data.species} size="xl" />
         <Text className="text-3xl font-bold text-ink">{data.name}</Text>
-        <Text className="text-sm capitalize text-muted">
-          {(data.weightG / 1000).toFixed(2)} kg · {data.activityLevel.replace("_", " ")} · born {data.birthdate}
+        <Text className="text-sm text-muted">
+          {t("petDetail.summary", {
+            kg: (data.weightG / 1000).toFixed(1),
+            // The stored enum folds weight goals into activity, so it maps onto
+            // whichever label set actually names it — never the raw "weight_loss".
+            activity:
+              data.activityLevel === "weight_loss" || data.activityLevel === "weight_gain"
+                ? t(`goal.${data.activityLevel}`)
+                : t(`activity.${data.activityLevel}`),
+            date: formatDate(parseISO(data.birthdate), "longDate"),
+          })}
         </Text>
       </View>
 
       {calc && (
         <Card className="gap-2">
           <Text className="text-xs uppercase tracking-wider text-muted">{t("petDetail.dailyPortion")}</Text>
-          <Text className="text-3xl font-bold text-ink">{calc.dailyGrams} g/day</Text>
+          <Text className="text-3xl font-bold text-ink">
+            {t("wizard.gramsPerDay", { grams: calc.dailyGrams })}
+          </Text>
           {data.profile.dailyGramsOverride && (
             <Pill label={t("petDetail.manualOverride")} tone="neutral" />
           )}
@@ -81,12 +94,13 @@ export default function PetDetail() {
         </Card>
       )}
 
-      {stock.data && (
+      {daysLeft != null && (
         <Card className="gap-1">
           <Text className="text-sm font-semibold text-ink">{t("petDetail.stock")}</Text>
+          {/* Days only. The kilogram figure came from the stock tracker alone, so
+              with a plan running it could read 0.00 kg beside a week of food. */}
           <Text className="text-sm text-ink">
-            {(stock.data.currentGrams / 1000).toFixed(2)} kg remaining
-            {stock.data.daysLeft != null ? ` · ${stock.data.daysLeft} days left` : ""}
+            {daysLeft} {t("today.daysLeft", { count: daysLeft })}
           </Text>
         </Card>
       )}
@@ -97,7 +111,8 @@ export default function PetDetail() {
         variant="danger"
         onPress={() =>
           Alert.alert(
-            `Delete ${data.name}?`,
+            // Not "Usunąć {name}?": the name would need declining ("Lupę").
+            t("petDetail.deleteTitle"),
             t("petDetail.deleteBody"),
             [
               { text: t("common.cancel"), style: "cancel" },

@@ -153,6 +153,7 @@ const en = {
     saveEdit: "Save changes",
     deleteAction: "Delete purchase",
     close: "Close",
+    recomputeHint: "We'll recompute when stock runs out and schedule a reminder a few days before.",
   },
   onboarding: {
     tagline:
@@ -185,6 +186,8 @@ const en = {
     deletePet: "Delete pet",
     deleteBody:
       "This permanently removes the pet, all purchases, and the running totals. This can't be undone.",
+    deleteTitle: "Delete this pet?",
+    summary: "{{kg}} kg · {{activity}} · born {{date}}",
   },
   screens: {
     logPurchase: "Log a purchase",

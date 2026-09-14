@@ -13,8 +13,8 @@ import { calculateBarf, parseCompositionOverride } from "../../lib/domain/barf";
 import {
   activePlan,
   planSchedule,
+  daysOfFoodLeft,
   planWindow,
-  stockedDaysLeft,
   stockedWindow,
 } from "../../lib/domain/stockUp";
 import { listStockUps, purchaseTotalsForStockUp } from "../../lib/db/queries/stockUp";
@@ -252,12 +252,12 @@ function ScheduleCard({
 
   // With a plan, days left means days of food bought for it — not how much of
   // the plan's window is still ahead. A plan with an empty fridge is zero days.
-  const daysLeft =
-    hasPlan && dailyGramsSnapshot != null
-      ? stockedDaysLeft(startedAt, targetDays, dailyGramsSnapshot, purchasedG, today)
-      : schedule
-        ? schedule.daysLeft
-        : stockDaysLeft;
+  const daysLeft = daysOfFoodLeft(
+    hasPlan && dailyGramsSnapshot != null ? { startedAt, targetDays, dailyGramsSnapshot } : null,
+    purchasedG,
+    stockDaysLeft,
+    today,
+  );
   const color = stateColor(daysLeft);
 
   const markedDates: Marked = {};

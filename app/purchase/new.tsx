@@ -404,7 +404,7 @@ export default function PurchaseForm() {
         )}
 
         <Text className="px-2 text-xs text-muted">
-          We'll recompute when stock runs out and schedule a reminder a few days before.
+          {t("purchase.recomputeHint")}
         </Text>
 
         <Button

@@ -188,6 +188,27 @@ export function stockedDaysLeft(
   return Math.max(0, Math.min(boughtDays - eaten, sched.daysLeft));
 }
 
+/**
+ * The one answer to "how many days of food are left" for a pet.
+ *
+ * With a started plan it is the food bought for that plan; otherwise it falls
+ * back to the plain stock tracker. Every screen that shows a days-left figure
+ * goes through here — the Today screen and the pet page used to compute it
+ * from different sources and showed "7 dni zapasu" and "0 days left" for the
+ * same pet at the same moment.
+ */
+export function daysOfFoodLeft(
+  plan: Pick<StockUpPlan, "startedAt" | "targetDays" | "dailyGramsSnapshot"> | null,
+  purchasedG: number,
+  stockDaysLeft: number | null,
+  now: Date = new Date(),
+): number | null {
+  if (plan?.startedAt) {
+    return stockedDaysLeft(plan.startedAt, plan.targetDays, plan.dailyGramsSnapshot, purchasedG, now);
+  }
+  return stockDaysLeft;
+}
+
 export function stockedWindow(
   startedAt: Date,
   targetDays: number,

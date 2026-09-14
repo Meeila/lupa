@@ -157,6 +157,7 @@ const pl = {
     saveEdit: "Zapisz zmiany",
     deleteAction: "Usuń zakup",
     close: "Zamknij",
+    recomputeHint: "Przeliczymy, kiedy skończy się zapas, i ustawimy przypomnienie kilka dni wcześniej.",
   },
   onboarding: {
     tagline:
@@ -189,6 +190,8 @@ const pl = {
     deletePet: "Usuń zwierzaka",
     deleteBody:
       "To trwale usunie zwierzaka, wszystkie zakupy i bieżące zapasy. Tej operacji nie można cofnąć.",
+    deleteTitle: "Usunąć tego zwierzaka?",
+    summary: "{{kg}} kg · {{activity}} · ur. {{date}}",
   },
   screens: {
     logPurchase: "Dodaj zakup",
