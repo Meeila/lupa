@@ -136,13 +136,13 @@ question in the questionnaire "None".
 
 Answer: **"No, we do not collect data from this app."**
 
-Accurate for v1.0. Scanning is switched off (`SCAN_ENABLED` in
-`lib/ai/featureFlag.ts`), so the app makes no network requests at all. Pet
-photos are copied into the app's private storage and never transmitted.
+Accurate, including label scanning. The app makes no network requests at all:
+label photos are read by the phone's built-in text recognition (Apple Vision)
+and discarded, and pet photos are copied into the app's private storage. Apple
+defines "collect" as transmitting data off the device, and nothing is.
 
-> If scanning is ever switched back on, this answer must change: photos would
-> then be sent to Anthropic, and that has to be declared before the build that
-> enables it ships.
+> If a scanner that uploads photos is ever added — a cloud model, a hosted OCR
+> service — this answer must change before the build that ships it.
 
 ## Export compliance
 
@@ -160,8 +160,11 @@ Lupa is a raw-feeding calculator for pets. It works entirely offline.
 - On first launch the app goes straight into onboarding, which creates your
   first pet (name, weight, age, diet preferences). The Today tab shows a
   calculated daily portion immediately afterwards — no further setup needed.
-- Camera and photo library permissions are used for one thing only: an
-  optional profile photo for the pet. The app is fully usable if you decline.
+- Camera and photo library permissions serve two optional features: a profile
+  photo for the pet, and scanning a product label when logging a purchase
+  (Log a purchase -> Scan a label). Label text is read on the device with
+  Apple's Vision framework; nothing is uploaded. Every purchase can also be
+  entered by hand, so the app is fully usable if you decline.
 - Notification permission is requested after the first purchase is logged,
   and is used only for local low-stock reminders. There is no push server.
 - The app makes no network requests.

@@ -59,7 +59,6 @@ const en = {
     reminderDaysBefore_other: "{{count}} days before",
     reminderAt: "{{when}} at {{time}}",
     footerOffline: "Lupa v1.0 · all data stays on this device",
-    footerScanning: "Lupa v1.0 · your data stays on this device — only label scans are sent to Anthropic",
     disclaimer:
       "Portions follow general raw-feeding guidelines, not veterinary advice. Check with your vet before changing your pet's diet.",
   },
@@ -332,6 +331,23 @@ const en = {
   },
   today2: {
     addPurchase: "Add a purchase",
+  },
+  scan: {
+    button: "Scan a label",
+    title: "Scan a label",
+    prompt: "Photograph the packaging, or pick a photo you already have. It's read on your phone.",
+    permissionBody: "Enable it in Settings to scan labels.",
+    unsupported: "This phone can't read text from photos. Enter the purchase by hand.",
+    failedTitle: "Couldn't scan that",
+    failed: "The label couldn't be read. Try a sharper, closer photo, or enter it by hand.",
+    reason: {
+      no_text: "No text found on the label — try a closer, sharper photo.",
+      unrecognised: "Couldn't tell what this is — pick the product below.",
+      animal_only: "Read the animal but not the cut — pick the product below.",
+      part_only: "Read the cut but not the animal — pick the product below.",
+      not_in_catalogue: "That product isn't in the list — pick the closest one below.",
+      ambiguous: "Couldn't tell bone-in from boneless — check the product below.",
+    },
   },
   allergy: {
     hint: "Tick the proteins your pet is allergic to — we'll flag them when you log a purchase.",

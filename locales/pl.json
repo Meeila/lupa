@@ -1,0 +1,5 @@
+{
+  "CFBundleDisplayName": "Lupa",
+  "NSCameraUsageDescription": "Lupa używa aparatu, żeby zrobić zdjęcie zwierzaka do profilu i odczytać etykietę produktu, abyś nie musiał wpisywać zakupów ręcznie. Zdjęcia są odczytywane na telefonie i nigdzie nie są wysyłane.",
+  "NSPhotoLibraryUsageDescription": "Lupa używa galerii, żeby wybrać zdjęcie zwierzaka albo zdjęcie etykiety produktu do odczytania. Zdjęcia są odczytywane na telefonie i nigdzie nie są wysyłane."
+}

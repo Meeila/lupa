@@ -58,12 +58,11 @@
         }
       ],
       "@react-native-community/datetimepicker",
-      "expo-secure-store",
       [
         "expo-image-picker",
         {
-          "photosPermission": "Lupa uses your photo library so you can pick a photo of your pet for their profile.",
-          "cameraPermission": "Lupa uses the camera so you can take a photo of your pet for their profile."
+          "photosPermission": "Lupa uses your photo library to pick a photo of your pet, or a photo of a product label to read. Photos are read on your phone and never uploaded.",
+          "cameraPermission": "Lupa uses the camera to photograph your pet for their profile, and to read product labels so you don't have to type purchases in. Photos are read on your phone and never uploaded."
         }
       ],
       "expo-font",
@@ -79,6 +78,10 @@
         "projectId": "e17d123b-8e7d-461c-b406-76cfe8308adc"
       }
     },
-    "owner": "meeila"
+    "owner": "meeila",
+    "locales": {
+      "pl": "./locales/pl.json",
+      "en": "./locales/en.json"
+    }
   }
 }

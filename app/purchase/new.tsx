@@ -46,10 +46,7 @@ import colors from "../../lib/ui/colors";
 import { useTranslation } from "react-i18next";
 import { rowLabels, animalLabels, categoryLabels } from "../../lib/i18n/labels";
 import { partText } from "../../lib/i18n/catalogue";
-import { captureAndEncode, isCompareMode, scanPurchase } from "../../lib/ai/scanPurchase";
-import { compareMethods, METHOD_COST, METHOD_LABEL, type MethodOutcome } from "../../lib/ai/compare";
-import { markScanChosen } from "../../lib/db/queries/scanEvents";
-import { SCAN_ENABLED } from "../../lib/ai/featureFlag";
+import { scanLabel, scanSupported, type ScanResult } from "../../lib/ai/onDeviceScan";
 
 export default function PurchaseForm() {
   const { t, i18n } = useTranslation();
@@ -76,10 +73,8 @@ export default function PurchaseForm() {
   const [loadedPetId, setLoadedPetId] = useState<number | null>(null);
   const [loading, setLoading] = useState(isEditing);
   const [scanning, setScanning] = useState(false);
-  /** The model's note when it wasn't sure — shown so a guess is never silently accepted. */
+  /** Why a scan wasn't sure — shown so a guess is never silently accepted. */
   const [scanHint, setScanHint] = useState<string | null>(null);
-  /** Non-empty while the comparison sheet is showing one result per method. */
-  const [comparison, setComparison] = useState<MethodOutcome[] | null>(null);
 
   // When editing, fetch the existing purchase and prefill the form.
   useEffect(() => {
@@ -140,7 +135,7 @@ export default function PurchaseForm() {
 
   const split = useMemo(() => splitForPart(partId, grams), [partId, grams]);
 
-  const applyResult = (result: { partId: string | null; grams: number | null; confidence: "high" | "low"; note: string }) => {
+  const applyResult = (result: ScanResult) => {
     if (result.partId) setPartId(result.partId);
     if (result.grams != null) {
       // Whole kilos read better as kg; anything else stays in grams.
@@ -153,7 +148,7 @@ export default function PurchaseForm() {
       }
     }
     if (!result.partId || result.confidence === "low") {
-      setScanHint(result.note || "Not sure about this one — check the product below.");
+      setScanHint(t(`scan.reason.${result.reason ?? "unrecognised"}`));
     } else {
       setScanHint(null);
     }
@@ -164,25 +159,10 @@ export default function PurchaseForm() {
     setScanHint(null);
     void (async () => {
       try {
-        if (await isCompareMode()) {
-          const image = await captureAndEncode(source);
-          if (!image) return;
-          const outcomes = await compareMethods(image);
-          if (outcomes.length === 0) {
-            Alert.alert("Nothing to compare", "Add a key under Profile → Photo logging first.");
-            return;
-          }
-          setComparison(outcomes);
-          return;
-        }
-
-        const outcome = await scanPurchase(source);
-        if (!outcome.ok) {
-          // A cancelled picker isn't a failure worth an alert.
-          if (!("cancelled" in outcome)) Alert.alert("Couldn't scan that", outcome.message);
-          return;
-        }
-        applyResult(outcome.result);
+        const outcome = await scanLabel(source);
+        if (outcome.ok) return applyResult(outcome.result);
+        // A cancelled picker isn't a failure worth an alert.
+        if (!("cancelled" in outcome)) Alert.alert(t("scan.failedTitle"), outcome.message);
       } finally {
         setScanning(false);
       }
@@ -190,10 +170,10 @@ export default function PurchaseForm() {
   };
 
   const offerScan = () => {
-    Alert.alert("Scan a label", "Photograph the packaging, or pick an existing photo.", [
-      { text: "Take photo", onPress: () => runScan("camera") },
-      { text: "Choose from library", onPress: () => runScan("library") },
-      { text: "Cancel", style: "cancel" },
+    Alert.alert(t("scan.title"), t("scan.prompt"), [
+      { text: t("photo.takePhoto"), onPress: () => runScan("camera") },
+      { text: t("photo.chooseFromLibrary"), onPress: () => runScan("library") },
+      { text: t("common.cancel"), style: "cancel" },
     ]);
   };
 
@@ -322,7 +302,8 @@ export default function PurchaseForm() {
             </View>
           </Field>
 
-          {SCAN_ENABLED && (
+          {/* Only where the OS can read text on-device; elsewhere manual entry is the whole form. */}
+          {scanSupported && (
             <>
               <TouchableOpacity
                 activeOpacity={0.7}
@@ -336,7 +317,7 @@ export default function PurchaseForm() {
                   <>
                     <FontAwesome6 name="camera" size={15} color={colors.brand} />
                     <Text style={{ fontSize: 15, fontWeight: "600", color: colors.brand }}>
-                      Scan a label
+                      {t("scan.button")}
                     </Text>
                   </>
                 )}
@@ -424,81 +405,6 @@ export default function PurchaseForm() {
         )}
       </ScrollView>
 
-      <Modal visible={comparison != null} animationType="slide" transparent>
-        <Pressable
-          onPress={() => setComparison(null)}
-          style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.4)" }}
-        >
-          <Pressable
-            onPress={(e) => e.stopPropagation()}
-            style={{
-              marginTop: "auto",
-              backgroundColor: colors.bg,
-              borderTopLeftRadius: 24,
-              borderTopRightRadius: 24,
-              padding: 20,
-              paddingBottom: 34,
-              gap: 12,
-            }}
-          >
-            <Text style={{ fontSize: 18, fontWeight: "700", color: colors.ink }}>
-              Which reading is right?
-            </Text>
-            <Text style={{ fontSize: 12, color: colors.muted }}>
-              Same photo, every method. Tap the one to use — your choice is recorded, so the
-              methods can be compared over time.
-            </Text>
-
-            {(comparison ?? []).map((outcome) => {
-              const part =
-                outcome.ok && outcome.result.partId ? getAnimalPart(outcome.result.partId) : null;
-              return (
-                <TouchableOpacity
-                  key={outcome.method}
-                  activeOpacity={0.8}
-                  disabled={!outcome.ok}
-                  onPress={() => {
-                    if (!outcome.ok) return;
-                    applyResult(outcome.result);
-                    if (outcome.eventId != null) void markScanChosen(outcome.eventId);
-                    setComparison(null);
-                  }}
-                >
-                  <Card className="gap-1">
-                    <View className="flex-row items-center justify-between">
-                      <Text style={{ fontSize: 14, fontWeight: "600", color: colors.ink }}>
-                        {METHOD_LABEL[outcome.method]}
-                      </Text>
-                      <Text style={{ fontSize: 11, color: colors.muted }}>
-                        {METHOD_COST[outcome.method]} · {(outcome.durationMs / 1000).toFixed(1)}s
-                      </Text>
-                    </View>
-                    {outcome.ok ? (
-                      <>
-                        <Text style={{ fontSize: 15, color: colors.ink }}>
-                          {part ? part.label : "No product matched"}
-                          {outcome.result.grams != null
-                            ? ` · ${outcome.result.grams} g`
-                            : " · no weight"}
-                        </Text>
-                        {outcome.result.confidence === "low" && (
-                          <Text style={{ fontSize: 11, color: colors.warn }}>
-                            {outcome.result.note || "Low confidence"}
-                          </Text>
-                        )}
-                      </>
-                    ) : (
-                      <Text style={{ fontSize: 12, color: colors.danger }}>{outcome.message}</Text>
-                    )}
-                  </Card>
-                </TouchableOpacity>
-              );
-            })}
-
-            <Button label="None of these" variant="ghost" onPress={() => setComparison(null)} />
-          </Pressable>
-        </Pressable>
-      </Modal>
 
       <PartPicker
         open={pickerOpen}

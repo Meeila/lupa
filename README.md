@@ -15,7 +15,7 @@ Drizzle ORM on expo-sqlite · TanStack Query · TypeScript
 
 ```bash
 npm install
-npm start          # then scan the QR code with Expo Go
+npx expo run:ios   # a native build — label scanning uses a native module, so Expo Go can't run it
 ```
 
 ## Checks
@@ -35,7 +35,7 @@ npx expo-doctor
 | `lib/domain/` | Portion maths, stock-up planning, carryover — pure and tested |
 | `lib/db/` | Drizzle schema, migrations, queries |
 | `lib/ui/` | Shared components and the colour palette |
-| `lib/ai/` | Label scanning; switched off in v1 via `SCAN_ENABLED` |
+| `lib/ai/` | Label scanning: on-device text recognition, matched to the catalogue locally |
 | `lib/i18n/` | Polish and English strings, plural rules, date locales |
 | `design/` | Icon source and the icon generator |
 

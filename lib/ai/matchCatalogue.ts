@@ -93,9 +93,19 @@ const PRODUCE_TERMS: [string, string][] = [
   ["batat", "sweet potato"], ["sweet potato", "sweet potato"],
 ];
 
+/** Why a match is unsure — a code the UI translates, where `note` is English for logs and tests. */
+export type MatchReason =
+  | "no_text"
+  | "unrecognised"
+  | "animal_only"
+  | "part_only"
+  | "not_in_catalogue"
+  | "ambiguous";
+
 export type CatalogueMatch = {
   partId: string | null;
   confidence: "high" | "low";
+  reason: MatchReason | null;
   /** Why it landed where it did — surfaced to the user when confidence is low. */
   note: string;
 };
@@ -103,6 +113,23 @@ export type CatalogueMatch = {
 /** Which catalogue animal a free-text word refers to, if any ("kurczak" → chicken). */
 export function animalFromText(text: string): AnimalPart["animal"] | null {
   return findTerm(normalise(text), ANIMAL_TERMS);
+}
+
+/**
+ * Picks between a bone-in and a boneless candidate using the label's own words.
+ *
+ * Works on normalised text, so "bez kości" arrives as "bez kosci". Boneless is
+ * tested first because "z kosci" is a substring of "bez kosci" — checking
+ * bone-in first would read "without bone" as "with bone". A filet is boneless
+ * by definition, so that word settles it too.
+ */
+function byBone(candidates: AnimalPart[], hay: string): AnimalPart | null {
+  const boneless = /\bbez kosc|\bfilet|\bfillet|\bboneless\b/.test(hay);
+  const boneIn = !boneless && /(^|\s)z kosci[ae]\b|\bbone ?in\b/.test(hay);
+  if (!boneless && !boneIn) return null;
+  const want = boneless ? "boneless_meat" : "raw_meaty_bone";
+  const hits = candidates.filter((c) => c.category === want);
+  return hits.length === 1 ? hits[0] : null;
 }
 
 function findTerm<T>(haystack: string, terms: [string, T][]): T | null {
@@ -136,24 +163,25 @@ export function parseGrams(text: string): number | null {
  */
 export function matchCatalogue(text: string): CatalogueMatch {
   const hay = normalise(text);
-  if (!hay) return { partId: null, confidence: "low", note: "No readable text on the label." };
+  if (!hay) return { partId: null, confidence: "low", reason: "no_text", note: "No readable text on the label." };
 
   const produce = findTerm(hay, PRODUCE_TERMS);
   if (produce) {
     const hit = ANIMAL_PARTS.find((p) => normalise(p.label) === normalise(produce));
-    if (hit) return { partId: hit.id, confidence: "high", note: "" };
+    if (hit) return { partId: hit.id, confidence: "high", reason: null, note: "" };
   }
 
   const animal = findTerm(hay, ANIMAL_TERMS);
   const part = findTerm(hay, PART_TERMS);
 
   if (!animal && !part) {
-    return { partId: null, confidence: "low", note: "Couldn't tell what this is from the label." };
+    return { partId: null, confidence: "low", reason: "unrecognised", note: "Couldn't tell what this is from the label." };
   }
   if (animal && !part) {
     return {
       partId: null,
       confidence: "low",
+      reason: "animal_only",
       note: `Read "${animal}" but not which cut — pick the product below.`,
     };
   }
@@ -161,6 +189,7 @@ export function matchCatalogue(text: string): CatalogueMatch {
     return {
       partId: null,
       confidence: "low",
+      reason: "part_only",
       note: `Read "${part}" but not which animal — pick the product below.`,
     };
   }
@@ -172,16 +201,23 @@ export function matchCatalogue(text: string): CatalogueMatch {
     return {
       partId: null,
       confidence: "low",
+      reason: "not_in_catalogue",
       note: `No ${animal} ${part} in the catalogue — pick the product below.`,
     };
   }
   if (candidates.length > 1) {
-    // e.g. bone-in vs boneless breast: a coin flip here would be worse than asking.
+    // Bone-in vs boneless is usually written on the label, and it matters: the
+    // two split differently, so guessing wrong puts phantom bone into the plan.
+    const settled = byBone(candidates, hay);
+    if (settled) return { partId: settled.id, confidence: "high", reason: null, note: "" };
+
+    // Nothing on the label says which — a coin flip would be worse than asking.
     return {
       partId: candidates[0].id,
       confidence: "low",
+      reason: "ambiguous",
       note: `Could be ${candidates.map((c) => c.note ?? c.label).join(" or ")} — check below.`,
     };
   }
-  return { partId: candidates[0].id, confidence: "high", note: "" };
+  return { partId: candidates[0].id, confidence: "high", reason: null, note: "" };
 }

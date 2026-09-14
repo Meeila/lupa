@@ -61,8 +61,6 @@ const pl = {
     reminderDaysBefore_many: "{{count}} dni wcześniej",
     reminderAt: "{{when}} o {{time}}",
     footerOffline: "Lupa v1.0 · wszystkie dane zostają na tym urządzeniu",
-    footerScanning:
-      "Lupa v1.0 · dane zostają na tym urządzeniu — do Anthropic trafiają tylko skany etykiet",
     disclaimer:
       "Porcje wyliczane są na podstawie ogólnych zasad żywienia surowego, to nie jest porada weterynaryjna. Skonsultuj się z weterynarzem przed zmianą diety pupila.",
   },
@@ -338,6 +336,23 @@ const pl = {
   },
   today2: {
     addPurchase: "Dodaj zakup",
+  },
+  scan: {
+    button: "Skanuj etykietę",
+    title: "Skanuj etykietę",
+    prompt: "Zrób zdjęcie opakowania albo wybierz zdjęcie z galerii. Odczytamy je na telefonie.",
+    permissionBody: "Włącz go w Ustawieniach, żeby skanować etykiety.",
+    unsupported: "Ten telefon nie odczytuje tekstu ze zdjęć. Dodaj zakup ręcznie.",
+    failedTitle: "Nie udało się zeskanować",
+    failed: "Nie udało się odczytać etykiety. Spróbuj ostrzejszego zdjęcia z bliska albo dodaj zakup ręcznie.",
+    reason: {
+      no_text: "Na etykiecie nie ma tekstu — spróbuj ostrzejszego zdjęcia z bliska.",
+      unrecognised: "Nie wiemy, co to za produkt — wybierz go poniżej.",
+      animal_only: "Odczytaliśmy zwierzę, ale nie element — wybierz produkt poniżej.",
+      part_only: "Odczytaliśmy element, ale nie zwierzę — wybierz produkt poniżej.",
+      not_in_catalogue: "Tego produktu nie ma na liście — wybierz najbliższy poniżej.",
+      ambiguous: "Nie wiemy, czy to z kością, czy bez — sprawdź produkt poniżej.",
+    },
   },
   allergy: {
     hint: "Zaznacz białka, na które pupil jest uczulony — oznaczymy je przy dodawaniu zakupów.",

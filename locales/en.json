@@ -1,0 +1,5 @@
+{
+  "CFBundleDisplayName": "Lupa",
+  "NSCameraUsageDescription": "Lupa uses the camera to photograph your pet for their profile, and to read product labels so you don't have to type purchases in. Photos are read on your phone and never uploaded.",
+  "NSPhotoLibraryUsageDescription": "Lupa uses your photo library to pick a photo of your pet, or a photo of a product label to read. Photos are read on your phone and never uploaded."
+}

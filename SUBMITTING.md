@@ -49,7 +49,7 @@ The URLs are then:
 
 Making the repo public publishes its whole history. That history has been
 scanned: no credentials, no `.env`, no key files — the only secret-shaped match
-is an obviously fake fixture in `lib/ai/__tests__/apiKey.test.ts`. `.claude/` is
+was an obviously fake fixture in a test since removed with the cloud scanners. `.claude/` is
 now gitignored so session data stays out.
 
 ## 3. Build
@@ -149,14 +149,22 @@ before promoting it to review.
 npm run typecheck && npm test && npm run lint && npx expo-doctor
 ```
 
-Baseline: tsc clean, 165 tests passing, lint at 4 problems (3 pre-existing
-unescaped-apostrophe errors and 1 unused-import warning), expo-doctor 18/18.
+Baseline: tsc clean, all tests passing, lint at 1 warning (an unused import in
+onboarding), expo-doctor 18/18.
 
-## If scanning is ever switched back on
+After any `expo prebuild`, check `package.json`: prebuild rewrites the `ios` and
+`android` scripts to `expo run:*`. Restore those two lines by hand — don't
+`git checkout package.json`, which also throws away any dependency changes.
 
-`SCAN_ENABLED` in `lib/ai/featureFlag.ts` is `false` for v1.0. Turning it on
-sends photos to Anthropic, which means:
+## Label scanning stays on-device
 
-- the App Privacy answer must change before that build ships
-- the camera purpose strings in `app.json` should mention label scanning again
-- bring-your-own-API-key is the part App Review is most likely to question
+Scanning reads labels with the phone's own text recognition (`expo-text-extractor`:
+Apple Vision on iOS, ML Kit on Android) and matches the words locally in
+`lib/ai/matchCatalogue.ts`. That is what keeps "Data Not Collected" true.
+
+If a scanner that uploads photos is ever reintroduced — the cloud readers that
+existed before are in git history — then before that build ships:
+
+- the App Privacy answer must change
+- `docs/privacy.html` must say where photos go, in both languages
+- any bring-your-own-API-key flow is what App Review is most likely to question
