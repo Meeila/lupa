@@ -1,9 +1,18 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, ScrollView, Switch, Text, View } from "react-native";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { updatePet, updatePetProfile } from "../../../../lib/db/queries/pets";
+import {
+  listAllergies,
+  replaceAllergies,
+  updatePet,
+  updatePetProfile,
+} from "../../../../lib/db/queries/pets";
+import { parseAllergens } from "../../../../lib/domain/allergies";
+import type { Animal } from "../../../../lib/domain/animalParts";
+import { AllergenPicker } from "../../../../lib/ui/AllergenPicker";
+import { RadioGroup } from "../../../../lib/ui/RadioGroup";
 import {
   calculateBarf,
   parseCompositionOverride,
@@ -18,7 +27,6 @@ import { Card } from "../../../../lib/ui/Card";
 import { Field, Input } from "../../../../lib/ui/Field";
 import { PhotoField } from "../../../../lib/ui/PhotoField";
 import { PortionSlider } from "../../../../lib/ui/PortionSlider";
-import { SegmentedControl } from "../../../../lib/ui/SegmentedControl";
 import { useTranslation } from "react-i18next";
 
 type Activity = "sedentary" | "moderate" | "active";
@@ -52,6 +60,18 @@ export default function EditPet() {
   const [hasVeggies, setHasVeggies] = useState(true);
   const [photoUri, setPhotoUri] = useState<string | null>(null);
   const [percentOverride, setPercentOverride] = useState<number | null>(null);
+  const [allergens, setAllergens] = useState<Animal[]>([]);
+
+  const storedAllergies = useQuery({
+    queryKey: ["allergies", petId],
+    queryFn: () => listAllergies(petId),
+    enabled: Number.isFinite(petId),
+  });
+
+  useEffect(() => {
+    if (!storedAllergies.data) return;
+    setAllergens(parseAllergens(storedAllergies.data.map((r) => r.ingredient)));
+  }, [storedAllergies.data]);
 
   useEffect(() => {
     if (!pet.data) return;
@@ -130,6 +150,9 @@ export default function EditPet() {
       // when the user saves so the slider is the single source of truth.
       dailyGramsOverride: null,
     });
+    // Rewrites the rows as animal keys, which also retires any free text saved
+    // before the pills existed.
+    await replaceAllergies(petId, allergens);
     await recomputeStock(petId);
     void qc.invalidateQueries();
     router.back();
@@ -155,28 +178,47 @@ export default function EditPet() {
           <Field label={t("pet.birthdate")}>
             <DateField value={birthdate} onChange={setBirthdate} />
           </Field>
+          {/* Same controls as onboarding: the labels outgrew a segmented control. */}
           <Field label={t("pet.activity")}>
-            <SegmentedControl
+            <RadioGroup
               value={activity}
               onChange={setActivity}
               options={[
-                { label: t("activity.sedentary"), value: "sedentary" },
-                { label: t("activity.moderate"), value: "moderate" },
-                { label: t("activity.active"), value: "active" },
+                {
+                  label: t("activity.sedentary"),
+                  description: t("activity.sedentaryHint"),
+                  value: "sedentary",
+                },
+                {
+                  label: t("activity.moderate"),
+                  description: t("activity.moderateHint"),
+                  value: "moderate",
+                },
+                {
+                  label: t("activity.active"),
+                  description: t("activity.activeHint"),
+                  value: "active",
+                },
               ]}
             />
           </Field>
-          <Field label={t("pet.weightGoal")}>
-            <SegmentedControl
+          <Field label={t("wizard2.weightGoalQuestion")}>
+            <RadioGroup
               value={goal}
               onChange={setGoal}
               options={[
-                { label: t("goal.weight_loss"), value: "weight_loss" },
                 { label: t("goal.maintain"), value: "maintain" },
+                { label: t("goal.weight_loss"), value: "weight_loss" },
                 { label: t("goal.weight_gain"), value: "weight_gain" },
               ]}
             />
           </Field>
+        </Card>
+
+        <Card className="gap-3">
+          <Text className="text-sm font-semibold text-ink">{t("recipe.allergies")}</Text>
+          <Text className="text-xs text-muted">{t("allergy.hint")}</Text>
+          <AllergenPicker value={allergens} onChange={setAllergens} />
         </Card>
 
         <Card className="gap-3">
@@ -193,9 +235,7 @@ export default function EditPet() {
         {sliderConfig && previewCalc && (
           <Card className="gap-3">
             <Text className="text-sm font-semibold text-ink">{t("pet.dailyPortion")}</Text>
-            <Text className="text-xs text-muted">
-              Drag the slider to fine-tune. The purple band is the recommended range for this pet.
-            </Text>
+            <Text className="text-xs text-muted">{t("recipe.sliderHint")}</Text>
             <PortionSlider
               value={sliderConfig.currentPercent}
               min={sliderConfig.slider.min}
@@ -206,7 +246,7 @@ export default function EditPet() {
             />
             <View className="flex-row items-end gap-2">
               <Text className="text-3xl font-bold text-ink">{previewCalc.dailyGrams}</Text>
-              <Text className="pb-1 text-sm text-muted">grams / day</Text>
+              <Text className="pb-1 text-sm text-muted">{t("portion.gramsPerDay")}</Text>
             </View>
             {percentOverride != null && (
               <Button

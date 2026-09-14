@@ -1,7 +1,7 @@
 import { FontAwesome6 } from "@expo/vector-icons";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ActivityIndicator,
   Alert,
@@ -27,9 +27,12 @@ import {
   getAnimalPart,
   partsByAnimal,
   splitForPart,
+  type Animal,
   type AnimalPart,
   type PartCategory,
 } from "../../lib/domain/animalParts";
+import { isAllergen, parseAllergens } from "../../lib/domain/allergies";
+import { listAllergies } from "../../lib/db/queries/pets";
 import { getStockUp } from "../../lib/db/queries/stockUp";
 import { recomputeStock } from "../../lib/domain/stock";
 import { isPlanFeeding } from "../../lib/domain/stockUp";
@@ -121,6 +124,13 @@ export default function PurchaseForm() {
       : activeId.data ?? null;
 
   const selectedPart = partId ? getAnimalPart(partId) ?? null : null;
+
+  const storedAllergies = useQuery({
+    queryKey: ["allergies", petId],
+    queryFn: () => listAllergies(petId!),
+    enabled: petId != null,
+  });
+  const allergens = parseAllergens((storedAllergies.data ?? []).map((r) => r.ingredient));
 
   const grams = useMemo(() => {
     const amount = parseFloat(text.replace(",", "."));
@@ -494,12 +504,41 @@ export default function PurchaseForm() {
         open={pickerOpen}
         onClose={() => setPickerOpen(false)}
         onPick={(p) => {
-          setPartId(p.id);
-          setPickerOpen(false);
+          const choose = () => {
+            setPartId(p.id);
+            setPickerOpen(false);
+          };
+          // Flag rather than forbid: a mild intolerance can mean small amounts
+          // are fine, and silently hiding products makes the list look broken.
+          if (!isAllergen(p, allergens)) return choose();
+          Alert.alert(
+            t("allergy.confirmTitle"),
+            t("allergy.confirmBody", { product: partText(p, i18n.language).label }),
+            [
+              { text: t("common.cancel"), style: "cancel" },
+              { text: t("allergy.logAnyway"), style: "destructive", onPress: choose },
+            ],
+          );
         }}
         selectedId={partId}
+        allergens={allergens}
       />
     </KeyboardAvoidingView>
+  );
+}
+
+function AllergyTag({ label }: { label: string }) {
+  return (
+    <View
+      style={{
+        borderRadius: 999,
+        backgroundColor: colors.dangerBg,
+        paddingHorizontal: 8,
+        paddingVertical: 2,
+      }}
+    >
+      <Text style={{ fontSize: 11, fontWeight: "700", color: colors.danger }}>{label}</Text>
+    </View>
   );
 }
 
@@ -520,11 +559,13 @@ function PartPicker({
   onClose,
   onPick,
   selectedId,
+  allergens,
 }: {
   open: boolean;
   onClose: () => void;
   onPick: (p: AnimalPart) => void;
   selectedId: string | null;
+  allergens: Animal[];
 }) {
   const { t, i18n } = useTranslation();
   const animals = animalLabels(t);
@@ -558,7 +599,7 @@ function PartPicker({
     <Modal visible={open} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <View className="flex-1 bg-bg">
         <View className="flex-row items-center justify-between border-b border-border px-4 py-3">
-          <Text className="text-base font-semibold text-ink">Product</Text>
+          <Text className="text-base font-semibold text-ink">{t("purchase.product")}</Text>
           <TouchableOpacity onPress={onClose} activeOpacity={0.7}>
             <Text className="text-brand font-semibold">{t("purchase.close")}</Text>
           </TouchableOpacity>
@@ -581,9 +622,10 @@ function PartPicker({
                   onPress={() => toggle(animal)}
                   className="flex-row items-center justify-between px-4 py-3"
                 >
-                  <Text className="text-base font-semibold text-ink">
-                    {animals[animal]}
-                  </Text>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                    <Text className="text-base font-semibold text-ink">{animals[animal]}</Text>
+                    {allergens.includes(animal) && <AllergyTag label={t("allergy.flag")} />}
+                  </View>
                   <Text className="text-lg text-muted" style={{ transform: [{ rotate: isOpen ? "90deg" : "0deg" }] }}>
                     ›
                   </Text>
@@ -615,9 +657,21 @@ function PartPicker({
                                       "px-4 py-3 " + (idx > 0 ? "border-t border-border" : "")
                                     }
                                   >
-                                    <Text className="text-sm text-ink">
-                                      {partText(p, i18n.language).label}
-                                    </Text>
+                                    <View
+                                      style={{
+                                        flexDirection: "row",
+                                        alignItems: "center",
+                                        justifyContent: "space-between",
+                                        gap: 8,
+                                      }}
+                                    >
+                                      <Text className="text-sm text-ink" style={{ flex: 1 }}>
+                                        {partText(p, i18n.language).label}
+                                      </Text>
+                                      {isAllergen(p, allergens) && (
+                                        <AllergyTag label={t("allergy.flag")} />
+                                      )}
+                                    </View>
                                     {partText(p, i18n.language).note ? (
                                       <Text className="text-xs text-muted">
                                         {partText(p, i18n.language).note}

@@ -159,7 +159,7 @@ const en = {
       "Calculate raw-diet portions, plan your stock-ups, and keep track of what you've bought — all on-device.",
     whatWeSetUp: "What we'll set up",
     bulletBasics: "Your pet's basics — weight, age, activity level",
-    bulletDiet: "Diet preferences — bones, veggies, allergies, proteins",
+    bulletDiet: "Diet preferences — bones, veggies, allergies",
     bulletPortion: "A daily portion + a 3-day low-stock reminder",
     addFirstPet: "Add my first pet",
     disclaimer:
@@ -286,9 +286,6 @@ const en = {
     bonesHint: "If off, the bone share rolls into muscle meat.",
     vegHint: "If off, the veg share rolls into muscle meat.",
     anyAllergies: "Any allergies?",
-    addIngredient: "Add an ingredient",
-    addIngredientHint: "Press + to add. Skip if none.",
-    allergyPlaceholder: "e.g. chicken",
     noAllergiesContinue: "No allergies, continue",
     dailyRecipe: "Daily recipe",
     gramsPerDay: "{{grams}} g/day",
@@ -332,6 +329,13 @@ const en = {
   },
   today2: {
     addPurchase: "Add a purchase",
+  },
+  allergy: {
+    hint: "Tick the proteins your pet is allergic to — we'll flag them when you log a purchase.",
+    flag: "Allergy",
+    confirmTitle: "On the allergy list",
+    confirmBody: "{{product}} comes from an animal your pet is allergic to. Log it anyway?",
+    logAnyway: "Log anyway",
   },
 };
 

@@ -22,6 +22,9 @@ import { PortionSlider } from "../../../lib/ui/PortionSlider";
 import { RecipeEditor } from "../../../lib/ui/RecipeEditor";
 import { SegmentedControl } from "../../../lib/ui/SegmentedControl";
 import { RadioGroup } from "../../../lib/ui/RadioGroup";
+import { AllergenPicker } from "../../../lib/ui/AllergenPicker";
+import { parseAllergens } from "../../../lib/domain/allergies";
+import { animalLabels } from "../../../lib/i18n/labels";
 import { useTranslation } from "react-i18next";
 const STEPS = ["name", "weight", "age", "diet", "allergies", "review"] as const;
 type Step = (typeof STEPS)[number];
@@ -312,49 +315,16 @@ function DietStep({ onNext }: { onNext: () => void }) {
 
 function AllergiesStep({ onNext }: { onNext: () => void }) {
   const { t } = useTranslation();
-  const allergies = useOnboardingStore((s) => s.allergies);
+  const stored = useOnboardingStore((s) => s.allergies);
   const setAllergies = useOnboardingStore((s) => s.setAllergies);
-  const [text, setText] = useState("");
-  const trimmed = text.trim().toLowerCase();
-  const canAdd = trimmed.length > 0 && !allergies.includes(trimmed);
+  // Stored as animal keys; parsing also recovers anything typed before pills existed.
+  const allergies = parseAllergens(stored);
 
   return (
     <View className="gap-6">
       <Text className="text-2xl font-bold text-ink">{t("wizard.anyAllergies")}</Text>
-      <Field label={t("wizard.addIngredient")} hint={t("wizard.addIngredientHint")}>
-        <View className="flex-row gap-2">
-          <Input
-            value={text}
-            onChangeText={setText}
-            placeholder={t("wizard.allergyPlaceholder")}
-            className="flex-1"
-          />
-          <Button
-            label="+"
-            // Nothing to add until something is typed, and nothing to add twice.
-            variant={canAdd ? "primary" : "secondary"}
-            disabled={!canAdd}
-            onPress={() => {
-              setAllergies([...allergies, text.trim().toLowerCase()]);
-              setText("");
-            }}
-            className="w-14"
-          />
-        </View>
-      </Field>
-      <View className="flex-row flex-wrap gap-2">
-        {allergies.map((a) => (
-          <View key={a} className="flex-row items-center gap-2 rounded-full bg-bad/10 px-3 py-1.5">
-            <Text className="text-xs font-semibold text-bad">{a}</Text>
-            <Text
-              className="text-xs text-bad"
-              onPress={() => setAllergies(allergies.filter((x) => x !== a))}
-            >
-              ×
-            </Text>
-          </View>
-        ))}
-      </View>
+      <Text className="text-sm text-muted">{t("allergy.hint")}</Text>
+      <AllergenPicker value={allergies} onChange={setAllergies} />
       <View className="flex-1" />
       <Button label={allergies.length ? t("wizard.continue") : t("wizard.noAllergiesContinue")} onPress={onNext} />
     </View>
@@ -432,7 +402,9 @@ function ReviewStep() {
             : null,
           notes: null,
         },
-        { allergyList: draft.allergies },
+        // Normalised to animal keys on the way in, so the database only ever
+        // holds values the product picker can match.
+        { allergyList: parseAllergens(draft.allergies) },
       );
       await updateSettings({ activePetId: petId });
       reset();
@@ -507,11 +479,14 @@ function ReviewStep() {
         </Card>
       )}
 
-      {draft.allergies.length > 0 && (
+      {parseAllergens(draft.allergies).length > 0 && (
         <Card className="gap-2">
           <Text className="text-sm font-semibold text-ink">{t("recipe.allergies")}</Text>
           <View className="flex-row flex-wrap gap-2">
-            {draft.allergies.map((a) => <Pill key={a} label={a} tone="bad" />)}
+            {/* Stored keys are "chicken"; the reader should see "Kurczak". */}
+            {parseAllergens(draft.allergies).map((a) => (
+              <Pill key={a} label={animalLabels(t)[a]} tone="bad" />
+            ))}
           </View>
         </Card>
       )}

@@ -163,7 +163,7 @@ const pl = {
       "Wylicz porcje surowej diety, zaplanuj zakupy i miej pod kontrolą to, co kupiłeś — wszystko na tym urządzeniu.",
     whatWeSetUp: "Co ustawimy",
     bulletBasics: "Podstawy zwierzaka — waga, wiek, poziom aktywności",
-    bulletDiet: "Preferencje diety — kości, warzywa, alergie, białka",
+    bulletDiet: "Preferencje diety — kości, warzywa, alergie",
     bulletPortion: "Dzienna porcja i przypomnienie na 3 dni przed końcem zapasu",
     addFirstPet: "Dodaj pierwszego zwierzaka",
     disclaimer:
@@ -292,9 +292,6 @@ const pl = {
     bonesHint: "Jeśli wyłączone, udział kości przechodzi na mięso.",
     vegHint: "Jeśli wyłączone, udział warzyw przechodzi na mięso.",
     anyAllergies: "Jakieś alergie?",
-    addIngredient: "Dodaj składnik",
-    addIngredientHint: "Naciśnij +, aby dodać. Pomiń, jeśli nie ma żadnych.",
-    allergyPlaceholder: "np. kurczak",
     noAllergiesContinue: "Brak alergii, dalej",
     dailyRecipe: "Dzienny przepis",
     gramsPerDay: "{{grams}} g dziennie",
@@ -338,6 +335,13 @@ const pl = {
   },
   today2: {
     addPurchase: "Dodaj zakup",
+  },
+  allergy: {
+    hint: "Zaznacz białka, na które pupil jest uczulony — oznaczymy je przy dodawaniu zakupów.",
+    flag: "Alergia",
+    confirmTitle: "Na liście alergii",
+    confirmBody: "{{product}} pochodzi od zwierzęcia, na które pupil jest uczulony. Dodać mimo to?",
+    logAnyway: "Dodaj mimo to",
   },
 };
 

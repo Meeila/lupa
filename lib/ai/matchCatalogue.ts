@@ -100,6 +100,11 @@ export type CatalogueMatch = {
   note: string;
 };
 
+/** Which catalogue animal a free-text word refers to, if any ("kurczak" → chicken). */
+export function animalFromText(text: string): AnimalPart["animal"] | null {
+  return findTerm(normalise(text), ANIMAL_TERMS);
+}
+
 function findTerm<T>(haystack: string, terms: [string, T][]): T | null {
   for (const [term, value] of terms) {
     if (haystack.includes(term)) return value;
