@@ -27,7 +27,7 @@ type OnboardingState = OnboardingDraft & {
 };
 
 const empty: OnboardingDraft = {
-  pet: { weightUnit: "kg", activityLevel: "moderate", neutered: false },
+  pet: { weightUnit: "kg", activityLevel: "moderate", weightGoal: "maintain", neutered: false },
   profile: {
     feedsBones: true,
     hasVeggies: true,

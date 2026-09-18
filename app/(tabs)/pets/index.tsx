@@ -146,6 +146,7 @@ function PetRow({ pet }: { pet: PetWithProfile }) {
         weightG: pet.weightG,
         birthdate: pet.birthdate,
         activityLevel: pet.activityLevel,
+        weightGoal: pet.weightGoal,
         feedsBones: pet.profile.feedsBones,
         hasVeggies: pet.profile.hasVeggies,
         override: pet.profile.dailyGramsOverride,

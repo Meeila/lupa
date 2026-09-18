@@ -17,6 +17,7 @@ const en = {
     grams: "g",
     kilograms: "kg",
     pounds: "lb",
+    loading: "Loading…",
   },
   tabs: {
     today: "Today",
@@ -38,6 +39,7 @@ const en = {
     nutrientA11y: "{{grams}} grams {{label}}",
   },
   profile: {
+    reminderTimeTitle: "Reminder time",
     yourPets: "Your pets",
     noPets: "No pets yet.",
     settings: "Settings",
@@ -195,6 +197,8 @@ const en = {
     stockUp: "Stock-up",
   },
   stockUp: {
+    kicker_one: "Stock-up · {{count}} day",
+    kicker_other: "Stock-up · {{count}} days",
     titleNew: "Plan a stock-up",
     titleEdit: "Edit stock-up",
     createFailed: "Couldn't create plan",
@@ -265,6 +269,8 @@ const en = {
     weight_loss: "Lose weight",
     maintain: "Maintain weight",
     weight_gain: "Gain weight",
+    short_weight_loss: "weight loss",
+    short_weight_gain: "weight gain",
   },
   wizard: {
     whoAreWeFeeding: "Who are we feeding?",
@@ -280,8 +286,6 @@ const en = {
     positiveNumber: "Enter a positive number",
     ageAndLifestyle: "Age & lifestyle",
     activityLevel: "Activity level",
-    neuteredField: "Neutered / spayed",
-    neuteredLabel: "Neutered or spayed",
     dietPreferences: "Diet preferences",
     firstTimeRaw: "First time on raw",
     firstTimeRawHint: "We'll add gentler ramp-up suggestions later.",

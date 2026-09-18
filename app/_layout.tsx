@@ -80,6 +80,9 @@ export default function RootLayout() {
             screenOptions={{
               headerStyle: { backgroundColor: colors.bg },
               headerShadowVisible: false,
+              // iOS labels the back button with the previous screen's title,
+              // which for anything opened from a tab is the route group "(tabs)".
+              headerBackButtonDisplayMode: "minimal",
               contentStyle: { backgroundColor: colors.bg },
             }}
           >

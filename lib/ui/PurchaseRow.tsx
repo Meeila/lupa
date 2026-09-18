@@ -1,4 +1,5 @@
 import { formatDate } from "../i18n/dates";
+import { formatKg } from "../i18n/numbers";
 import { useRef } from "react";
 import { Alert, Text, TouchableOpacity, View } from "react-native";
 import ReanimatedSwipeable, {
@@ -72,7 +73,7 @@ export function PurchaseRow({
               marginRight: 8,
             }}
           >
-            <Text style={{ color: "#fff", fontWeight: "600" }}>Edit</Text>
+            <Text style={{ color: "#fff", fontWeight: "600" }}>{t("common.edit")}</Text>
           </TouchableOpacity>
           <TouchableOpacity
             activeOpacity={0.8}
@@ -85,7 +86,7 @@ export function PurchaseRow({
               justifyContent: "center",
             }}
           >
-            <Text style={{ color: colors.danger, fontWeight: "600" }}>Delete</Text>
+            <Text style={{ color: colors.danger, fontWeight: "600" }}>{t("common.delete")}</Text>
           </TouchableOpacity>
         </View>
       )}
@@ -100,7 +101,7 @@ export function PurchaseRow({
           </Text>
         </View>
         <Text className="text-base font-semibold text-ink">
-          {(purchase.grams / 1000).toFixed(2)} kg
+          {formatKg(purchase.grams)} kg
         </Text>
       </Card>
     </ReanimatedSwipeable>

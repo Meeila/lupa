@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { PanResponder, Text, View } from "react-native";
 import colors from "./colors";
 import { useTranslation } from "react-i18next";
+import { formatNumber } from "../i18n/numbers";
 
 type Props = {
   value: number;
@@ -96,7 +97,7 @@ export function PortionSlider({
   const thumbCenter = positionFor(clamp(value, min, max));
 
   const inBand = value >= recommendedMin && value <= recommendedMax;
-  const pctLabel = (value * 100).toFixed(1) + "%";
+  const pctLabel = formatNumber(value * 100, 1) + "%";
 
   return (
     <View style={{ gap: 12 }}>
@@ -168,14 +169,14 @@ export function PortionSlider({
       </View>
 
       <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-        <Text style={{ fontSize: 11, color: colors.muted }}>{(min * 100).toFixed(1)}%</Text>
+        <Text style={{ fontSize: 11, color: colors.muted }}>{formatNumber(min * 100, 1)}%</Text>
         <Text style={{ fontSize: 11, color: colors.brand, fontWeight: "600" }}>
           {t("recipe.recommendedRange", {
-            min: (recommendedMin * 100).toFixed(1),
-            max: (recommendedMax * 100).toFixed(1),
+            min: formatNumber(recommendedMin * 100, 1),
+            max: formatNumber(recommendedMax * 100, 1),
           })}
         </Text>
-        <Text style={{ fontSize: 11, color: colors.muted }}>{(max * 100).toFixed(1)}%</Text>
+        <Text style={{ fontSize: 11, color: colors.muted }}>{formatNumber(max * 100, 1)}%</Text>
       </View>
     </View>
   );

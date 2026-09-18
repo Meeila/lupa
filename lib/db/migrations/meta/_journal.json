@@ -85,6 +85,13 @@
       "when": 1788980167893,
       "tag": "0011_useful_thena",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1789746833814,
+      "tag": "0012_split_weight_goal",
+      "breakpoints": true
     }
   ]
 }

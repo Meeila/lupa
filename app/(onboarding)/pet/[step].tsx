@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, Switch, Text, View } from "react-native";
+import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Switch, Text, View } from "react-native";
 
 import { createPetWithProfile } from "../../../lib/db/queries/pets";
 import { getSettings, updateSettings } from "../../../lib/db/queries/settings";
@@ -26,6 +26,7 @@ import { AllergenPicker } from "../../../lib/ui/AllergenPicker";
 import { parseAllergens } from "../../../lib/domain/allergies";
 import { animalLabels } from "../../../lib/i18n/labels";
 import { useTranslation } from "react-i18next";
+import { formatNumber } from "../../../lib/i18n/numbers";
 const STEPS = ["name", "weight", "age", "diet", "allergies", "review"] as const;
 type Step = (typeof STEPS)[number];
 
@@ -183,33 +184,11 @@ function WeightStep({ onNext }: { onNext: () => void }) {
   );
 }
 
-type Activity = "sedentary" | "moderate" | "active";
-type WeightGoal = "maintain" | "weight_loss" | "weight_gain";
-
-function decomposeActivity(raw: string | undefined): { activity: Activity; goal: WeightGoal } {
-  if (raw === "weight_loss" || raw === "weight_gain") {
-    return { activity: "moderate", goal: raw };
-  }
-  if (raw === "sedentary" || raw === "active") {
-    return { activity: raw, goal: "maintain" };
-  }
-  return { activity: "moderate", goal: "maintain" };
-}
-
-function composeActivity(activity: Activity, goal: WeightGoal): Activity | "weight_loss" | "weight_gain" {
-  return goal === "maintain" ? activity : goal;
-}
-
 function AgeStep({ onNext }: { onNext: () => void }) {
   const { t } = useTranslation();
   const pet = useOnboardingStore((s) => s.pet);
   const setPet = useOnboardingStore((s) => s.setPet);
   const [error, setError] = useState<string | undefined>();
-
-  const { activity, goal } = decomposeActivity(pet.activityLevel);
-
-  const setActivity = (v: Activity) => setPet({ activityLevel: composeActivity(v, goal) });
-  const setGoal = (v: WeightGoal) => setPet({ activityLevel: composeActivity(activity, v) });
 
   return (
     <View className="gap-6">
@@ -225,8 +204,8 @@ function AgeStep({ onNext }: { onNext: () => void }) {
       </Field>
       <Field label={t("wizard.activityLevel")}>
         <RadioGroup
-          value={activity}
-          onChange={setActivity}
+          value={pet.activityLevel ?? "moderate"}
+          onChange={(v) => setPet({ activityLevel: v })}
           options={[
             {
               label: t("activity.sedentary"),
@@ -248,23 +227,14 @@ function AgeStep({ onNext }: { onNext: () => void }) {
       </Field>
       <Field label={t("wizard2.weightGoalQuestion")}>
         <RadioGroup
-          value={goal}
-          onChange={setGoal}
+          value={pet.weightGoal ?? "maintain"}
+          onChange={(v) => setPet({ weightGoal: v })}
           options={[
             { label: t("goal.maintain"), value: "maintain" },
             { label: t("goal.weight_loss"), value: "weight_loss" },
             { label: t("goal.weight_gain"), value: "weight_gain" },
           ]}
         />
-      </Field>
-      <Field label={t("wizard.neuteredField")}>
-        <View className="flex-row items-center justify-between rounded-2xl border border-border bg-card px-4 py-3">
-          <Text className="text-sm text-ink">{t("wizard.neuteredLabel")}</Text>
-          <Switch
-            value={pet.neutered ?? false}
-            onValueChange={(v) => setPet({ neutered: v })}
-          />
-        </View>
       </Field>
       <View className="flex-1" />
       <Button
@@ -345,6 +315,7 @@ function ReviewStep() {
       weightG: draft.pet.weightG,
       birthdate: draft.pet.birthdate,
       activityLevel: draft.pet.activityLevel ?? "moderate",
+      weightGoal: draft.pet.weightGoal ?? "maintain",
       feedsBones: draft.profile.feedsBones ?? true,
       hasVeggies: draft.profile.hasVeggies ?? true,
       percentOverride: draft.profile.percentOverride,
@@ -387,6 +358,7 @@ function ReviewStep() {
           weightUnit: draft.pet.weightUnit ?? "kg",
           birthdate: draft.pet.birthdate,
           activityLevel: draft.pet.activityLevel ?? "moderate",
+          weightGoal: draft.pet.weightGoal ?? "maintain",
           neutered: draft.pet.neutered ?? false,
           photoUri: draft.pet.photoUri ?? null,
         },
@@ -431,7 +403,7 @@ function ReviewStep() {
               {t("wizard.gramsPerDay", { grams: calc.dailyGrams })}
             </Text>
             <Text className="text-xs text-muted">
-              {t("recipe.percentValue", { pct: (calc.percent * 100).toFixed(1) })}
+              {t("recipe.percentValue", { pct: formatNumber(calc.percent * 100, 1) })}
               {calc.isPuppy ? t("recipe.puppyBand") : ""}
             </Text>
           </View>
@@ -507,14 +479,21 @@ function ToggleRow({
   value: boolean;
   onChange: (v: boolean) => void;
 }) {
+  // The whole row toggles, not just the switch — testers tapped the label and
+  // concluded the field was dead.
   return (
-    <View className="flex-row items-center justify-between rounded-2xl border border-border bg-card px-4 py-3">
+    <Pressable
+      onPress={() => onChange(!value)}
+      accessibilityRole="switch"
+      accessibilityState={{ checked: value }}
+      className="flex-row items-center justify-between rounded-2xl border border-border bg-card px-4 py-3"
+    >
       <View className="flex-1 pr-3">
         <Text className="text-sm font-medium text-ink">{label}</Text>
         {hint ? <Text className="text-xs text-muted">{hint}</Text> : null}
       </View>
       <Switch value={value} onValueChange={onChange} />
-    </View>
+    </Pressable>
   );
 }
 

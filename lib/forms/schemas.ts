@@ -2,13 +2,8 @@ import { z } from "zod";
 
 export const speciesSchema = z.enum(["dog", "cat"]);
 export const weightUnitSchema = z.enum(["kg", "lb"]);
-export const activityLevelSchema = z.enum([
-  "sedentary",
-  "moderate",
-  "active",
-  "weight_loss",
-  "weight_gain",
-]);
+export const activityLevelSchema = z.enum(["sedentary", "moderate", "active"]);
+export const weightGoalSchema = z.enum(["maintain", "weight_loss", "weight_gain"]);
 export const stanceSchema = z.enum(["prefer", "avoid"]);
 
 export const petSchema = z.object({
@@ -20,6 +15,7 @@ export const petSchema = z.object({
   weightG: z.number().int().positive().max(150_000),
   weightUnit: weightUnitSchema,
   activityLevel: activityLevelSchema,
+  weightGoal: weightGoalSchema,
   neutered: z.boolean(),
   photoUri: z.string().nullable().optional(),
 });

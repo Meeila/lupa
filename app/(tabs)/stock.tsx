@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatDate } from "../../lib/i18n/dates";
+import { formatKg } from "../../lib/i18n/numbers";
 import { ActivityIndicator, FlatList, Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -167,7 +168,7 @@ function PlanCard({
             {range
               ? `${formatDate(range.from, "dayMonth")} → ${formatDate(range.to, "dayMonth")}`
               : t("stock.createdOn", { date: formatDate(plan.createdAt, "dayMonth") })}{" "}
-            · {t("stock.targetKg", { kg: (totalTarget / 1000).toFixed(2) })}
+            · {t("stock.targetKg", { kg: formatKg(totalTarget) })}
           </Text>
           <View className="mt-1 h-2 overflow-hidden rounded-full bg-border">
             <View
@@ -180,8 +181,8 @@ function PlanCard({
           </View>
           <Text className="text-xs text-muted">
             {t("stock.progressKg", {
-              current: (totalCurrent / 1000).toFixed(2),
-              target: (totalTarget / 1000).toFixed(2),
+              current: formatKg(totalCurrent),
+              target: formatKg(totalTarget),
             })}
           </Text>
         </Card>

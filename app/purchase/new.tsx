@@ -267,7 +267,7 @@ export default function PurchaseForm() {
       <>
         <Stack.Screen options={{ title: isEditing ? t("purchase.titleEdit") : t("purchase.titleNew") }} />
         <View className="flex-1 items-center justify-center bg-bg">
-          <Text className="text-sm text-muted">Loading…</Text>
+          <Text className="text-sm text-muted">{t("common.loading")}</Text>
         </View>
       </>
     );

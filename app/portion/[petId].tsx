@@ -41,6 +41,7 @@ export default function EditPortion() {
       weightG: pet.data.weightG,
       birthdate: pet.data.birthdate,
       activityLevel: pet.data.activityLevel,
+      weightGoal: pet.data.weightGoal,
       feedsBones: pet.data.profile.feedsBones,
       hasVeggies: pet.data.profile.hasVeggies,
       override: pet.data.profile.dailyGramsOverride,

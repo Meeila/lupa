@@ -8,11 +8,13 @@ export const pets = sqliteTable("pets", {
   birthdate: text("birthdate").notNull(),
   weightG: integer("weight_g").notNull(),
   weightUnit: text("weight_unit", { enum: ["kg", "lb"] }).notNull().default("kg"),
-  activityLevel: text("activity_level", {
-    enum: ["sedentary", "moderate", "active", "weight_loss", "weight_gain"],
-  })
+  activityLevel: text("activity_level", { enum: ["sedentary", "moderate", "active"] })
     .notNull()
     .default("moderate"),
+  /** Split out of activity_level by migration 0012, which moved old goal values here. */
+  weightGoal: text("weight_goal", { enum: ["maintain", "weight_loss", "weight_gain"] })
+    .notNull()
+    .default("maintain"),
   neutered: integer("neutered", { mode: "boolean" }).notNull().default(false),
   photoUri: text("photo_uri"),
   createdAt: integer("created_at", { mode: "timestamp_ms" })

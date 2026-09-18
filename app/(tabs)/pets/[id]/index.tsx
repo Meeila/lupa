@@ -9,6 +9,7 @@ import { componentLabels } from "../../../../lib/i18n/labels";
 import { usePet } from "../../../../lib/hooks/usePets";
 import { useDaysLeft } from "../../../../lib/hooks/useDaysLeft";
 import { formatDate } from "../../../../lib/i18n/dates";
+import { formatKg } from "../../../../lib/i18n/numbers";
 import { parseISO } from "date-fns";
 import { Button } from "../../../../lib/ui/Button";
 import { Card } from "../../../../lib/ui/Card";
@@ -32,6 +33,7 @@ export default function PetDetail() {
       weightG: pet.data.weightG,
       birthdate: pet.data.birthdate,
       activityLevel: pet.data.activityLevel,
+      weightGoal: pet.data.weightGoal,
       feedsBones: pet.data.profile.feedsBones,
       hasVeggies: pet.data.profile.hasVeggies,
       override: pet.data.profile.dailyGramsOverride,
@@ -56,13 +58,12 @@ export default function PetDetail() {
         <Text className="text-3xl font-bold text-ink">{data.name}</Text>
         <Text className="text-sm text-muted">
           {t("petDetail.summary", {
-            kg: (data.weightG / 1000).toFixed(1),
-            // The stored enum folds weight goals into activity, so it maps onto
-            // whichever label set actually names it — never the raw "weight_loss".
+            kg: formatKg(data.weightG, 1),
+            // A goal other than "maintain" is worth naming next to the activity.
             activity:
-              data.activityLevel === "weight_loss" || data.activityLevel === "weight_gain"
-                ? t(`goal.${data.activityLevel}`)
-                : t(`activity.${data.activityLevel}`),
+              data.weightGoal === "maintain"
+                ? t(`activity.${data.activityLevel}`)
+                : `${t(`activity.${data.activityLevel}`)}, ${t(`goal.short_${data.weightGoal}`)}`,
             date: formatDate(parseISO(data.birthdate), "longDate"),
           })}
         </Text>

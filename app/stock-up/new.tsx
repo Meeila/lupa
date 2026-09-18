@@ -48,6 +48,7 @@ import colors from "../../lib/ui/colors";
 import { useTranslation } from "react-i18next";
 import { rowLabels } from "../../lib/i18n/labels";
 import { formatDate } from "../../lib/i18n/dates";
+import { formatKg } from "../../lib/i18n/numbers";
 import {
   markOutline,
   markRange,
@@ -161,6 +162,7 @@ export default function NewStockUp() {
       weightG: pet.data.weightG,
       birthdate: pet.data.birthdate,
       activityLevel: pet.data.activityLevel,
+      weightGoal: pet.data.weightGoal,
       feedsBones: pet.data.profile.feedsBones,
       hasVeggies: pet.data.profile.hasVeggies,
       override: pet.data.profile.dailyGramsOverride,
@@ -293,7 +295,7 @@ export default function NewStockUp() {
           <Card className="gap-3">
             <View className="flex-row items-end gap-2">
               <Text className="text-3xl font-bold text-ink">
-                {(preview.totalG / 1000).toFixed(2)}
+                {formatKg(preview.totalG)}
               </Text>
               <Text className="pb-1 text-sm text-muted">{t("stockUp.kgTotalTarget")}</Text>
             </View>

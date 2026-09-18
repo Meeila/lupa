@@ -13,6 +13,7 @@ const pl = {
     grams: "g",
     kilograms: "kg",
     pounds: "lb",
+    loading: "Ładowanie…",
   },
   tabs: {
     today: "Dziś",
@@ -39,6 +40,7 @@ const pl = {
     nutrientA11y: "{{grams}} gramów {{label}}",
   },
   profile: {
+    reminderTimeTitle: "Godzina przypomnienia",
     yourPets: "Twoje zwierzaki",
     noPets: "Nie masz jeszcze żadnego zwierzaka.",
     settings: "Ustawienia",
@@ -198,6 +200,10 @@ const pl = {
     stockUp: "Zapas",
   },
   stockUp: {
+    kicker_one: "Plan zakupów · {{count}} dzień",
+    kicker_few: "Plan zakupów · {{count}} dni",
+    kicker_many: "Plan zakupów · {{count}} dni",
+    kicker_other: "Plan zakupów · {{count}} dnia",
     titleNew: "Zaplanuj zakupy",
     titleEdit: "Edytuj plan zakupów",
     createFailed: "Nie udało się utworzyć planu",
@@ -270,6 +276,8 @@ const pl = {
     weight_loss: "Schudnąć",
     maintain: "Utrzymać wagę",
     weight_gain: "Przybrać na masie",
+    short_weight_loss: "odchudzanie",
+    short_weight_gain: "przybieranie na masie",
   },
   wizard: {
     whoAreWeFeeding: "Kogo karmimy?",
@@ -285,8 +293,6 @@ const pl = {
     positiveNumber: "Podaj liczbę większą od zera",
     ageAndLifestyle: "Wiek i tryb życia",
     activityLevel: "Poziom aktywności",
-    neuteredField: "Sterylizacja / kastracja",
-    neuteredLabel: "Po sterylizacji lub kastracji",
     dietPreferences: "Preferencje diety",
     firstTimeRaw: "Pierwszy raz na surowym",
     firstTimeRawHint: "Łagodniejsze wskazówki na start dodamy później.",

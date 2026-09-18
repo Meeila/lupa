@@ -3,7 +3,8 @@ import DateTimePicker, {
 } from "@react-native-community/datetimepicker";
 import { useTranslation } from "react-i18next";
 import { useMemo, useState } from "react";
-import { Modal, Platform, Pressable, Text, TouchableOpacity, View } from "react-native";
+import { Modal, Pressable, Text, TouchableOpacity, View } from "react-native";
+import colors from "./colors";
 
 type Props = {
   /** Hour of day, 0–23. */
@@ -62,7 +63,7 @@ export function TimeField({ hour, onChange }: Props) {
             onPress={(e) => e.stopPropagation()}
             style={{
               marginTop: "auto",
-              backgroundColor: "#ffffff",
+              backgroundColor: colors.card,
               borderTopLeftRadius: 24,
               borderTopRightRadius: 24,
               paddingBottom: 16,
@@ -76,17 +77,17 @@ export function TimeField({ hour, onChange }: Props) {
                 paddingHorizontal: 16,
                 paddingVertical: 12,
                 borderBottomWidth: 1,
-                borderBottomColor: "#e5e5e5",
+                borderBottomColor: colors.border,
               }}
             >
               <TouchableOpacity activeOpacity={0.7} onPress={cancel}>
-                <Text style={{ fontSize: 16, color: "#737373" }}>{t("common.cancel")}</Text>
+                <Text style={{ fontSize: 16, color: colors.muted }}>{t("common.cancel")}</Text>
               </TouchableOpacity>
-              <Text style={{ fontSize: 16, fontWeight: "600", color: "#171717" }}>
-                Reminder time
+              <Text style={{ fontSize: 16, fontWeight: "600", color: colors.ink }}>
+                {t("profile.reminderTimeTitle")}
               </Text>
               <TouchableOpacity activeOpacity={0.7} onPress={confirm}>
-                <Text style={{ fontSize: 16, fontWeight: "600", color: "#7c3aed" }}>{t("common.done")}</Text>
+                <Text style={{ fontSize: 16, fontWeight: "600", color: colors.brand }}>{t("common.done")}</Text>
               </TouchableOpacity>
             </View>
             <DateTimePicker
@@ -94,7 +95,11 @@ export function TimeField({ hour, onChange }: Props) {
               value={draft}
               mode="time"
               minuteInterval={30}
-              display={Platform.OS === "ios" ? "spinner" : "spinner"}
+              display="spinner"
+              // The sheet is always light; without these the spinner follows
+              // the phone's dark mode and draws white text on white.
+              themeVariant="light"
+              textColor={colors.ink}
               onChange={handleChange}
               style={{ alignSelf: "stretch" }}
             />

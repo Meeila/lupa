@@ -1,10 +1,6 @@
 export type Species = "dog" | "cat";
-export type ActivityLevel =
-  | "sedentary"
-  | "moderate"
-  | "active"
-  | "weight_loss"
-  | "weight_gain";
+export type ActivityLevel = "sedentary" | "moderate" | "active";
+export type WeightGoal = "maintain" | "weight_loss" | "weight_gain";
 
 export type Component =
   | "muscle"
@@ -21,6 +17,8 @@ export type CalcInput = {
   weightG: number;
   birthdate: string;
   activityLevel: ActivityLevel;
+  /** Adults only — puppies and kittens are fed for growth whatever the goal. */
+  weightGoal?: WeightGoal;
   feedsBones: boolean;
   hasVeggies: boolean;
   /** Manual gram override — takes precedence over everything else. */
@@ -97,26 +95,43 @@ export function dailyPercentFor(input: Omit<CalcInput, "feedsBones" | "hasVeggie
     if (months < 6) return { percent: 0.07, isPuppy: true, months };
     if (months < 8) return { percent: 0.05, isPuppy: true, months };
     if (months < 12) return { percent: 0.035, isPuppy: true, months };
-    const adult: Record<ActivityLevel, number> = {
-      sedentary: 0.02,
-      moderate: 0.025,
-      active: 0.03,
-      weight_loss: 0.015,
-      weight_gain: 0.04,
-    };
-    return { percent: adult[input.activityLevel], isPuppy: false, months };
+    return { percent: adultPercent("dog", input), isPuppy: false, months };
   }
 
   // cat
   if (months < 12) return { percent: 0.06, isPuppy: true, months };
-  const adultCat: Record<ActivityLevel, number> = {
-    sedentary: 0.02,
-    moderate: 0.03,
-    active: 0.04,
-    weight_loss: 0.02,
-    weight_gain: 0.04,
-  };
-  return { percent: adultCat[input.activityLevel], isPuppy: false, months };
+  return { percent: adultPercent("cat", input), isPuppy: false, months };
+}
+
+/**
+ * Adult daily share of bodyweight: activity sets the base, the weight goal
+ * shifts it. The shifts are the ones moderate activity has always used
+ * (dog 2.5% → 1.5% / 4%, cat 3% → 2% / 4%), applied to every activity level
+ * and held inside the recommended adult band, so a low-activity dog on a diet
+ * never drops below 1.5%.
+ */
+const ADULT_BASE: Record<Species, Record<ActivityLevel, number>> = {
+  dog: { sedentary: 0.02, moderate: 0.025, active: 0.03 },
+  cat: { sedentary: 0.02, moderate: 0.03, active: 0.04 },
+};
+const GOAL_SHIFT: Record<Species, Record<WeightGoal, number>> = {
+  dog: { maintain: 0, weight_loss: -0.01, weight_gain: 0.015 },
+  cat: { maintain: 0, weight_loss: -0.01, weight_gain: 0.01 },
+};
+const ADULT_BAND: Record<Species, { min: number; max: number }> = {
+  dog: { min: 0.015, max: 0.04 },
+  cat: { min: 0.02, max: 0.04 },
+};
+
+function adultPercent(
+  species: Species,
+  input: { activityLevel: ActivityLevel; weightGoal?: WeightGoal },
+): number {
+  const raw =
+    ADULT_BASE[species][input.activityLevel] + GOAL_SHIFT[species][input.weightGoal ?? "maintain"];
+  const { min, max } = ADULT_BAND[species];
+  // Rounded so 0.025 - 0.01 reads as 0.015, not 0.015000000000000001.
+  return Math.round(Math.min(max, Math.max(min, raw)) * 10000) / 10000;
 }
 
 export function compositionFor(
@@ -150,11 +165,11 @@ export function recommendedPercentRange(
     if (months < 6) return { min: 0.06, max: 0.08, default: 0.07 };
     if (months < 8) return { min: 0.04, max: 0.06, default: 0.05 };
     if (months < 12) return { min: 0.03, max: 0.04, default: 0.035 };
-    return { min: 0.015, max: 0.04, default: 0.025 };
+    return { ...ADULT_BAND.dog, default: 0.025 };
   }
   // cat
   if (months < 12) return { min: 0.05, max: 0.07, default: 0.06 };
-  return { min: 0.02, max: 0.04, default: 0.03 };
+  return { ...ADULT_BAND.cat, default: 0.03 };
 }
 
 /** Full slider range — wider than the recommended band so users can tune. */

@@ -31,18 +31,6 @@ import { useTranslation } from "react-i18next";
 
 type Activity = "sedentary" | "moderate" | "active";
 type WeightGoal = "maintain" | "weight_loss" | "weight_gain";
-type StoredActivity = Activity | "weight_loss" | "weight_gain";
-
-function decompose(raw: StoredActivity): { activity: Activity; goal: WeightGoal } {
-  if (raw === "weight_loss" || raw === "weight_gain") {
-    return { activity: "moderate", goal: raw };
-  }
-  return { activity: raw, goal: "maintain" };
-}
-
-function compose(activity: Activity, goal: WeightGoal): StoredActivity {
-  return goal === "maintain" ? activity : goal;
-}
 
 export default function EditPet() {
   const { t } = useTranslation();
@@ -78,9 +66,8 @@ export default function EditPet() {
     setName(pet.data.name);
     setWeightText((pet.data.weightG / 1000).toString());
     setBirthdate(pet.data.birthdate);
-    const { activity: a, goal: g } = decompose(pet.data.activityLevel);
-    setActivity(a);
-    setGoal(g);
+    setActivity(pet.data.activityLevel);
+    setGoal(pet.data.weightGoal);
     setFeedsBones(pet.data.profile.feedsBones);
     setHasVeggies(pet.data.profile.hasVeggies);
     setPhotoUri(pet.data.photoUri ?? null);
@@ -97,7 +84,8 @@ export default function EditPet() {
       species: pet.data.species,
       weightG: Math.round(weightKg * 1000),
       birthdate,
-      activityLevel: compose(activity, goal),
+      activityLevel: activity,
+      weightGoal: goal,
       feedsBones,
       hasVeggies,
       percentOverride,
@@ -139,7 +127,8 @@ export default function EditPet() {
       name: trimmedName,
       weightG: Math.round(weightKg * 1000),
       birthdate,
-      activityLevel: compose(activity, goal),
+      activityLevel: activity,
+      weightGoal: goal,
       photoUri,
     });
     await updatePetProfile(petId, {

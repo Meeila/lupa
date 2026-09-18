@@ -2,6 +2,7 @@ import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { usePet } from "../../lib/hooks/usePets";
 import { formatDate } from "../../lib/i18n/dates";
+import { formatKg } from "../../lib/i18n/numbers";
 import { ActivityIndicator, Alert, ScrollView, Text, TouchableOpacity, View } from "react-native";
 
 import {
@@ -148,7 +149,7 @@ export default function StockUpDetail() {
     Alert.alert(
       t("stockUp.adjustTitle", { days: newDays }),
       t("stockUp.adjustBody", {
-        kg: (totalCurrentG / 1000).toFixed(2),
+        kg: formatKg(totalCurrentG),
         grams: data.dailyGramsSnapshot,
       }),
       [
@@ -228,17 +229,17 @@ export default function StockUpDetail() {
             <Card className="gap-2">
               <View className="flex-row items-center justify-between">
                 <Text className="text-xs uppercase tracking-wider text-muted">
-                  Stock-up · {data.targetDays} days
+                  {t("stockUp.kicker", { count: data.targetDays })}
                 </Text>
                 {progress.complete && <Pill label={t("stock.complete")} tone="good" />}
                 {data.archivedAt && <Pill label={t("stock.archived")} tone="neutral" />}
               </View>
               <View className="flex-row items-end gap-2">
                 <Text className="text-4xl font-bold text-ink">
-                  {(totalCurrentG / 1000).toFixed(2)}
+                  {formatKg(totalCurrentG)}
                 </Text>
                 <Text className="pb-2 text-base text-muted">
-                  / {(totalTargetG / 1000).toFixed(2)} kg
+                  / {formatKg(totalTargetG)} kg
                 </Text>
               </View>
               {range ? (
@@ -252,7 +253,7 @@ export default function StockUpDetail() {
                     onPress={() => router.push(`/stock-up/new?planId=${data.id}` as any)}
                   >
                     <Text style={{ fontSize: 15, fontWeight: "600", color: colors.brand }}>
-                      Edit
+                      {t("common.edit")}
                     </Text>
                   </TouchableOpacity>
                 </View>
@@ -265,13 +266,13 @@ export default function StockUpDetail() {
                     onPress={() => router.push(`/stock-up/new?planId=${data.id}` as any)}
                   >
                     <Text style={{ fontSize: 15, fontWeight: "600", color: colors.brand }}>
-                      Set dates
+                      {t("stockUp.setDates")}
                     </Text>
                   </TouchableOpacity>
                 </View>
               )}
               <Text className="text-xs text-muted">
-                Created {formatDate(data.createdAt, "dayMonthYear")}
+                {t("stock.createdOn", { date: formatDate(data.createdAt, "dayMonthYear") })}
               </Text>
             </Card>
 

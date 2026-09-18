@@ -27,6 +27,7 @@ export async function recomputeStock(petId: number, now: Date = new Date()): Pro
     weightG: pet.weightG,
     birthdate: pet.birthdate,
     activityLevel: pet.activityLevel,
+    weightGoal: pet.weightGoal,
     feedsBones: pet.profile.feedsBones,
     hasVeggies: pet.profile.hasVeggies,
     override: pet.profile.dailyGramsOverride,

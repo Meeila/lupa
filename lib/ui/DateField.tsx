@@ -2,7 +2,7 @@ import DateTimePicker, {
   type DateTimePickerEvent,
 } from "@react-native-community/datetimepicker";
 import { useMemo, useState } from "react";
-import { Modal, Platform, Pressable, Text, TouchableOpacity, View } from "react-native";
+import { Modal, Pressable, Text, TouchableOpacity, View } from "react-native";
 import colors from "./colors";
 import { useTranslation } from "react-i18next";
 import { formatDate } from "../i18n/dates";
@@ -141,7 +141,11 @@ export function DateField({
               locale={i18n.language}
               value={draft}
               mode="date"
-              display={Platform.OS === "ios" ? "spinner" : "spinner"}
+              display="spinner"
+              // The sheet is always light; without these the spinner follows
+              // the phone's dark mode and draws white text on white.
+              themeVariant="light"
+              textColor={colors.ink}
               onChange={handleChange}
               maximumDate={max}
               minimumDate={min}
