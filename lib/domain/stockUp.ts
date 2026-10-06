@@ -124,11 +124,6 @@ export function planSchedule(
   return { status: "ended", daysUntilStart: 0, dayNumber: targetDays, daysLeft: 0 };
 }
 
-/** A plan is "feeding" (purchases locked) once its start day has arrived. */
-export function isPlanFeeding(startedAt: Date | null, now: Date = new Date()): boolean {
-  return startedAt != null && startOfDay(startedAt).getTime() <= startOfDay(now).getTime();
-}
-
 /**
  * The days a plan still covers on a calendar: from its start day (or today, once
  * underway) through its final day. The span always holds `daysLeft` days, so the

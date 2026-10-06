@@ -33,9 +33,9 @@ import {
 } from "../../lib/domain/animalParts";
 import { isAllergen, parseAllergens } from "../../lib/domain/allergies";
 import { listAllergies } from "../../lib/db/queries/pets";
-import { getStockUp } from "../../lib/db/queries/stockUp";
+import { getStockUp, listStockUps } from "../../lib/db/queries/stockUp";
 import { recomputeStock } from "../../lib/domain/stock";
-import { isPlanFeeding } from "../../lib/domain/stockUp";
+import { activePlan, isPlanArchived } from "../../lib/domain/stockUp";
 import { useActivePetId } from "../../lib/hooks/useActivePet";
 import { ensureNotificationPermission } from "../../lib/notifications/permissions";
 import { Button } from "../../lib/ui/Button";
@@ -186,14 +186,18 @@ export default function PurchaseForm() {
       Alert.alert(t("purchase.positiveAmount"));
       return;
     }
-    if (!isEditing && stockUpId != null) {
-      const plan = await getStockUp(stockUpId);
-      if (plan && isPlanFeeding(plan.startedAt ?? null)) {
-        Alert.alert(
-          t("purchase.planStartedTitle"),
-          t("purchase.planStartedBody"),
-        );
-        return;
+    // A purchase that belongs to no plan counts towards nothing and shows up
+    // nowhere, so one logged without a plan joins the pet's current plan.
+    let planId = stockUpId;
+    if (!isEditing) {
+      if (planId != null) {
+        const plan = await getStockUp(planId);
+        if (plan && isPlanArchived(plan)) {
+          Alert.alert(t("purchase.planClosedTitle"), t("purchase.planClosedBody"));
+          return;
+        }
+      } else {
+        planId = activePlan(await listStockUps(petId))?.id ?? null;
       }
     }
     setSubmitting(true);
@@ -215,15 +219,15 @@ export default function PurchaseForm() {
           ...fields,
           petId,
           purchasedAt: new Date(),
-          stockUpId: stockUpId ?? null,
+          stockUpId: planId ?? null,
         });
         await ensureNotificationPermission();
       }
       await recomputeStock(petId);
       // If this purchase is part of a plan, refresh its completion status.
-      if (stockUpId) {
+      if (planId) {
         const { recomputeStockUpStatus } = await import("../../lib/domain/recomputeStockUpStatus");
-        const plan = await getStockUp(stockUpId);
+        const plan = await getStockUp(planId);
         if (plan) await recomputeStockUpStatus(plan);
       }
       void qc.invalidateQueries();

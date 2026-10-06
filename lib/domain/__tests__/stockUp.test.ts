@@ -4,7 +4,6 @@ import {
   computeTargets,
   daysOfFoodLeft,
   isPlanArchived,
-  isPlanFeeding,
   planProgress,
   planRange,
   planSchedule,
@@ -203,31 +202,6 @@ describe("planSchedule", () => {
     const r = planSchedule(start, 7, now);
     expect(r.dayNumber).toBe(2);
     expect(r.daysLeft).toBe(6);
-  });
-});
-
-describe("isPlanFeeding", () => {
-  const NOW = new Date(2026, 6, 21, 12, 0, 0);
-  const at = (deltaDays: number) => {
-    const d = new Date(NOW);
-    d.setDate(d.getDate() + deltaDays);
-    return d;
-  };
-
-  it("null start is never feeding", () => {
-    expect(isPlanFeeding(null, NOW)).toBe(false);
-  });
-
-  it("a future start is not feeding yet", () => {
-    expect(isPlanFeeding(at(1), NOW)).toBe(false);
-  });
-
-  it("today's start is feeding", () => {
-    expect(isPlanFeeding(at(0), NOW)).toBe(true);
-  });
-
-  it("a past start is feeding", () => {
-    expect(isPlanFeeding(at(-5), NOW)).toBe(true);
   });
 });
 

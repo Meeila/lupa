@@ -25,7 +25,7 @@ import {
 import { setCarryover } from "../../lib/db/queries/carryover";
 import {
   computeTargets,
-  isPlanFeeding,
+  isPlanArchived,
   planProgress,
   planRange,
   ROW_COLOR,
@@ -294,20 +294,14 @@ export default function StockUpDetail() {
               })}
             </Card>
 
-            {!data.archivedAt &&
-              (isPlanFeeding(data.startedAt ?? null) ? (
-                <Card className="gap-1">
-                  <Text className="text-sm font-semibold text-ink">{t("stockUp.feedingTitle")}</Text>
-                  <Text className="text-xs text-muted">
-                    {t("stockUp.feedingBody")}
-                  </Text>
-                </Card>
-              ) : (
-                <Button
-                  label={t("stockUp.logPurchase")}
-                  onPress={() => router.push(`/purchase/new?stockUpId=${data.id}` as any)}
-                />
-              ))}
+            {/* Shopping happens while the batch is being fed, not only before
+                it starts — a plan takes purchases until it is over. */}
+            {!isPlanArchived(data) && (
+              <Button
+                label={t("stockUp.logPurchase")}
+                onPress={() => router.push(`/purchase/new?stockUpId=${data.id}` as any)}
+              />
+            )}
 
             {!data.archivedAt && totalCurrentG > 0 && (
               <Button

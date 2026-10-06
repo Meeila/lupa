@@ -136,11 +136,17 @@ export default function Today() {
         purchasedG={planTotals.data ? sumTotals(planTotals.data) : 0}
       />
 
-      {/* An unfinished plan needs shopping, not another plan. */}
-      {planNeedsShopping ? (
+      {/* An unfinished plan needs shopping, not another plan. The purchase has
+          to carry the plan's id, or it counts towards nothing and the plan sits
+          at zero while the user is sure they logged it. */}
+      {planNeedsShopping && currentPlan.data ? (
         <Button
           label={t("today2.addPurchase")}
-          onPress={() => router.push(`/purchase/new?petId=${activePet.id}`)}
+          onPress={() =>
+            router.push(
+              `/purchase/new?petId=${activePet.id}&stockUpId=${currentPlan.data!.id}` as any,
+            )
+          }
         />
       ) : (
         <Button
