@@ -197,6 +197,9 @@ const en = {
     stockUp: "Stock-up",
   },
   stockUp: {
+    purchasesTitle_one: "Purchase ({{count}})",
+    purchasesTitle_other: "Purchases ({{count}})",
+    purchasesHint: "Swipe a row left to edit or delete it.",
     kicker_one: "Stock-up · {{count}} day",
     kicker_other: "Stock-up · {{count}} days",
     titleNew: "Plan a stock-up",

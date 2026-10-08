@@ -200,6 +200,11 @@ const pl = {
     stockUp: "Zapas",
   },
   stockUp: {
+    purchasesTitle_one: "Zakupy ({{count}})",
+    purchasesTitle_few: "Zakupy ({{count}})",
+    purchasesTitle_many: "Zakupy ({{count}})",
+    purchasesTitle_other: "Zakupy ({{count}})",
+    purchasesHint: "Przesuń wiersz w lewo, aby edytować albo usunąć.",
     kicker_one: "Plan zakupów · {{count}} dzień",
     kicker_few: "Plan zakupów · {{count}} dni",
     kicker_many: "Plan zakupów · {{count}} dni",

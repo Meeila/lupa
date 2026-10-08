@@ -1,15 +1,12 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import { formatDate } from "../../lib/i18n/dates";
 import { formatKg } from "../../lib/i18n/numbers";
 import { ActivityIndicator, FlatList, Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { deletePurchase } from "../../lib/db/queries/purchases";
-import { recomputeStock } from "../../lib/domain/stock";
 import {
-  getStockUpPurchases,
   listStockUps,
   purchaseTotalsForStockUp,
 } from "../../lib/db/queries/stockUp";
@@ -20,7 +17,6 @@ import {
   planRange,
   type StockUpTotals,
 } from "../../lib/domain/stockUp";
-import { recomputeStockUpStatus } from "../../lib/domain/recomputeStockUpStatus";
 import colors from "../../lib/ui/colors";
 import { useTranslation } from "react-i18next";
 import { useActivePetId } from "../../lib/hooks/useActivePet";
@@ -28,7 +24,6 @@ import { usePet } from "../../lib/hooks/usePets";
 import { Button } from "../../lib/ui/Button";
 import { Card } from "../../lib/ui/Card";
 import { Pill } from "../../lib/ui/Pill";
-import { PurchaseRow } from "../../lib/ui/PurchaseRow";
 import { SegmentedControl } from "../../lib/ui/SegmentedControl";
 
 type Tab = "active" | "archived";
@@ -38,7 +33,6 @@ export default function Stock() {
   const insets = useSafeAreaInsets();
   const activeId = useActivePetId();
   const pet = usePet(activeId.data ?? null);
-  const qc = useQueryClient();
   const [tab, setTab] = useState<Tab>("active");
 
   // Archived plans are wanted here, so ask for them and split by hand — a plan
@@ -104,12 +98,6 @@ export default function Stock() {
           plan={item}
           totals={planTotalsQueries[index]?.data}
           archived={tab === "archived"}
-          onDeletePurchase={async (purchaseId) => {
-            await deletePurchase(purchaseId);
-            await recomputeStockUpStatus(item);
-            if (activeId.data) await recomputeStock(activeId.data);
-            void qc.invalidateQueries();
-          }}
         />
       )}
       ListEmptyComponent={
@@ -127,12 +115,10 @@ function PlanCard({
   plan,
   totals,
   archived,
-  onDeletePurchase,
 }: {
   plan: StockUpPlan;
   totals: StockUpTotals | undefined;
   archived: boolean;
-  onDeletePurchase: (purchaseId: number) => Promise<void>;
 }) {
   const { t } = useTranslation();
   const progress = totals ? planProgress(plan, totals) : null;
@@ -151,8 +137,7 @@ function PlanCard({
   const pct = totalTarget > 0 ? Math.min(1, totalCurrent / totalTarget) : 0;
 
   return (
-    <View style={{ gap: 8 }}>
-      <TouchableOpacity
+    <TouchableOpacity
         activeOpacity={0.8}
         onPress={() => router.push(`/stock-up/${plan.id}` as any)}
       >
@@ -187,37 +172,5 @@ function PlanCard({
           </Text>
         </Card>
       </TouchableOpacity>
-
-      {archived && <PlanPurchases planId={plan.id} onDelete={onDeletePurchase} />}
-    </View>
-  );
-}
-
-/** An archived plan keeps its receipts, so the history lives with the plan it belongs to. */
-function PlanPurchases({
-  planId,
-  onDelete,
-}: {
-  planId: number;
-  onDelete: (purchaseId: number) => Promise<void>;
-}) {
-  const purchases = useQuery({
-    queryKey: ["stock-up-purchases", planId],
-    queryFn: () => getStockUpPurchases(planId),
-  });
-
-  if (!purchases.data?.length) return null;
-
-  return (
-    <View style={{ gap: 8, paddingLeft: 12 }}>
-      {purchases.data.map((p) => (
-        <PurchaseRow
-          key={p.id}
-          purchase={p}
-          onEdit={() => router.push(`/purchase/new?purchaseId=${p.id}` as any)}
-          onDelete={() => onDelete(p.id)}
-        />
-      ))}
-    </View>
   );
 }

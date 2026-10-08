@@ -14,6 +14,7 @@ import {
   updateStockUpTargets,
 } from "../../lib/db/queries/stockUp";
 import { ageMonths, compositionFor, parseCompositionOverride } from "../../lib/domain/barf";
+import { deletePurchase } from "../../lib/db/queries/purchases";
 import { recomputeStock } from "../../lib/domain/stock";
 import { recomputeStockUpStatus } from "../../lib/domain/recomputeStockUpStatus";
 import {
@@ -35,6 +36,7 @@ import {
 import { Button } from "../../lib/ui/Button";
 import { Card } from "../../lib/ui/Card";
 import { Pill } from "../../lib/ui/Pill";
+import { PurchaseRow } from "../../lib/ui/PurchaseRow";
 import colors from "../../lib/ui/colors";
 import { useTranslation } from "react-i18next";
 import { rowLabels } from "../../lib/i18n/labels";
@@ -201,6 +203,13 @@ export default function StockUpDetail() {
     );
   };
 
+  const removePurchase = async (purchaseId: number) => {
+    await deletePurchase(purchaseId);
+    await recomputeStock(data.petId);
+    await recomputeStockUpStatus(data);
+    void qc.invalidateQueries();
+  };
+
   const confirmDelete = () => {
     Alert.alert(
       t("stockUp.deleteTitle"),
@@ -301,6 +310,25 @@ export default function StockUpDetail() {
                 label={t("stockUp.logPurchase")}
                 onPress={() => router.push(`/purchase/new?stockUpId=${data.id}` as any)}
               />
+            )}
+
+            {purchases.data && purchases.data.length > 0 && (
+              <Card className="gap-2">
+                <Text className="text-sm font-semibold text-ink">
+                  {t("stockUp.purchasesTitle", { count: purchases.data.length })}
+                </Text>
+                <Text className="text-xs text-muted">{t("stockUp.purchasesHint")}</Text>
+                <View style={{ gap: 8, marginTop: 4 }}>
+                  {purchases.data.map((p) => (
+                    <PurchaseRow
+                      key={p.id}
+                      purchase={p}
+                      onEdit={() => router.push(`/purchase/new?purchaseId=${p.id}` as any)}
+                      onDelete={() => removePurchase(p.id)}
+                    />
+                  ))}
+                </View>
+              </Card>
             )}
 
             {!data.archivedAt && totalCurrentG > 0 && (
