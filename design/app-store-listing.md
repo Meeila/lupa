@@ -118,9 +118,9 @@ First release.
 
 | Field | Value | Status |
 |---|---|---|
-| Privacy Policy URL | *(required)* | **needs hosting** — see `PRIVACY.md` |
-| Support URL | *(required)* | **needs hosting** |
-| Marketing URL | optional | skip for v1 |
+| Privacy Policy URL | `…/privacy.html` | **needs hosting** — see `PRIVACY.md` |
+| Support URL | `…/support.html` | **needs hosting** |
+| Marketing URL | `…/` (the landing page) | optional, but it is written |
 
 ## Category
 

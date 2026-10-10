@@ -27,13 +27,22 @@ It gates everything else and takes 1–3 days, occasionally up to two weeks.
 Both URLs are required, and App Store Connect will not accept the listing
 without them.
 
-Both pages are written and bilingual, in `docs/`:
+Three bilingual pages are written, in `docs/`:
 
+- `docs/index.html` — the landing page that advertises the app
+- `docs/support.html` — support page with contact details and an FAQ
 - `docs/privacy.html` — the privacy policy
-- `docs/index.html` — support page with contact details and an FAQ
 
-**Before publishing, replace `ADRES@EMAIL` in both files** — four places — with
-an address you will actually read. Apple checks that support contact works.
+To look at them before they are hosted, run the `docs-site` preview
+(`.claude/launch.json`) or any static server over `docs/`.
+
+**Before publishing, replace `ADRES@EMAIL`** — five places across the three
+files — with an address you will actually read. Apple checks that support
+contact works.
+
+The landing page's screenshots live in `docs/screens/pl` and `docs/screens/en`;
+`design/seed-screenshots.sh` seeds the simulator with the demo data they show,
+so they can be retaken after a UI change.
 
 This repo has **no git remote yet**, so GitHub Pages needs three steps:
 
@@ -44,8 +53,11 @@ This repo has **no git remote yet**, so GitHub Pages needs three steps:
 
 The URLs are then:
 
+- Landing page: `https://<user>.github.io/<repo>/`
+- Support: `https://<user>.github.io/<repo>/support.html`
 - Privacy: `https://<user>.github.io/<repo>/privacy.html`
-- Support: `https://<user>.github.io/<repo>/`
+
+The landing page is also the **Marketing URL** for the listing.
 
 Making the repo public publishes its whole history. That history has been
 scanned: no credentials, no `.env`, no key files — the only secret-shaped match

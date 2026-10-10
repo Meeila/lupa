@@ -3,124 +3,425 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lupa — pomoc / support</title>
-<style>:root {
+<title>Lupa — kalkulator BARF dla psa i kota</title>
+<meta name="description" content="Lupa wylicza dzienną porcję surowego jedzenia, planuje zakupy i mówi, kiedy skończy się zapas. Wszystko na Twoim telefonie — bez konta i bez serwera.">
+<link rel="icon" href="_icon.svg">
+<meta property="og:title" content="Lupa — kalkulator BARF">
+<meta property="og:description" content="Porcje, zapasy i przypomnienia dla surowej diety. Wszystko zostaje na telefonie.">
+<meta property="og:type" content="website">
+<style>
+:root {
   --bg: #fff7ec; --card: #ffffff; --brand: #fd4900; --brand-soft: #fff4de;
-  --ink: #410600; --muted: #ab6b43; --border: #ffd6a3;
+  --ink: #410600; --muted: #ab6b43; --border: #ffd6a3; --good: #5e9400;
+  --shadow: 0 18px 40px rgba(65, 6, 0, 0.12);
 }
 @media (prefers-color-scheme: dark) {
   :root { --bg: #1a0d06; --card: #241209; --brand: #ff6a2b; --brand-soft: #2e1710;
-          --ink: #ffeede; --muted: #c79a76; --border: #4a2614; }
+          --ink: #ffeede; --muted: #c79a76; --border: #4a2614; --good: #8cc63f;
+          --shadow: 0 18px 40px rgba(0, 0, 0, 0.5); }
 }
 * { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
 body { margin: 0; background: var(--bg); color: var(--ink);
-  font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-.wrap { max-width: 720px; margin: 0 auto; padding: 40px 24px 80px; }
-header { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; }
-header svg { width: 52px; height: 52px; border-radius: 12px; flex: none; }
-h1 { font-size: 30px; margin: 0; letter-spacing: -0.02em; }
-h2 { font-size: 20px; margin: 40px 0 10px; letter-spacing: -0.01em; }
-h3 { font-size: 16px; margin: 26px 0 6px; }
-p, li { color: var(--ink); }
-.lede { color: var(--muted); margin: 4px 0 0; }
-.card { background: var(--card); border: 1px solid var(--border);
-  border-radius: 16px; padding: 20px 24px; margin: 24px 0; }
+  font: 17px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased; }
+/* The width/height attributes reserve the right space while the image loads;
+   height:auto stops that height from being taken literally once it has. */
+img { max-width: 100%; height: auto; }
 a { color: var(--brand); }
-.langs { display: flex; gap: 8px; margin: 24px 0 0; flex-wrap: wrap; }
-.langs a { background: var(--brand-soft); border: 1px solid var(--border);
-  border-radius: 999px; padding: 6px 14px; text-decoration: none; font-weight: 600; font-size: 14px; }
-.meta { color: var(--muted); font-size: 14px; }
-footer { margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--border);
-  color: var(--muted); font-size: 14px; }
-hr { border: 0; border-top: 1px solid var(--border); margin: 48px 0; }</style>
+
+.wrap { max-width: 980px; margin: 0 auto; padding: 0 24px; }
+
+/* ---- top bar ---- */
+.top { display: flex; align-items: center; gap: 12px; padding: 20px 0; }
+.top svg { width: 40px; height: 40px; border-radius: 10px; flex: none; }
+.top .name { font-weight: 700; font-size: 18px; letter-spacing: -0.01em; }
+.spacer { flex: 1; }
+.langs { display: flex; gap: 6px; }
+.langs button { font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+  background: transparent; color: var(--muted); border: 1px solid transparent;
+  border-radius: 999px; padding: 5px 12px; }
+.langs button[aria-pressed="true"] { background: var(--brand-soft);
+  border-color: var(--border); color: var(--brand); }
+
+/* ---- hero ---- */
+.hero { padding: 36px 0 8px; display: grid; gap: 40px; grid-template-columns: 1fr; align-items: center; }
+.hero h1 { font-size: 40px; line-height: 1.1; letter-spacing: -0.03em; margin: 0 0 16px; }
+.hero p.lede { font-size: 19px; color: var(--muted); margin: 0 0 28px; max-width: 34ch; }
+.cta { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.btn { display: inline-block; background: var(--brand); color: #fff; text-decoration: none;
+  font-weight: 700; padding: 14px 26px; border-radius: 999px; }
+.btn.ghost { background: transparent; color: var(--brand); border: 1px solid var(--border); }
+.note { font-size: 14px; color: var(--muted); margin-top: 14px; }
+
+/* Phone screens are taller than they are interesting: the aspect box keeps
+   every shot the same height and trims the empty tail rather than the top. */
+.shot { border-radius: 34px; border: 1px solid var(--border); box-shadow: var(--shadow);
+  display: block; width: 100%; background: var(--card);
+  aspect-ratio: 497 / 940; object-fit: cover; object-position: top center; }
+.hero .shot { max-width: 300px; margin: 0 auto; }
+
+/* ---- feature rows ---- */
+section.feature { padding: 56px 0; border-top: 1px solid var(--border); }
+.row { display: grid; gap: 32px; grid-template-columns: 1fr; align-items: center; }
+.row .shot { max-width: 260px; margin: 0 auto; }
+.kicker { font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--brand); margin: 0 0 8px; }
+.feature h2 { font-size: 27px; line-height: 1.2; letter-spacing: -0.02em; margin: 0 0 12px; }
+.feature p { margin: 0 0 12px; color: var(--ink); }
+.feature ul { margin: 12px 0 0; padding-left: 20px; color: var(--muted); }
+.feature li { margin-bottom: 6px; }
+
+/* ---- privacy band ---- */
+.band { background: var(--brand-soft); border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border); padding: 56px 0; margin-top: 56px; }
+.band h2 { font-size: 27px; letter-spacing: -0.02em; margin: 0 0 12px; }
+.pills { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.pill { background: var(--card); border: 1px solid var(--border); border-radius: 999px;
+  padding: 8px 16px; font-size: 15px; font-weight: 600; }
+
+/* ---- faq + footer ---- */
+.faq { padding: 56px 0 8px; }
+.faq h2 { font-size: 27px; letter-spacing: -0.02em; margin: 0 0 20px; }
+.qa { border-top: 1px solid var(--border); padding: 18px 0; }
+.qa h3 { margin: 0 0 6px; font-size: 17px; }
+.qa p { margin: 0; color: var(--muted); }
+.disclaimer { font-size: 14px; color: var(--muted); margin: 32px 0 0; }
+footer { border-top: 1px solid var(--border); margin-top: 48px; padding: 28px 0 60px;
+  color: var(--muted); font-size: 14px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+footer a { font-weight: 600; text-decoration: none; }
+
+@media (min-width: 760px) {
+  .hero { grid-template-columns: 1.05fr 0.95fr; padding: 56px 0 24px; }
+  .hero h1 { font-size: 52px; }
+  .row { grid-template-columns: 0.95fr 1.05fr; gap: 56px; }
+  .row.flip .text { order: 2; }
+  .row .shot { max-width: 290px; }
+}
+
+/* Both languages are visible without JavaScript; the script hides one. */
+html.js [data-lang] { display: none; }
+html.js[lang="pl"] [data-lang="pl"], html.js[lang="en"] [data-lang="en"] { display: revert; }
+/* revert would make the shots inline again, and inline images ignore the
+   auto margins that centre them on a phone. */
+html.js[lang="pl"] img[data-lang="pl"], html.js[lang="en"] img[data-lang="en"] { display: block; }
+</style>
 </head>
 <body>
+
 <div class="wrap">
-
-<header>
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><rect width="1024" height="1024" fill="#fd4900"/><g transform="translate(512,512) scale(1.15) translate(-512,-512) rotate(-18 512 512)" fill="#fff4de"><path d="M 355,445 Q 512,495 669,445 L 669,579 Q 512,529 355,579 Z"/><circle cx="355" cy="445" r="100"/><circle cx="355" cy="579" r="100"/><circle cx="669" cy="445" r="100"/><circle cx="669" cy="579" r="100"/></g></svg>
-  <div>
-    <h1>Lupa</h1>
-    <p class="lede">Kalkulator BARF · Raw feeding planner</p>
+  <div class="top">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" aria-hidden="true"><rect width="1024" height="1024" fill="#fd4900"/><g transform="translate(512,512) scale(1.15) translate(-512,-512) rotate(-18 512 512)" fill="#fff4de"><path d="M 355,445 Q 512,495 669,445 L 669,579 Q 512,529 355,579 Z"/><circle cx="355" cy="445" r="100"/><circle cx="355" cy="579" r="100"/><circle cx="669" cy="445" r="100"/><circle cx="669" cy="579" r="100"/></g></svg>
+    <span class="name">Lupa</span>
+    <span class="spacer"></span>
+    <div class="langs">
+      <button type="button" data-set-lang="pl" aria-pressed="true">Polski</button>
+      <button type="button" data-set-lang="en" aria-pressed="false">English</button>
+    </div>
   </div>
-</header>
 
-<div class="langs">
-  <a href="#pl">Polski</a>
-  <a href="#en">English</a>
-  <a href="privacy.html">Prywatność / Privacy</a>
+  <!-- ============================ HERO ============================ -->
+  <div class="hero">
+    <div>
+      <div data-lang="pl">
+        <h1>Wiesz, ile nakarmić. I kiedy skończy się mięso.</h1>
+        <p class="lede">
+          Lupa wylicza dzienną porcję surowej diety, układa listę zakupów na wybrany
+          okres i odlicza dni zapasu — żeby pusta zamrażarka nigdy Cię nie zaskoczyła.
+        </p>
+        <div class="cta">
+          <a class="btn" href="#funkcje">Zobacz, jak działa</a>
+          <a class="btn ghost" href="support.html">Pomoc i kontakt</a>
+        </div>
+        <p class="note">Na iPhone'a. Wersja 1.0 jest w testach — wkrótce w App Store.</p>
+      </div>
+      <div data-lang="en">
+        <h1>Know how much to feed. And when the meat runs out.</h1>
+        <p class="lede">
+          Lupa works out the daily raw portion, sizes the shopping for a stretch of
+          days, and counts down the days of food left — so an empty freezer never
+          catches you out.
+        </p>
+        <div class="cta">
+          <a class="btn" href="#funkcje">See how it works</a>
+          <a class="btn ghost" href="support.html">Help and contact</a>
+        </div>
+        <p class="note">For iPhone. Version 1.0 is in testing — coming to the App Store soon.</p>
+      </div>
+    </div>
+    <img class="shot" data-lang="pl" src="screens/pl/today.png" width="497" height="1080" alt="Ekran Dziś: 7 dni zapasu i kalendarz z zaznaczonymi dniami">
+      <img class="shot" data-lang="en" src="screens/en/today.png" width="497" height="1080" alt="Today screen: 7 days of food left, with the covered days marked">
+  </div>
 </div>
 
-<h2 id="pl">Pomoc</h2>
-<p>
-  Lupa wylicza, ile surowego pokarmu potrzebuje Twój pies lub kot, planuje zakupy
-  na wybrany okres i przypomina, zanim jedzenie się skończy. Wszystko działa na
-  Twoim telefonie — bez konta i bez serwera.
-</p>
+<!-- ============================ FEATURES ============================ -->
+<div class="wrap" id="funkcje">
 
-<div class="card">
-  <h3>Kontakt</h3>
-  <p>
-    Pytania, błędy, pomysły: <a href="mailto:ADRES@EMAIL">ADRES@EMAIL</a><br>
-    <span class="meta">Odpowiadamy zwykle w ciągu kilku dni roboczych.</span>
-  </p>
+  <section class="feature">
+    <div class="row">
+      <img class="shot" data-lang="pl" src="screens/pl/portion.png" width="497" height="1080" alt="Ekran dziennej porcji z suwakiem procentu masy ciała">
+      <img class="shot" data-lang="en" src="screens/en/portion.png" width="497" height="1080" alt="Daily portion screen with the percentage-of-bodyweight slider">
+      <div class="text">
+        <div data-lang="pl">
+          <p class="kicker">Porcja</p>
+          <h2>Dzienna porcja policzona dla Twojego zwierzaka</h2>
+          <p>
+            Podaj wagę, wiek i poziom aktywności, a Lupa wyliczy dzienną porcję i rozbije
+            ją na mięso, kości mięsne, podroby, wątrobę, warzywa i owoce.
+          </p>
+          <ul>
+            <li>Osobne przeliczniki dla szczeniąt, kociąt i dorosłych</li>
+            <li>Cel wagowy: utrzymać, schudnąć albo przybrać na masie</li>
+            <li>Każdy procent i każdy składnik możesz zmienić ręcznie</li>
+          </ul>
+        </div>
+        <div data-lang="en">
+          <p class="kicker">Portion</p>
+          <h2>A daily portion worked out for your pet</h2>
+          <p>
+            Give weight, age and activity level, and Lupa calculates the daily portion
+            and splits it across muscle meat, raw meaty bones, organs, liver, vegetables
+            and fruit.
+          </p>
+          <ul>
+            <li>Separate rates for puppies, kittens and adults</li>
+            <li>A weight goal: maintain, lose or gain</li>
+            <li>Every percentage and every component can be overridden</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="feature">
+    <div class="row flip">
+      <img class="shot" data-lang="pl" src="screens/pl/plan.png" width="497" height="1080" alt="Plan zakupów z celami na mięso, kości, podroby i warzywa">
+      <img class="shot" data-lang="en" src="screens/en/plan.png" width="497" height="1080" alt="A stock-up plan with targets for meat, bone, organs and vegetables">
+      <div class="text">
+        <div data-lang="pl">
+          <p class="kicker">Zakupy</p>
+          <h2>Jedna lista na dwa tygodnie, a nie zgadywanie przy ladzie</h2>
+          <p>
+            Zaznacz na kalendarzu okres, a Lupa policzy, ile kilogramów każdego składnika
+            potrzebujesz. Odhaczaj zakupy w miarę ich robienia i patrz, jak paski się wypełniają.
+          </p>
+          <ul>
+            <li>Zakupy możesz edytować i usuwać w każdej chwili</li>
+            <li>Kupione za dużo mięsa, za mało kości? Lupa przeniesie różnicę na kolejny plan</li>
+            <li>Alergeny zaznaczone na liście produktów — z ostrzeżeniem przy dodawaniu</li>
+          </ul>
+        </div>
+        <div data-lang="en">
+          <p class="kicker">Shopping</p>
+          <h2>One list for a fortnight, instead of guessing at the counter</h2>
+          <p>
+            Pick a stretch of days on the calendar and Lupa sizes the whole shop: how many
+            kilos of each component you need. Tick purchases off as you make them and watch
+            the bars fill.
+          </p>
+          <ul>
+            <li>Purchases can be edited or deleted at any time</li>
+            <li>Heavy on meat, light on bone? Lupa carries the difference into the next plan</li>
+            <li>Allergens flagged in the product list, with a warning when you add one</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="feature">
+    <div class="row">
+      <img class="shot" data-lang="pl" src="screens/pl/today.png" width="497" height="1080" alt="Ekran Dziś: 7 dni zapasu i kalendarz z zaznaczonymi dniami">
+      <img class="shot" data-lang="en" src="screens/en/today.png" width="497" height="1080" alt="Today screen: 7 days of food left, with the covered days marked">
+      <div class="text">
+        <div data-lang="pl">
+          <p class="kicker">Zapas</p>
+          <h2>Ile dni jeszcze wytrzyma zamrażarka</h2>
+          <p>
+            Ekran Dziś pokazuje jedną liczbę: ile dni zostało. Kalendarz zaznacza dni, które
+            pokrywa obecna partia, a przypomnienie przychodzi kilka dni przed końcem —
+            zanim zabraknie, nie po fakcie.
+          </p>
+          <ul>
+            <li>Sam ustawiasz, ile dni wcześniej i o której godzinie</li>
+            <li>Powiadomienia działają lokalnie, bez serwera push</li>
+            <li>Kilka zwierzaków? Każdy ma własny zapas i własne przypomnienia</li>
+          </ul>
+        </div>
+        <div data-lang="en">
+          <p class="kicker">Stock</p>
+          <h2>How many days the freezer still has in it</h2>
+          <p>
+            The Today screen shows one number: the days you have left. The calendar marks the
+            days your current batch covers, and a reminder arrives a few days before the end —
+            before you run out, not after.
+          </p>
+          <ul>
+            <li>You choose how many days ahead, and at what time</li>
+            <li>Reminders are local; there is no push server</li>
+            <li>More than one pet? Each has its own stock and its own reminders</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="feature">
+    <div class="row flip">
+      <img class="shot" data-lang="pl" src="screens/pl/purchase.png" width="497" height="1080" alt="Formularz zakupu z przyciskiem Skanuj etykietę">
+      <img class="shot" data-lang="en" src="screens/en/purchase.png" width="497" height="1080" alt="The purchase form with the Scan a label button">
+      <div class="text">
+        <div data-lang="pl">
+          <p class="kicker">Skanowanie</p>
+          <h2>Zrób zdjęcie etykiety zamiast przepisywać</h2>
+          <p>
+            Lupa odczyta nazwę produktu i wagę z opakowania i wypełni formularz za Ciebie.
+            Tekst rozpoznaje sam telefon — zdjęcie nigdzie nie jest wysyłane ani zapisywane.
+          </p>
+          <ul>
+            <li>Rozpoznaje polskie etykiety, także „z kością" i „bez kości"</li>
+            <li>Kiedy nie jest pewna, mówi dlaczego, zamiast zgadywać po cichu</li>
+            <li>Każdy zakup możesz też po prostu wpisać ręcznie</li>
+          </ul>
+        </div>
+        <div data-lang="en">
+          <p class="kicker">Scanning</p>
+          <h2>Photograph the label instead of typing it out</h2>
+          <p>
+            Lupa reads the product and the weight off the packaging and fills the form in for
+            you. The phone itself recognises the text — the photo is never uploaded or kept.
+          </p>
+          <ul>
+            <li>Reads Polish labels, bone-in and boneless cuts included</li>
+            <li>When it isn't sure it says why, instead of quietly guessing</li>
+            <li>Every purchase can simply be typed in by hand as well</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
 </div>
 
-<h3>Najczęstsze pytania</h3>
-<p><strong>Czy potrzebuję konta?</strong><br>
-Nie. Lupa nie ma logowania ani rejestracji.</p>
-
-<p><strong>Gdzie trzymane są moje dane?</strong><br>
-Wyłącznie na Twoim telefonie. Nic nie jest wysyłane na żaden serwer.</p>
-
-<p><strong>Jak zmienić język?</strong><br>
-Profil → Język. Domyślnie Lupa używa języka telefonu.</p>
-
-<p><strong>Jak usunąć swoje dane?</strong><br>
-Usuń aplikację — wszystkie dane znikają razem z nią. Nie ma kopii nigdzie indziej.</p>
-
-<p><strong>Czy Lupa zastępuje weterynarza?</strong><br>
-Nie. Porcje wyliczane są na podstawie ogólnych zasad żywienia surowego. Przed
-zmianą diety pupila skonsultuj się z weterynarzem, zwłaszcza jeśli zwierzak choruje.</p>
-
-<hr>
-
-<h2 id="en">Support</h2>
-<p>
-  Lupa works out how much raw food your dog or cat needs, sizes a stock-up for a
-  chosen stretch of days, and reminds you before the food runs out. Everything
-  runs on your phone — no account, no server.
-</p>
-
-<div class="card">
-  <h3>Contact</h3>
-  <p>
-    Questions, bugs, ideas: <a href="mailto:ADRES@EMAIL">ADRES@EMAIL</a><br>
-    <span class="meta">We usually reply within a few working days.</span>
-  </p>
+<!-- ============================ PRIVACY ============================ -->
+<div class="band">
+  <div class="wrap">
+    <div data-lang="pl">
+      <h2>Wszystko zostaje na Twoim telefonie</h2>
+      <p>
+        Lupa nie ma konta, nie ma serwera i nie wykonuje żadnych połączeń sieciowych.
+        Dane zwierzaka, zakupy i plany leżą w pamięci telefonu. Usuwasz aplikację —
+        znikają razem z nią.
+      </p>
+      <div class="pills">
+        <span class="pill">Bez konta</span>
+        <span class="pill">Bez reklam</span>
+        <span class="pill">Bez śledzenia</span>
+        <span class="pill">Działa offline</span>
+      </div>
+    </div>
+    <div data-lang="en">
+      <h2>Everything stays on your phone</h2>
+      <p>
+        Lupa has no account, no server and makes no network requests at all. Your pet's
+        details, purchases and plans live in the phone's own storage. Delete the app and
+        they go with it.
+      </p>
+      <div class="pills">
+        <span class="pill">No account</span>
+        <span class="pill">No ads</span>
+        <span class="pill">No tracking</span>
+        <span class="pill">Works offline</span>
+      </div>
+    </div>
+  </div>
 </div>
 
-<h3>Frequently asked</h3>
-<p><strong>Do I need an account?</strong><br>
-No. Lupa has no sign-in and no registration.</p>
+<!-- ============================ FAQ ============================ -->
+<div class="wrap">
+  <section class="faq">
+    <div data-lang="pl">
+      <h2>Pytania</h2>
+      <div class="qa">
+        <h3>Dla psa czy dla kota?</h3>
+        <p>Dla obu. Przeliczniki i proporcje składników są osobne dla każdego gatunku.</p>
+      </div>
+      <div class="qa">
+        <h3>Czy muszę zakładać konto?</h3>
+        <p>Nie. Nie ma rejestracji ani logowania — aplikacja działa od razu po instalacji.</p>
+      </div>
+      <div class="qa">
+        <h3>W jakim języku działa?</h3>
+        <p>Po polsku i po angielsku. Lupa idzie za językiem telefonu, a w Profilu możesz to zmienić.</p>
+      </div>
+      <div class="qa">
+        <h3>Ile kosztuje?</h3>
+        <p>Wersja 1.0 będzie darmowa, bez reklam i bez zakupów w aplikacji.</p>
+      </div>
+      <p class="disclaimer">
+        Lupa wylicza porcje na podstawie ogólnych zasad żywienia surowego. To nie jest porada
+        weterynaryjna — przed zmianą diety skonsultuj się z weterynarzem, zwłaszcza jeśli
+        zwierzak choruje.
+      </p>
+    </div>
+    <div data-lang="en">
+      <h2>Questions</h2>
+      <div class="qa">
+        <h3>Dogs or cats?</h3>
+        <p>Both. The rates and component ratios are separate for each species.</p>
+      </div>
+      <div class="qa">
+        <h3>Do I need an account?</h3>
+        <p>No. There is no sign-up and no sign-in — the app works the moment you install it.</p>
+      </div>
+      <div class="qa">
+        <h3>What languages does it speak?</h3>
+        <p>Polish and English. Lupa follows your phone's language, and you can change it in Profile.</p>
+      </div>
+      <div class="qa">
+        <h3>What does it cost?</h3>
+        <p>Version 1.0 will be free, with no ads and no in-app purchases.</p>
+      </div>
+      <p class="disclaimer">
+        Lupa calculates portions from general raw-feeding guidelines. It is not veterinary
+        advice — talk to your vet before changing your pet's diet, especially if they have a
+        health condition.
+      </p>
+    </div>
+  </section>
 
-<p><strong>Where is my data kept?</strong><br>
-Only on your phone. Nothing is sent to any server.</p>
-
-<p><strong>How do I change the language?</strong><br>
-Profile → Language. By default Lupa follows your phone.</p>
-
-<p><strong>How do I delete my data?</strong><br>
-Delete the app — everything goes with it. There is no copy anywhere else.</p>
-
-<p><strong>Does Lupa replace a vet?</strong><br>
-No. Portions follow general raw-feeding guidelines. Talk to your vet before
-changing your pet's diet, especially if they have a health condition.</p>
-
-<footer>
-  <a href="privacy.html">Polityka prywatności / Privacy Policy</a>
-</footer>
-
+  <footer>
+    <span>© 2026 Lupa</span>
+    <a href="privacy.html" data-lang="pl">Prywatność</a>
+    <a href="privacy.html" data-lang="en">Privacy</a>
+    <a href="support.html" data-lang="pl">Pomoc</a>
+    <a href="support.html" data-lang="en">Support</a>
+    <a href="mailto:ADRES@EMAIL">ADRES@EMAIL</a>
+  </footer>
 </div>
+
+<script>
+  // One page, two languages: the phone's language picks the first view, the
+  // buttons override it. Without JavaScript both languages simply show.
+  (function () {
+    var root = document.documentElement;
+    root.classList.add("js");
+    function set(lang) {
+      root.lang = lang;
+      document.title = lang === "pl"
+        ? "Lupa — kalkulator BARF dla psa i kota"
+        : "Lupa — raw feeding calculator for dogs and cats";
+      document.querySelectorAll("[data-set-lang]").forEach(function (b) {
+        b.setAttribute("aria-pressed", String(b.dataset.setLang === lang));
+      });
+      try { localStorage.setItem("lupa-lang", lang); } catch (e) {}
+    }
+    var stored = null;
+    try { stored = localStorage.getItem("lupa-lang"); } catch (e) {}
+    set(stored || ((navigator.language || "pl").toLowerCase().startsWith("pl") ? "pl" : "en"));
+    document.querySelectorAll("[data-set-lang]").forEach(function (b) {
+      b.addEventListener("click", function () { set(b.dataset.setLang); });
+    });
+  })();
+</script>
 </body>
 </html>
