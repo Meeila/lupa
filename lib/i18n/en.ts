@@ -199,6 +199,7 @@ const en = {
     stockUp: "Stock-up",
   },
   stockUp: {
+    scanBatch: "Scan several labels",
     purchasesTitle_one: "Purchase ({{count}})",
     purchasesTitle_other: "Purchases ({{count}})",
     purchasesHint: "Swipe a row left to edit or delete it.",
@@ -362,7 +363,31 @@ const en = {
     confirmBody: "{{product}} comes from an animal your pet is allergic to. Log it anyway?",
     logAnyway: "Log anyway",
   },
+  scanBatch: {
+    title: "Scan a shop",
+    empty: "Photograph a label and it lands here. Keep going for as many as you bought — nothing is saved until you tap Save.",
+    another: "Photograph the next one",
+    scanning: "Reading…",
+    count_one: "{{count}} product",
+    count_other: "{{count}} products",
+    total: "{{kg}} kg in total",
+    pickProduct: "Pick the product…",
+    weightPlaceholder: "Weight",
+    weightLabel: "Weight",
+    weightHint: "kg below 50, otherwise grams",
+    needsWeight: "Needs a weight before it can be saved.",
+    removeRow: "Remove this row",
+    saveAll_one: "Save {{count}} purchase",
+    saveAll_other: "Save {{count}} purchases",
+    saveNothing: "Nothing to save yet",
+    blocked_one: "{{count}} row still has no weight.",
+    blocked_other: "{{count}} rows still have no weight.",
+    discardTitle: "Throw the list away?",
+    discardBody: "Nothing has been saved yet, and these scans would be lost.",
+    discard: "Throw away",
+  },
 };
 
-export default en;
 export type Translations = typeof en;
+
+export default en;

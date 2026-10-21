@@ -98,6 +98,10 @@ export default function RootLayout() {
               options={{ presentation: "modal", title: t("screens.dailyPortion") }}
             />
             <Stack.Screen
+              name="purchase/scan-batch"
+              options={{ presentation: "modal", title: t("scanBatch.title") }}
+            />
+            <Stack.Screen
               name="stock-up/new"
               options={{ presentation: "modal", title: t("screens.planStockUp") }}
             />
