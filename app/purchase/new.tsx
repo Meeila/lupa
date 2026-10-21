@@ -1,9 +1,7 @@
-import { FontAwesome6 } from "@expo/vector-icons";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
   Platform,
@@ -39,7 +37,6 @@ import colors from "../../lib/ui/colors";
 import { useTranslation } from "react-i18next";
 import { rowLabels } from "../../lib/i18n/labels";
 import { partText } from "../../lib/i18n/catalogue";
-import { scanLabel, scanSupported, type ScanResult } from "../../lib/ai/onDeviceScan";
 
 export default function PurchaseForm() {
   const { t, i18n } = useTranslation();
@@ -65,9 +62,6 @@ export default function PurchaseForm() {
   const [deleting, setDeleting] = useState(false);
   const [loadedPetId, setLoadedPetId] = useState<number | null>(null);
   const [loading, setLoading] = useState(isEditing);
-  const [scanning, setScanning] = useState(false);
-  /** Why a scan wasn't sure — shown so a guess is never silently accepted. */
-  const [scanHint, setScanHint] = useState<string | null>(null);
 
   // When editing, fetch the existing purchase and prefill the form.
   useEffect(() => {
@@ -127,48 +121,6 @@ export default function PurchaseForm() {
   }, [text, unit]);
 
   const split = useMemo(() => splitForPart(partId, grams), [partId, grams]);
-
-  const applyResult = (result: ScanResult) => {
-    if (result.partId) setPartId(result.partId);
-    if (result.grams != null) {
-      // Whole kilos read better as kg; anything else stays in grams.
-      if (result.grams >= 1000 && result.grams % 1000 === 0) {
-        setUnit("kg");
-        setText(String(result.grams / 1000));
-      } else {
-        setUnit("g");
-        setText(String(result.grams));
-      }
-    }
-    if (!result.partId || result.confidence === "low") {
-      setScanHint(t(`scan.reason.${result.reason ?? "unrecognised"}`));
-    } else {
-      setScanHint(null);
-    }
-  };
-
-  const runScan = (source: "camera" | "library") => {
-    setScanning(true);
-    setScanHint(null);
-    void (async () => {
-      try {
-        const outcome = await scanLabel(source);
-        if (outcome.ok) return applyResult(outcome.result);
-        // A cancelled picker isn't a failure worth an alert.
-        if (!("cancelled" in outcome)) Alert.alert(t("scan.failedTitle"), outcome.message);
-      } finally {
-        setScanning(false);
-      }
-    })();
-  };
-
-  const offerScan = () => {
-    Alert.alert(t("scan.title"), t("scan.prompt"), [
-      { text: t("photo.takePhoto"), onPress: () => runScan("camera") },
-      { text: t("photo.chooseFromLibrary"), onPress: () => runScan("library") },
-      { text: t("common.cancel"), style: "cancel" },
-    ]);
-  };
 
   const submit = async () => {
     if (!petId) {
@@ -299,32 +251,6 @@ export default function PurchaseForm() {
             </View>
           </Field>
 
-          {/* Only where the OS can read text on-device; elsewhere manual entry is the whole form. */}
-          {scanSupported && (
-            <>
-              <TouchableOpacity
-                activeOpacity={0.7}
-                onPress={offerScan}
-                disabled={scanning}
-                className="h-12 flex-row items-center justify-center gap-2 rounded-full border border-border bg-card"
-              >
-                {scanning ? (
-                  <ActivityIndicator color={colors.brand} />
-                ) : (
-                  <>
-                    <FontAwesome6 name="camera" size={15} color={colors.brand} />
-                    <Text style={{ fontSize: 15, fontWeight: "600", color: colors.brand }}>
-                      {t("scan.button")}
-                    </Text>
-                  </>
-                )}
-              </TouchableOpacity>
-
-              {scanHint && (
-                <Text style={{ fontSize: 12, color: colors.muted }}>{scanHint}</Text>
-              )}
-            </>
-          )}
 
           <Field label={t("purchase.product")} hint={t("purchase.productHint")}>
             <TouchableOpacity
