@@ -168,6 +168,12 @@ After any `expo prebuild`, check `package.json`: prebuild rewrites the `ios` and
 `android` scripts to `expo run:*`. Restore those two lines by hand — don't
 `git checkout package.json`, which also throws away any dependency changes.
 
+**After adding a native module, prebuild with `--clean`.** A plain prebuild
+reuses `ios/` and can leave the new pod uninstalled: the build then succeeds
+and the app dies on launch with `Cannot find native module 'ExpoCamera'`. This
+has now bitten twice — expo-text-extractor, then expo-camera. Confirm with
+`grep -c ExpoCamera ios/Podfile.lock` before building.
+
 ## Label scanning stays on-device
 
 Scanning reads labels with the phone's own text recognition (`expo-text-extractor`:
