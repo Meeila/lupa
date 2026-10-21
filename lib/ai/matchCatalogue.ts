@@ -10,6 +10,12 @@ import { ANIMAL_PARTS, type AnimalPart } from "../domain/animalParts";
  * straight to an entry.
  */
 
+/** One text blob or a list of OCR lines, always as lines. */
+function toLines(text: string | string[]): string[] {
+  const raw = Array.isArray(text) ? text : text.split(/\r?\n|\s\/\s/);
+  return raw.map((l) => l.trim()).filter(Boolean);
+}
+
 /** Lowercase, strip Polish diacritics, collapse punctuation — OCR mangles both sides. */
 export function normalise(text: string): string {
   return text
@@ -34,6 +40,13 @@ const ANIMAL_TERMS: [string, AnimalPart["animal"]][] = [
   ["jagniec", "lamb"], ["jagnie", "lamb"], ["baranin", "lamb"], ["lamb", "lamb"],
   ["wieprzow", "pork"], ["pork", "pork"],
   ["wolow", "beef"], ["beef", "beef"],
+  // Fish arrives named by species far more often than as "ryba".
+  ["ryb", "fish"], ["fish", "fish"],
+  ["szprot", "fish"], ["sprat", "fish"],
+  ["makrel", "fish"], ["mackerel", "fish"],
+  ["dorsz", "fish"], ["cod", "fish"],
+  ["losos", "fish"], ["salmon", "fish"],
+  ["jaj", "egg"], ["egg", "egg"],
 ];
 
 /** Polish (and English) words → a word that appears in the catalogue label. */
@@ -68,6 +81,18 @@ const PART_TERMS: [string, string][] = [
   ["gulaszow", "stew"], ["stew", "stew"],
   ["lata", "flank"], ["flank", "flank"],
   ["zrazow", "round"], ["round", "round"],
+  ["policzk", "cheek"], ["cheek", "cheek"],
+  ["mostek", "brisket"], ["brisket", "brisket"],
+  ["przepon", "skirt"], ["skirt", "skirt"],
+  ["tchawic", "trachea"], ["trachea", "trachea"],
+  ["przelyk", "gullet"], ["gardl", "gullet"], ["gullet", "gullet"],
+  ["usz", "ear"], ["ear", "ear"],
+  // Species double as the part word: the catalogue names fish "Sprats", "Cod".
+  ["szprot", "sprats"], ["sprat", "sprats"],
+  ["makrel", "mackerel"], ["mackerel", "mackerel"],
+  ["dorsz", "cod"], ["cod", "cod"],
+  ["losos", "salmon"], ["salmon", "salmon"],
+  ["jaj", "egg"], ["egg", "egg"],
 ];
 
 /** Produce is single-word, so these point straight at a catalogue label. */
@@ -124,8 +149,9 @@ export function animalFromText(text: string): AnimalPart["animal"] | null {
  * by definition, so that word settles it too.
  */
 function byBone(candidates: AnimalPart[], hay: string): AnimalPart | null {
-  const boneless = /\bbez kosc|\bfilet|\bfillet|\bboneless\b/.test(hay);
-  const boneIn = !boneless && /(^|\s)z kosci[ae]\b|\bbone ?in\b/.test(hay);
+  const boneless = /\bbez kosc|\bbez skorup|\bfilet|\bfillet|\bboneless\b/.test(hay);
+  const boneIn =
+    !boneless && /(^|\s)z kosci[ae]\b|\bze skorup|\bskorupk|\bbone ?in\b/.test(hay);
   if (!boneless && !boneIn) return null;
   const want = boneless ? "boneless_meat" : "raw_meaty_bone";
   const hits = candidates.filter((c) => c.category === want);
@@ -139,19 +165,68 @@ function findTerm<T>(haystack: string, terms: [string, T][]): T | null {
   return null;
 }
 
-/** Grams from label text: "500 g", "0,5 kg", "1.2kg". Polish uses a decimal comma. */
-export function parseGrams(text: string): number | null {
-  const candidates: number[] = [];
-  for (const m of text.matchAll(/(\d+(?:[.,]\d+)?)\s*(kg|g)\b/gi)) {
-    const value = parseFloat(m[1].replace(",", "."));
-    if (!Number.isFinite(value)) continue;
-    const grams = m[2].toLowerCase() === "kg" ? value * 1000 : value;
-    if (grams >= 20 && grams <= 50_000) candidates.push(Math.round(grams));
+/**
+ * Every term the text contains, in table order and without repeats.
+ *
+ * A label often contains more than one part word — "Dorsz filet" is both a
+ * species and a cut — and which one is meant depends on the animal, which the
+ * caller knows and this does not.
+ */
+function findAllTerms<T>(haystack: string, terms: [string, T][]): T[] {
+  const out: T[] = [];
+  for (const [term, value] of terms) {
+    if (haystack.includes(term) && !out.includes(value)) out.push(value);
   }
-  if (candidates.length === 0) return null;
-  // A full label also carries a "w 100 g" nutrition table. The pack weight is
-  // reliably the largest weight printed, so take that rather than the first.
-  return Math.max(...candidates);
+  return out;
+}
+
+/** The catalogue rows for an animal whose label contains the part word. */
+function candidatesFor(animal: AnimalPart["animal"], part: string): AnimalPart[] {
+  return ANIMAL_PARTS.filter(
+    (p) => p.animal === animal && normalise(p.label).split(" ").includes(part),
+  );
+}
+
+/** The first part word that actually names something this animal has. */
+function resolvePart(animal: AnimalPart["animal"] | null, parts: string[]): string | null {
+  if (!animal) return parts[0] ?? null;
+  return parts.find((p) => candidatesFor(animal, p).length > 0) ?? parts[0] ?? null;
+}
+
+/**
+ * Grams from label text: "500 g", "0,5 kg", "1.2kg". Polish uses a decimal comma.
+ *
+ * A packet carries several weights, and the pack weight is not reliably the
+ * largest: "4 x 250 g" and a nutrition table printed "w 100 g" both compete
+ * with it. So the lines are read in order of how much they can be trusted —
+ * an explicit "masa netto" first, then plain weights, with the nutrition table
+ * and anything priced ignored, because "cena za 1 kg" is not what you bought.
+ */
+export function parseGrams(text: string | string[]): number | null {
+  const lines = toLines(text);
+  const net: number[] = [];
+  const plain: number[] = [];
+
+  for (const line of lines) {
+    const hay = normalise(line);
+    // Per-100 g nutrition panels, prices and energy figures are not the pack.
+    if (/\b(w|na|per) 100 ?g\b|wartosc odzywcz|nutrition|kcal|kj\b|cena|zl\b|price/.test(hay)) continue;
+    const marked = /masa netto|waga netto|net ?(weight|wt)|zawartosc netto/.test(hay);
+
+    // "4 x 250 g" means four of them, which is what the shopper carries home.
+    for (const m of line.matchAll(/(?:(\d+)\s*[x\u00d7]\s*)?(\d+(?:[.,]\d+)?)\s*(kg|g)\b/gi)) {
+      const count = m[1] ? parseInt(m[1], 10) : 1;
+      const value = parseFloat(m[2].replace(",", "."));
+      if (!Number.isFinite(value) || !Number.isFinite(count)) continue;
+      const grams = (m[3].toLowerCase() === "kg" ? value * 1000 : value) * count;
+      if (grams < 20 || grams > 50_000) continue;
+      (marked ? net : plain).push(Math.round(grams));
+    }
+  }
+
+  if (net.length) return Math.max(...net);
+  if (plain.length) return Math.max(...plain);
+  return null;
 }
 
 /**
@@ -161,18 +236,46 @@ export function parseGrams(text: string): number | null {
  * no part, or when several entries fit equally well (the catalogue has two
  * "Chicken Breast" rows, bone-in and boneless).
  */
-export function matchCatalogue(text: string): CatalogueMatch {
-  const hay = normalise(text);
-  if (!hay) return { partId: null, confidence: "low", reason: "no_text", note: "No readable text on the label." };
+export function matchCatalogue(text: string | string[]): CatalogueMatch {
+  const lines = toLines(text);
+  const hayAll = normalise(lines.join(" "));
+  if (!hayAll) {
+    return { partId: null, confidence: "low", reason: "no_text", note: "No readable text on the label." };
+  }
 
-  const produce = findTerm(hay, PRODUCE_TERMS);
-  if (produce) {
+  // Produce is named once, in large type, at the top.
+  for (const line of lines) {
+    const produce = findTerm(normalise(line), PRODUCE_TERMS);
+    if (!produce) continue;
     const hit = ANIMAL_PARTS.find((p) => normalise(p.label) === normalise(produce));
     if (hit) return { partId: hit.id, confidence: "high", reason: null, note: "" };
   }
 
-  const animal = findTerm(hay, ANIMAL_TERMS);
-  const part = findTerm(hay, PART_TERMS);
+  // The product's name is a line that says both what animal and what cut, and
+  // on a packet that line is near the top. Reading the label as one blob let a
+  // brand line, an ingredients list or a nutrition table supply half the name —
+  // "indyk" from the title and "serca" from the ingredients made turkey hearts
+  // out of a turkey thigh. So each line is matched whole, and the first line
+  // that names both wins.
+  let animal: AnimalPart["animal"] | null = null;
+  let part: string | null = null;
+  for (const line of lines) {
+    const hay = normalise(line);
+    const a = findTerm(hay, ANIMAL_TERMS);
+    const p = resolvePart(a, findAllTerms(hay, PART_TERMS));
+    if (a && p) {
+      animal = a;
+      part = p;
+      break;
+    }
+  }
+
+  // No single line carries both — "Udo z indyka" above "bez kości" is one name
+  // split across lines — so fall back to the whole label.
+  if (!animal || !part) {
+    animal = animal ?? findTerm(hayAll, ANIMAL_TERMS);
+    part = part ?? resolvePart(animal, findAllTerms(hayAll, PART_TERMS));
+  }
 
   if (!animal && !part) {
     return { partId: null, confidence: "low", reason: "unrecognised", note: "Couldn't tell what this is from the label." };
@@ -194,9 +297,7 @@ export function matchCatalogue(text: string): CatalogueMatch {
     };
   }
 
-  const candidates = ANIMAL_PARTS.filter(
-    (p) => p.animal === animal && normalise(p.label).split(" ").includes(part!),
-  );
+  const candidates = candidatesFor(animal!, part!);
   if (candidates.length === 0) {
     return {
       partId: null,
@@ -208,7 +309,8 @@ export function matchCatalogue(text: string): CatalogueMatch {
   if (candidates.length > 1) {
     // Bone-in vs boneless is usually written on the label, and it matters: the
     // two split differently, so guessing wrong puts phantom bone into the plan.
-    const settled = byBone(candidates, hay);
+    // The words can sit on their own line, so the whole label is searched.
+    const settled = byBone(candidates, hayAll);
     if (settled) return { partId: settled.id, confidence: "high", reason: null, note: "" };
 
     // Nothing on the label says which — a coin flip would be worse than asking.

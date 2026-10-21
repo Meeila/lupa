@@ -21,6 +21,8 @@ export const ALLERGEN_ANIMALS: Animal[] = [
   "lamb",
   "pork",
   "beef",
+  "fish",
+  "egg",
 ];
 
 /**

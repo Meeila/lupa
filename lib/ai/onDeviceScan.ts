@@ -33,11 +33,12 @@ export const scanSupported = isSupported;
 
 /** Turns recognised lines into a purchase guess. Pure, so it is tested against real OCR output. */
 export function resultFromLines(lines: string[]): ScanResult {
-  const text = lines.join(" / ");
-  const match = matchCatalogue(text);
+  // The lines go through as lines: which words share a line is the strongest
+  // clue a label gives about which of them form the product's name.
+  const match = matchCatalogue(lines);
   return {
     partId: match.partId,
-    grams: parseGrams(text),
+    grams: parseGrams(lines),
     confidence: match.confidence,
     reason: match.confidence === "low" ? match.reason : null,
   };

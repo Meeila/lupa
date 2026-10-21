@@ -113,3 +113,70 @@ describe("parseGrams", () => {
     expect(parseGrams("Wątróbka drobiowa świeża")).toBeNull();
   });
 });
+
+describe("reading a whole packet, not just a phrase", () => {
+  // Shop labels carry a brand line, an ingredients list and a nutrition table.
+  // Each of these used to be able to supply half a product name.
+  const label = (...lines: string[]) => matchCatalogue(lines);
+
+  it("takes the name from the title line, not the ingredients list", () => {
+    const m = label(
+      "GOSPODARSTWO DROBIOWE",
+      "Udo z indyka bez kości",
+      "Skład: mięso z indyka, serca indycze",
+      "Wartość odżywcza w 100 g: 165 kcal",
+    );
+    expect(m.partId).toBe("turkey_thigh_boneless");
+    expect(m.confidence).toBe("high");
+  });
+
+  it("still joins a name split across two lines", () => {
+    const m = label("Udo z indyka", "bez kości", "Masa netto 1,2 kg");
+    expect(m.partId).toBe("turkey_thigh_boneless");
+  });
+
+  it("does not let a brand name decide the animal", () => {
+    const m = label("Kurza Zagroda", "Żwacz wołowy", "Masa netto 500 g");
+    expect(m.partId).toBe("beef_tripe");
+  });
+
+  it("reads the new cuts", () => {
+    expect(label("Policzki wołowe", "0,5 kg").partId).toBe("beef_cheek");
+    expect(label("Policzki wieprzowe mrożone").partId).toBe("pork_cheek");
+    expect(label("Tchawica wołowa susz").partId).toBe("beef_trachea");
+    expect(label("Uszy wieprzowe").partId).toBe("pork_ear");
+  });
+
+  it("reads fish by species", () => {
+    expect(label("Szprotki bałtyckie", "1 kg").partId).toBe("fish_sprat");
+    expect(label("Dorsz filet bez skóry").partId).toBe("fish_cod");
+    expect(label("Łosoś atlantycki, filet").partId).toBe("fish_salmon");
+  });
+
+  it("tells a whole egg from a shelled one", () => {
+    expect(label("Jaja całe ze skorupką").partId).toBe("egg_whole");
+    expect(label("Jaja bez skorupki, mrożone").partId).toBe("egg_no_shell");
+  });
+});
+
+describe("parseGrams on a real packet", () => {
+  it("prefers the declared net weight over anything else printed", () => {
+    expect(parseGrams(["Udo z kurczaka", "Masa netto: 0,75 kg", "Opakowanie 2 kg"])).toBe(750);
+  });
+
+  it("ignores the nutrition table", () => {
+    expect(parseGrams(["Serca indycze 400 g", "Wartość odżywcza w 100 g", "Białko 16 g"])).toBe(400);
+  });
+
+  it("ignores a price per kilo", () => {
+    expect(parseGrams(["Wołowina gulaszowa", "500 g", "Cena za 1 kg: 39,99 zł"])).toBe(500);
+  });
+
+  it("multiplies a multipack out", () => {
+    expect(parseGrams(["Szprotki mrożone", "4 x 250 g"])).toBe(1000);
+  });
+
+  it("still reads a plain weight when nothing is marked", () => {
+    expect(parseGrams(["Kurczak cały", "1,4 kg"])).toBe(1400);
+  });
+});

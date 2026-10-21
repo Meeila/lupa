@@ -18,6 +18,8 @@ export type Animal =
   | "lamb"
   | "pork"
   | "beef"
+  | "fish"
+  | "egg"
   | "vegetable"
   | "fruit";
 
@@ -145,6 +147,9 @@ export const ANIMAL_PARTS: AnimalPart[] = [
   { id: "pork_brain",          animal: "pork",    category: "other_organ",    label: "Pork Brain",                                                   composition: ORGAN },
   { id: "pork_pancreas",       animal: "pork",    category: "other_organ",    label: "Pork Pancreas",                                                composition: ORGAN },
   { id: "pork_lung",           animal: "pork",    category: "other_organ",    label: "Pork Lung",                                                    composition: ORGAN },
+  { id: "pork_cheek",          animal: "pork",    category: "boneless_meat",  label: "Pork Cheek",                                                   composition: MUSCLE },
+  { id: "pork_neck_meat",      animal: "pork",    category: "boneless_meat",  label: "Pork Neck",              note: "boneless",                   composition: MUSCLE },
+  { id: "pork_ear",            animal: "pork",    category: "boneless_meat",  label: "Pork Ear",               note: "cartilage, counts as meat",  composition: MUSCLE },
 
   // ── Beef ───────────────────────────────────────────────────────────────
   { id: "beef_stew",           animal: "beef",    category: "boneless_meat",  label: "Beef Stew Meat",                                               composition: MUSCLE },
@@ -160,6 +165,26 @@ export const ANIMAL_PARTS: AnimalPart[] = [
   { id: "beef_brain",          animal: "beef",    category: "other_organ",    label: "Beef Brain",                                                   composition: ORGAN },
   { id: "beef_pancreas",       animal: "beef",    category: "other_organ",    label: "Beef Pancreas",                                                composition: ORGAN },
   { id: "beef_lung",           animal: "beef",    category: "other_organ",    label: "Beef Lung",                                                    composition: ORGAN },
+  { id: "beef_cheek",          animal: "beef",    category: "boneless_meat",  label: "Beef Cheek",                                                   composition: MUSCLE },
+  { id: "beef_brisket",        animal: "beef",    category: "boneless_meat",  label: "Beef Brisket",                                                 composition: MUSCLE },
+  { id: "beef_skirt",          animal: "beef",    category: "boneless_meat",  label: "Beef Skirt",             note: "diaphragm",                  composition: MUSCLE },
+  { id: "beef_trachea",        animal: "beef",    category: "boneless_meat",  label: "Beef Trachea",           note: "cartilage, counts as meat",  composition: MUSCLE },
+  { id: "beef_gullet",         animal: "beef",    category: "boneless_meat",  label: "Beef Gullet",            note: "cartilage, counts as meat",  composition: MUSCLE },
+
+  // ── Fish ───────────────────────────────────────────────────────────────
+  // Small whole fish carry soft, edible bone, but how much is not documented
+  // anywhere we trust, so they count as meat: under-counting bone here leaves
+  // the bone target to be met by a cut whose ratio we do know.
+  { id: "fish_sprat",          animal: "fish",    category: "boneless_meat",  label: "Sprats",                 note: "whole, soft bones uncounted", composition: MUSCLE },
+  { id: "fish_mackerel",       animal: "fish",    category: "boneless_meat",  label: "Mackerel",               note: "whole, soft bones uncounted", composition: MUSCLE },
+  { id: "fish_cod",            animal: "fish",    category: "boneless_meat",  label: "Cod",                    note: "fillet",                     composition: MUSCLE },
+  { id: "fish_salmon",         animal: "fish",    category: "boneless_meat",  label: "Salmon",                 note: "fillet",                     composition: MUSCLE },
+
+  // ── Eggs ───────────────────────────────────────────────────────────────
+  // The shell is 9-12% of an egg's weight and is almost pure calcium
+  // carbonate, so a whole egg counts 10% towards bone.
+  { id: "egg_whole",           animal: "egg",     category: "raw_meaty_bone", label: "Egg",                    note: "with shell",                 composition: RMB(0.90, 0.10), calciumPer100g: 3.8 },
+  { id: "egg_no_shell",        animal: "egg",     category: "boneless_meat",  label: "Egg",                    note: "without shell",              composition: MUSCLE },
 
   // ── Vegetables ─────────────────────────────────────────────────────────
   { id: "veg_carrot",          animal: "vegetable", category: "vegetable", label: "Carrot",                                                            composition: VEG },
@@ -202,6 +227,8 @@ export const ANIMAL_LABELS: Record<Animal, string> = {
   lamb: "Lamb",
   pork: "Pork",
   beef: "Beef",
+  fish: "Fish",
+  egg: "Eggs",
   vegetable: "Vegetables",
   fruit: "Fruits",
 };
@@ -225,6 +252,8 @@ export const ANIMAL_ORDER: Animal[] = [
   "lamb",
   "pork",
   "beef",
+  "fish",
+  "egg",
   "vegetable",
   "fruit",
 ];
@@ -249,6 +278,8 @@ export function partsByAnimal(): Record<Animal, AnimalPart[]> {
     lamb: [],
     pork: [],
     beef: [],
+    fish: [],
+    egg: [],
     vegetable: [],
     fruit: [],
   } as Record<Animal, AnimalPart[]>;

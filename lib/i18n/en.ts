@@ -120,6 +120,8 @@ const en = {
     lamb: "Lamb",
     pork: "Pork",
     beef: "Beef",
+    fish: "Fish",
+    egg: "Eggs",
     vegetable: "Vegetables",
     fruit: "Fruits",
   },

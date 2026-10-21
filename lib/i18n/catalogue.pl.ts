@@ -100,6 +100,26 @@ export const CATALOGUE_PL: Record<string, { label: string; note?: string }> = {
   beef_pancreas: { label: "Trzustka wołowa" },
   beef_lung: { label: "Płuca wołowe" },
 
+  pork_cheek: { label: "Policzki wieprzowe" },
+  pork_neck_meat: { label: "Karkówka wieprzowa", note: "bez kości" },
+  pork_ear: { label: "Uszy wieprzowe", note: "chrząstka, liczona jako mięso" },
+  beef_cheek: { label: "Policzki wołowe" },
+  beef_brisket: { label: "Mostek wołowy" },
+  beef_skirt: { label: "Przepona wołowa", note: "membrana" },
+  beef_trachea: { label: "Tchawica wołowa", note: "chrząstka, liczona jako mięso" },
+  beef_gullet: { label: "Przełyki wołowe", note: "chrząstka, liczona jako mięso" },
+
+  // --- fish ---
+  fish_sprat: { label: "Szprotki", note: "całe, drobnych ości nie liczymy" },
+  fish_mackerel: { label: "Makrela", note: "cała, drobnych ości nie liczymy" },
+  fish_cod: { label: "Dorsz", note: "filet" },
+  fish_salmon: { label: "Łosoś", note: "filet" },
+
+  // --- eggs ---
+  egg_whole: { label: "Jajo", note: "ze skorupką" },
+  egg_no_shell: { label: "Jajo", note: "bez skorupki" },
+
+
   // --- vegetables ---
   veg_carrot: { label: "Marchew" },
   veg_pumpkin: { label: "Dynia" },

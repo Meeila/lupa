@@ -123,6 +123,8 @@ const pl = {
     lamb: "Jagnięcina",
     pork: "Wieprzowina",
     beef: "Wołowina",
+    fish: "Ryby",
+    egg: "Jaja",
     vegetable: "Warzywa",
     fruit: "Owoce",
   },
