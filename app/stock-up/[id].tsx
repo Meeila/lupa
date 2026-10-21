@@ -14,7 +14,6 @@ import {
   updateStockUpTargets,
 } from "../../lib/db/queries/stockUp";
 import { ageMonths, compositionFor, parseCompositionOverride } from "../../lib/domain/barf";
-import { scanSupported } from "../../lib/ai/onDeviceScan";
 import { deletePurchase } from "../../lib/db/queries/purchases";
 import { recomputeStock } from "../../lib/domain/stock";
 import { recomputeStockUpStatus } from "../../lib/domain/recomputeStockUpStatus";
@@ -307,19 +306,10 @@ export default function StockUpDetail() {
             {/* Shopping happens while the batch is being fed, not only before
                 it starts — a plan takes purchases until it is over. */}
             {!isPlanArchived(data) && (
-              <>
-                <Button
-                  label={t("stockUp.logPurchase")}
-                  onPress={() => router.push(`/purchase/new?stockUpId=${data.id}` as any)}
-                />
-                {scanSupported && (
-                  <Button
-                    label={t("stockUp.scanBatch")}
-                    variant="secondary"
-                    onPress={() => router.push(`/purchase/scan-batch?stockUpId=${data.id}` as any)}
-                  />
-                )}
-              </>
+              <Button
+                label={t("stockUp.logPurchase")}
+                onPress={() => router.push(`/purchase/add?stockUpId=${data.id}` as any)}
+              />
             )}
 
             {purchases.data && purchases.data.length > 0 && (

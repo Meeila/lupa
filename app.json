@@ -65,6 +65,13 @@
           "cameraPermission": "Lupa uses the camera to photograph your pet for their profile, and to read product labels so you don't have to type purchases in. Photos are read on your phone and never uploaded."
         }
       ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Lupa uses the camera to photograph your pet for their profile, and to read product labels so you don't have to type purchases in. Photos are read on your phone and never uploaded.",
+          "recordAudioAndroid": false
+        }
+      ],
       "expo-font",
       "expo-localization",
       "./plugins/withoutUserScriptSandbox"

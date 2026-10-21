@@ -66,6 +66,36 @@ async function capture(source: "camera" | "library"): Promise<string | null> {
 }
 
 /**
+ * Read a photo already on disk — the embedded camera's shot, or one picked
+ * from the library. Never throws: a failed read must leave the row editable.
+ */
+export async function scanImage(uri: string): Promise<ScanOutcome> {
+  if (!isSupported) return { ok: false, message: i18n.t("scan.unsupported") };
+  try {
+    const lines = await extractTextFromImage(uri);
+    return { ok: true, result: resultFromLines(lines) };
+  } catch {
+    return { ok: false, message: i18n.t("scan.failed") };
+  }
+}
+
+/** Pick photos from the library — several at once, since a shop is several labels. */
+export async function pickFromLibrary(): Promise<string[]> {
+  const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+  if (!perm.granted) {
+    Alert.alert(i18n.t("photo.libraryDeniedTitle"), i18n.t("scan.permissionBody"));
+    return [];
+  }
+  const picked = await ImagePicker.launchImageLibraryAsync({
+    mediaTypes: "images",
+    quality: 1,
+    allowsMultipleSelection: true,
+  });
+  if (picked.canceled) return [];
+  return (picked.assets ?? []).map((a) => a.uri);
+}
+
+/**
  * Take or pick a photo and identify the purchase.
  *
  * Never throws: every path returns an outcome the form can show, because a
@@ -76,11 +106,5 @@ export async function scanLabel(source: "camera" | "library"): Promise<ScanOutco
 
   const uri = await capture(source);
   if (!uri) return { ok: false, cancelled: true };
-
-  try {
-    const lines = await extractTextFromImage(uri);
-    return { ok: true, result: resultFromLines(lines) };
-  } catch {
-    return { ok: false, message: i18n.t("scan.failed") };
-  }
+  return scanImage(uri);
 }

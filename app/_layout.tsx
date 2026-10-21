@@ -47,7 +47,7 @@ export default function RootLayout() {
     responseSub.current = Notifications.addNotificationResponseReceivedListener((event) => {
       const data = event.notification.request.content.data as { type?: string; petId?: number };
       if (data?.type === "stock") {
-        router.push(data.petId ? `/purchase/new?petId=${data.petId}` : "/purchase/new");
+        router.push((data.petId ? `/purchase/add?petId=${data.petId}` : "/purchase/add") as any);
       }
     });
     return () => responseSub.current?.remove();
@@ -98,8 +98,8 @@ export default function RootLayout() {
               options={{ presentation: "modal", title: t("screens.dailyPortion") }}
             />
             <Stack.Screen
-              name="purchase/scan-batch"
-              options={{ presentation: "modal", title: t("scanBatch.title") }}
+              name="purchase/add"
+              options={{ presentation: "modal", title: t("addPurchases.title") }}
             />
             <Stack.Screen
               name="stock-up/new"

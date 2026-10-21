@@ -1,11 +1,14 @@
 import { FontAwesome6 } from "@expo/vector-icons";
+import { CameraView, useCameraPermissions } from "expo-camera";
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ActivityIndicator,
   Alert,
+  Image,
   KeyboardAvoidingView,
+  Linking,
   Platform,
   ScrollView,
   Text,
@@ -13,7 +16,7 @@ import {
   View,
 } from "react-native";
 
-import { scanLabel, scanSupported } from "../../lib/ai/onDeviceScan";
+import { pickFromLibrary, scanImage, scanSupported } from "../../lib/ai/onDeviceScan";
 import { insertPurchase } from "../../lib/db/queries/purchases";
 import { listAllergies } from "../../lib/db/queries/pets";
 import { getStockUp, listStockUps } from "../../lib/db/queries/stockUp";
@@ -24,6 +27,7 @@ import { activePlan, isPlanArchived } from "../../lib/domain/stockUp";
 import {
   draftFromScan,
   draftGrams,
+  emptyDraft,
   statusOf,
   type ScanDraft,
 } from "../../lib/domain/scanDrafts";
@@ -39,15 +43,14 @@ import colors from "../../lib/ui/colors";
 import { useTranslation } from "react-i18next";
 
 /**
- * Scan a whole shop: photograph label after label, then fix the list once.
+ * Adding purchases: camera on top, the shopping underneath.
  *
- * Logging a dozen purchases through the single-purchase form means a dozen
- * round trips through a modal, which is the part that wore thin. Here the
- * camera comes straight back, every shot becomes a row, and nothing is
- * written until the list is right — so a wrong guess costs an edit, not a
- * re-entry.
+ * Shopping is several labels in a row, so the camera stays on screen and the
+ * shutter is always under your thumb — no modal to dismiss and re-open per
+ * item. Each shot drops into the strip and becomes a row below, and nothing
+ * is written until the list is right, so a misread costs an edit.
  */
-export default function ScanBatch() {
+export default function AddPurchases() {
   const { t, i18n } = useTranslation();
   const qc = useQueryClient();
   const { petId: petIdParam, stockUpId: stockUpIdParam } = useLocalSearchParams<{
@@ -58,12 +61,12 @@ export default function ScanBatch() {
   const activeId = useActivePetId();
   const petId = petIdParam ? Number(petIdParam) : (activeId.data ?? null);
 
+  const [permission, requestPermission] = useCameraPermissions();
+  const camera = useRef<CameraView | null>(null);
   const [drafts, setDrafts] = useState<ScanDraft[]>([]);
-  const [scanning, setScanning] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [saving, setSaving] = useState(false);
   const [picking, setPicking] = useState<string | null>(null);
-  /** The camera opens by itself once; after that it is a button, or cancelling would loop. */
-  const opened = useRef(false);
 
   const storedAllergies = useQuery({
     queryKey: ["allergies", petId],
@@ -71,31 +74,41 @@ export default function ScanBatch() {
     enabled: petId != null,
   });
   const allergens = parseAllergens((storedAllergies.data ?? []).map((r) => r.ingredient));
-
   const status = statusOf(drafts);
 
+  const addFromPhoto = async (uri: string) => {
+    const outcome = await scanImage(uri);
+    setDrafts((d) => [
+      ...d,
+      outcome.ok
+        ? { ...draftFromScan(outcome.result), photoUri: uri }
+        : { ...emptyDraft(), photoUri: uri, reason: "no_text" as const },
+    ]);
+  };
+
   const shoot = async () => {
-    if (scanning) return;
-    setScanning(true);
+    if (busy || !camera.current) return;
+    setBusy(true);
     try {
-      const outcome = await scanLabel("camera");
-      if (outcome.ok) {
-        setDrafts((d) => [...d, draftFromScan(outcome.result)]);
-        return;
-      }
-      if (!("cancelled" in outcome)) Alert.alert(t("scan.failedTitle"), outcome.message);
+      const shot = await camera.current.takePictureAsync({ quality: 1, skipProcessing: true });
+      if (shot?.uri) await addFromPhoto(shot.uri);
+    } catch {
+      Alert.alert(t("scan.failedTitle"), t("scan.failed"));
     } finally {
-      setScanning(false);
+      setBusy(false);
     }
   };
 
-  useEffect(() => {
-    if (opened.current || !scanSupported) return;
-    opened.current = true;
-    void shoot();
-    // Deliberately once, on open: shoot() is recreated every render.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const fromLibrary = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const uris = await pickFromLibrary();
+      for (const uri of uris) await addFromPhoto(uri);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const patch = (key: string, change: Partial<ScanDraft>) =>
     setDrafts((d) => d.map((row) => (row.key === key ? { ...row, ...change } : row)));
@@ -138,13 +151,12 @@ export default function ScanBatch() {
       const now = new Date();
       for (const draft of status.ready) {
         const grams = draftGrams(draft)!;
-        const part = draft.partId ? getAnimalPart(draft.partId) : null;
-        const split = splitForPart(part?.id ?? null, grams);
+        const split = splitForPart(draft.partId, grams);
         await insertPurchase({
           petId,
           purchasedAt: now,
           grams,
-          animalPartId: part?.id ?? null,
+          animalPartId: draft.partId,
           meatG: split?.muscleG ?? null,
           boneG: split?.boneG ?? null,
           organsG: split?.organsG ?? null,
@@ -170,22 +182,13 @@ export default function ScanBatch() {
     }
   };
 
-  if (!scanSupported) {
-    return (
-      <>
-        <Stack.Screen options={{ title: t("scanBatch.title") }} />
-        <View className="flex-1 items-center justify-center bg-bg px-8">
-          <Text className="text-center text-sm text-muted">{t("scan.unsupported")}</Text>
-        </View>
-      </>
-    );
-  }
+  const cameraReady = scanSupported && permission?.granted;
 
   return (
     <>
       <Stack.Screen
         options={{
-          title: t("scanBatch.title"),
+          title: t("addPurchases.title"),
           headerLeft: () => (
             <TouchableOpacity onPress={leave} activeOpacity={0.7} hitSlop={8}>
               <Text style={{ fontSize: 16, color: colors.muted }}>{t("common.cancel")}</Text>
@@ -193,30 +196,128 @@ export default function ScanBatch() {
           ),
         }}
       />
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <KeyboardAvoidingView
+        style={{ flex: 1, backgroundColor: colors.bg }}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
+        {/* ── Viewfinder ─────────────────────────────────────────────── */}
+        <View style={{ height: 260, backgroundColor: "#000" }}>
+          {cameraReady ? (
+            <CameraView ref={camera} style={{ flex: 1 }} facing="back" />
+          ) : (
+            <View className="flex-1 items-center justify-center px-8" style={{ gap: 12 }}>
+              <Text style={{ color: "#fff", textAlign: "center", fontSize: 13 }}>
+                {scanSupported ? t("addPurchases.cameraOff") : t("scan.unsupported")}
+              </Text>
+              {scanSupported && (
+                <Button
+                  label={permission?.canAskAgain === false ? t("addPurchases.openSettings") : t("addPurchases.allowCamera")}
+                  variant="secondary"
+                  onPress={() => {
+                    if (permission?.canAskAgain === false) void Linking.openSettings();
+                    else void requestPermission();
+                  }}
+                />
+              )}
+            </View>
+          )}
+
+          {/* Shutter, with the library one thumb away rather than behind a question. */}
+          <View
+            style={{
+              position: "absolute",
+              left: 0,
+              right: 0,
+              bottom: 12,
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 28,
+            }}
+          >
+            <TouchableOpacity
+              accessibilityLabel={t("addPurchases.fromLibrary")}
+              onPress={() => void fromLibrary()}
+              hitSlop={10}
+              style={roundButton}
+            >
+              <FontAwesome6 name="images" size={18} color="#fff" />
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              accessibilityLabel={t("addPurchases.shutter")}
+              onPress={() => void shoot()}
+              disabled={!cameraReady || busy}
+              style={{
+                width: 64,
+                height: 64,
+                borderRadius: 999,
+                borderWidth: 4,
+                borderColor: "#fff",
+                backgroundColor: cameraReady && !busy ? colors.brand : "#6b6b6b",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              {busy ? <ActivityIndicator color="#fff" /> : <FontAwesome6 name="camera" size={20} color="#fff" />}
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              accessibilityLabel={t("addPurchases.addByHand")}
+              onPress={() => setDrafts((d) => [...d, emptyDraft()])}
+              hitSlop={10}
+              style={roundButton}
+            >
+              <FontAwesome6 name="pen" size={16} color="#fff" />
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        {/* ── The shots so far ───────────────────────────────────────── */}
+        {drafts.some((d) => d.photoUri) && (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={{ maxHeight: 76 }}
+            contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingVertical: 10 }}
+          >
+            {drafts.map((d, i) =>
+              d.photoUri ? (
+                <Image
+                  key={d.key}
+                  source={{ uri: d.photoUri }}
+                  accessibilityLabel={t("addPurchases.shotNumber", { number: i + 1 })}
+                  style={{
+                    width: 52,
+                    height: 52,
+                    borderRadius: 10,
+                    borderWidth: 1,
+                    borderColor: colors.border,
+                  }}
+                />
+              ) : null,
+            )}
+          </ScrollView>
+        )}
+
+        {/* ── What will be saved ─────────────────────────────────────── */}
         <ScrollView
-          className="bg-bg"
           contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 40 }}
           keyboardShouldPersistTaps="handled"
         >
           {drafts.length === 0 ? (
             <Card>
-              <Text className="text-sm text-muted">{t("scanBatch.empty")}</Text>
+              <Text className="text-sm text-muted">{t("addPurchases.empty")}</Text>
             </Card>
           ) : (
-            <Card className="gap-1">
-              <Text className="text-sm font-semibold text-ink">
-                {t("scanBatch.count", { count: drafts.length })}
-              </Text>
-              <Text className="text-xs text-muted">
-                {t("scanBatch.total", { kg: formatKg(status.totalGrams) })}
-              </Text>
-            </Card>
+            <Text className="text-xs text-muted">
+              {t("scanBatch.count", { count: drafts.length })} ·{" "}
+              {t("scanBatch.total", { kg: formatKg(status.totalGrams) })}
+            </Text>
           )}
 
           {drafts.map((draft) => {
             const part = draft.partId ? getAnimalPart(draft.partId) : null;
-            const flagged = part ? isAllergen(part, allergens) : false;
             const noWeight = draftGrams(draft) == null;
             return (
               <Card key={draft.key} className="gap-2">
@@ -235,7 +336,7 @@ export default function ScanBatch() {
                       <Text className="text-xs text-muted">{partText(part, i18n.language).note}</Text>
                     ) : null}
                   </TouchableOpacity>
-                  {flagged && <AllergyTag label={t("allergy.flag")} />}
+                  {part && isAllergen(part, allergens) && <AllergyTag label={t("allergy.flag")} />}
                   <TouchableOpacity
                     accessibilityLabel={t("scanBatch.removeRow")}
                     onPress={() => remove(draft.key)}
@@ -260,9 +361,9 @@ export default function ScanBatch() {
                   </Text>
                 </View>
 
-                {draft.confidence === "low" && (
+                {draft.confidence === "low" && draft.reason && (
                   <Text className="text-xs" style={{ color: colors.warn }}>
-                    {t(`scan.reason.${draft.reason ?? "unrecognised"}`)}
+                    {t(`scan.reason.${draft.reason}`)}
                   </Text>
                 )}
                 {noWeight && (
@@ -273,14 +374,6 @@ export default function ScanBatch() {
               </Card>
             );
           })}
-
-          <Button
-            label={scanning ? t("scanBatch.scanning") : t("scanBatch.another")}
-            variant="secondary"
-            disabled={scanning}
-            onPress={() => void shoot()}
-          />
-          {scanning && <ActivityIndicator />}
 
           <Button
             label={
@@ -312,3 +405,12 @@ export default function ScanBatch() {
     </>
   );
 }
+
+const roundButton = {
+  width: 44,
+  height: 44,
+  borderRadius: 999,
+  backgroundColor: "rgba(0,0,0,0.45)",
+  alignItems: "center" as const,
+  justifyContent: "center" as const,
+};

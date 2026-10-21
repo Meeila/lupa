@@ -19,6 +19,8 @@ export type ScanDraft = {
   confidence: "high" | "low";
   /** Why it was unsure, for the UI to explain. */
   reason: ScanResult["reason"];
+  /** The shot this row came from, shown in the strip. Absent for a row added by hand. */
+  photoUri?: string;
 };
 
 let counter = 0;
@@ -33,6 +35,12 @@ export function draftFromScan(result: ScanResult): ScanDraft {
     confidence: result.confidence,
     reason: result.reason,
   };
+}
+
+/** A blank row, for a purchase typed rather than photographed. */
+export function emptyDraft(): ScanDraft {
+  counter += 1;
+  return { key: `draft-${counter}`, partId: null, gramsText: "", confidence: "high", reason: null };
 }
 
 /** Whole kilos read better as "1,5"; anything else stays in grams. */

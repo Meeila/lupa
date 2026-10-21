@@ -144,7 +144,7 @@ export default function Today() {
           label={t("today2.addPurchase")}
           onPress={() =>
             router.push(
-              `/purchase/new?petId=${activePet.id}&stockUpId=${currentPlan.data!.id}` as any,
+              `/purchase/add?petId=${activePet.id}&stockUpId=${currentPlan.data!.id}` as any,
             )
           }
         />
