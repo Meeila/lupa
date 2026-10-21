@@ -339,9 +339,6 @@ const en = {
     addPurchase: "Add a purchase",
   },
   scan: {
-    button: "Scan a label",
-    title: "Scan a label",
-    prompt: "Photograph the packaging, or pick a photo you already have. It's read on your phone.",
     permissionBody: "Enable it in Settings to scan labels.",
     unsupported: "This phone can't read text from photos. Enter the purchase by hand.",
     failedTitle: "Couldn't scan that",

@@ -348,9 +348,6 @@ const pl = {
     addPurchase: "Dodaj zakup",
   },
   scan: {
-    button: "Skanuj etykietę",
-    title: "Skanuj etykietę",
-    prompt: "Zrób zdjęcie opakowania albo wybierz zdjęcie z galerii. Odczytamy je na telefonie.",
     permissionBody: "Włącz go w Ustawieniach, żeby skanować etykiety.",
     unsupported: "Ten telefon nie odczytuje tekstu ze zdjęć. Dodaj zakup ręcznie.",
     failedTitle: "Nie udało się zeskanować",
