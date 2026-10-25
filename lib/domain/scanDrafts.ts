@@ -25,13 +25,16 @@ export type ScanDraft = {
 
 let counter = 0;
 
-/** A fresh row from one scan. Grams come in as text because that is what the field edits. */
-export function draftFromScan(result: ScanResult): ScanDraft {
+/**
+ * A fresh row from one scan. Grams come in as text because that is what the
+ * field edits, and the language decides the decimal separator in it.
+ */
+export function draftFromScan(result: ScanResult, language: string): ScanDraft {
   counter += 1;
   return {
     key: `draft-${counter}`,
     partId: result.partId,
-    gramsText: result.grams != null ? gramsToText(result.grams) : "",
+    gramsText: result.grams != null ? gramsToText(result.grams, language) : "",
     confidence: result.confidence,
     reason: result.reason,
   };
@@ -43,9 +46,18 @@ export function emptyDraft(): ScanDraft {
   return { key: `draft-${counter}`, partId: null, gramsText: "", confidence: "high", reason: null };
 }
 
-/** Whole kilos read better as "1,5"; anything else stays in grams. */
-export function gramsToText(grams: number): string {
-  if (grams >= 1000 && grams % 100 === 0) return String(grams / 1000).replace(".", ",");
+/**
+ * Whole kilos read better as kilos; anything else stays in grams.
+ *
+ * The decimal separator follows the language, because this text goes straight
+ * into a field the user then edits — a Polish keyboard offers a comma, an
+ * English one a dot, and a mismatch is a character they have to fix by hand.
+ */
+export function gramsToText(grams: number, language: string): string {
+  if (grams >= 1000 && grams % 100 === 0) {
+    const kg = String(grams / 1000);
+    return language === "pl" ? kg.replace(".", ",") : kg;
+  }
   return String(grams);
 }
 

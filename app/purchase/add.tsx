@@ -81,7 +81,7 @@ export default function AddPurchases() {
     setDrafts((d) => [
       ...d,
       outcome.ok
-        ? { ...draftFromScan(outcome.result), photoUri: uri }
+        ? { ...draftFromScan(outcome.result, i18n.language), photoUri: uri }
         : { ...emptyDraft(), photoUri: uri, reason: "no_text" as const },
     ]);
   };

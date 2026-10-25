@@ -1,7 +1,15 @@
 import { draftFromScan, draftGrams, draftSplit, gramsToText, statusOf } from "../scanDrafts";
 
-const scan = (partId: string | null, grams: number | null, confidence: "high" | "low" = "high") =>
-  draftFromScan({ partId, grams, confidence, reason: confidence === "low" ? "ambiguous" : null });
+const scan = (
+  partId: string | null,
+  grams: number | null,
+  confidence: "high" | "low" = "high",
+  language = "pl",
+) =>
+  draftFromScan(
+    { partId, grams, confidence, reason: confidence === "low" ? "ambiguous" : null },
+    language,
+  );
 
 describe("draftFromScan", () => {
   it("carries the scan's guess into an editable row", () => {
@@ -26,13 +34,20 @@ describe("draftFromScan", () => {
 
 describe("gramsToText", () => {
   it("shows round kilos as kilos", () => {
-    expect(gramsToText(1000)).toBe("1");
-    expect(gramsToText(1500)).toBe("1,5");
+    expect(gramsToText(1000, "pl")).toBe("1");
+    expect(gramsToText(1500, "pl")).toBe("1,5");
+  });
+
+  it("writes the decimal the way the language does", () => {
+    // The text lands in a field the user edits, and the keyboard they get
+    // offers one separator or the other.
+    expect(gramsToText(1500, "pl")).toBe("1,5");
+    expect(gramsToText(1500, "en")).toBe("1.5");
   });
 
   it("leaves anything else in grams", () => {
-    expect(gramsToText(450)).toBe("450");
-    expect(gramsToText(1234)).toBe("1234");
+    expect(gramsToText(450, "pl")).toBe("450");
+    expect(gramsToText(1234, "en")).toBe("1234");
   });
 });
 
