@@ -56,6 +56,9 @@ a { color: var(--brand); }
 
 /* Phone screens are taller than they are interesting: the aspect box keeps
    every shot the same height and trims the empty tail rather than the top. */
+/* The add screen's interest is at the bottom — the strip and the list — so
+   that one shot crops the other way. */
+.shot.bottom { object-position: bottom center; }
 .shot { border-radius: 34px; border: 1px solid var(--border); box-shadow: var(--shadow);
   display: block; width: 100%; background: var(--card);
   aspect-ratio: 497 / 940; object-fit: cover; object-position: top center; }
@@ -268,33 +271,35 @@ html.js[lang="pl"] img[data-lang="pl"], html.js[lang="en"] img[data-lang="en"] {
 
   <section class="feature">
     <div class="row flip">
-      <img class="shot" data-lang="pl" src="screens/pl/purchase.png" width="497" height="1080" alt="Formularz zakupu z przyciskiem Skanuj etykietę">
-      <img class="shot" data-lang="en" src="screens/en/purchase.png" width="497" height="1080" alt="The purchase form with the Scan a label button">
+      <img class="shot bottom" data-lang="pl" src="screens/pl/purchase.png" width="497" height="1080" alt="Ekran dodawania zakupów: pasek zrobionych zdjęć i lista odczytanych produktów">
+      <img class="shot bottom" data-lang="en" src="screens/en/purchase.png" width="497" height="1080" alt="The add-purchases screen: a strip of photos taken and the list of products read from them">
       <div class="text">
         <div data-lang="pl">
           <p class="kicker">Skanowanie</p>
-          <h2>Zrób zdjęcie etykiety zamiast przepisywać</h2>
+          <h2>Fotografuj etykiety zamiast je przepisywać</h2>
           <p>
-            Lupa odczyta nazwę produktu i wagę z opakowania i wypełni formularz za Ciebie.
-            Tekst rozpoznaje sam telefon — zdjęcie nigdzie nie jest wysyłane ani zapisywane.
+            Dodawanie zakupów to jeden ekran z aparatem: robisz zdjęcie po zdjęciu, a produkty
+            i wagi pojawiają się na liście pod spodem. Tekst rozpoznaje sam telefon — zdjęcie
+            nigdzie nie jest wysyłane ani zapisywane.
           </p>
           <ul>
             <li>Rozpoznaje polskie etykiety, także „z kością" i „bez kości"</li>
-            <li>Kiedy nie jest pewna, mówi dlaczego, zamiast zgadywać po cichu</li>
-            <li>Każdy zakup możesz też po prostu wpisać ręcznie</li>
+            <li>Pomija tabelę wartości odżywczych i cenę za kilogram, czyta wagę opakowania</li>
+            <li>Nic nie zapisuje się, dopóki nie poprawisz listy i nie dotkniesz Zapisz</li>
           </ul>
         </div>
         <div data-lang="en">
           <p class="kicker">Scanning</p>
-          <h2>Photograph the label instead of typing it out</h2>
+          <h2>Photograph labels instead of typing them out</h2>
           <p>
-            Lupa reads the product and the weight off the packaging and fills the form in for
-            you. The phone itself recognises the text — the photo is never uploaded or kept.
+            Adding purchases is one screen with the camera on it: shoot label after label and
+            the products and weights appear in the list underneath. The phone itself recognises
+            the text — the photo is never uploaded or kept.
           </p>
           <ul>
             <li>Reads Polish labels, bone-in and boneless cuts included</li>
-            <li>When it isn't sure it says why, instead of quietly guessing</li>
-            <li>Every purchase can simply be typed in by hand as well</li>
+            <li>Skips the nutrition table and the price per kilo, and reads the pack weight</li>
+            <li>Nothing is saved until you have fixed the list and tapped Save</li>
           </ul>
         </div>
       </div>
