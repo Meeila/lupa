@@ -161,10 +161,12 @@ Lupa is a raw-feeding calculator for pets. It works entirely offline.
   first pet (name, weight, age, diet preferences). The Today tab shows a
   calculated daily portion immediately afterwards — no further setup needed.
 - Camera and photo library permissions serve two optional features: a profile
-  photo for the pet, and scanning a product label when logging a purchase
-  (Log a purchase -> Scan a label). Label text is read on the device with
-  Apple's Vision framework; nothing is uploaded. Every purchase can also be
-  entered by hand, so the app is fully usable if you decline.
+  photo for the pet, and reading product labels when adding purchases (Add a
+  purchase opens a viewfinder; the photo strip and the list below it are the
+  scanned items). Label text is read on the device with Apple's Vision
+  framework; nothing is uploaded, and the photos are not stored. Every
+  purchase can also be typed in by hand — the pen icon beside the shutter
+  adds an empty row — so the app is fully usable if you decline.
 - Notification permission is requested after the first purchase is logged,
   and is used only for local low-stock reminders. There is no push server.
 - The app makes no network requests.
