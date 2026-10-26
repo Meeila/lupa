@@ -1,10 +1,10 @@
 import { addDays, differenceInCalendarDays, format } from "date-fns";
 
 import { formatDate } from "../i18n/dates";
-import { FontAwesome6 } from "@expo/vector-icons";
 import { Pressable, Text, View } from "react-native";
 import { Calendar, type DateData } from "react-native-calendars";
 
+import { BoneMark } from "./BoneMark";
 import colors from "./colors";
 
 export type DayKind = "stocked" | "selected" | "planned";
@@ -158,12 +158,9 @@ function DayCell({
       style={{ width: 38, height: 38, alignItems: "center", justifyContent: "center" }}
     >
       {stocked && (
-        <FontAwesome6
-          name="bone"
-          size={30}
-          color={BONE_TINT}
-          style={{ position: "absolute", transform: [{ rotate: "-45deg" }] }}
-        />
+        <View style={{ position: "absolute", alignItems: "center", justifyContent: "center" }}>
+          <BoneMark size={36} color={BONE_TINT} />
+        </View>
       )}
       <View
         style={{
