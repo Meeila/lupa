@@ -1,7 +1,7 @@
 import { addDays, differenceInCalendarDays, format } from "date-fns";
 
 import { formatDate } from "../i18n/dates";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Calendar, type DateData } from "react-native-calendars";
 
 import { BoneMark } from "./BoneMark";
@@ -126,7 +126,7 @@ export function PlanCalendar({
 }
 
 /** A day of stock reads as a bone, tipped like the one in the app's mark. */
-const BONE_TINT = "#ffb27a";
+const BONE_TINT = "#ffc79e";
 
 /**
  * One day in the grid.
@@ -158,7 +158,14 @@ function DayCell({
       style={{ width: 38, height: 38, alignItems: "center", justifyContent: "center" }}
     >
       {stocked && (
-        <View style={{ position: "absolute", alignItems: "center", justifyContent: "center" }}>
+        // Absolutely positioned without a size, this sat in the cell's corner;
+        // filling the cell is what centres the bone under the number.
+        <View
+          style={[
+            StyleSheet.absoluteFillObject,
+            { alignItems: "center", justifyContent: "center" },
+          ]}
+        >
           <BoneMark size={36} color={BONE_TINT} />
         </View>
       )}
