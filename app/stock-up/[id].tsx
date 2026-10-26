@@ -1,7 +1,9 @@
 import { router, Stack, useLocalSearchParams } from "expo-router";
+import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { usePet } from "../../lib/hooks/usePets";
 import { formatDate } from "../../lib/i18n/dates";
+import { partText } from "../../lib/i18n/catalogue";
 import { formatKg } from "../../lib/i18n/numbers";
 import { ActivityIndicator, Alert, ScrollView, Text, TouchableOpacity, View } from "react-native";
 
@@ -13,8 +15,10 @@ import {
   purchaseTotalsForStockUp,
   updateStockUpTargets,
 } from "../../lib/db/queries/stockUp";
+import { getAnimalPart, splitForPart } from "../../lib/domain/animalParts";
 import { ageMonths, compositionFor, parseCompositionOverride } from "../../lib/domain/barf";
-import { deletePurchase } from "../../lib/db/queries/purchases";
+import { draftGrams, emptyDraft, gramsToText } from "../../lib/domain/scanDrafts";
+import { deletePurchase, updatePurchase } from "../../lib/db/queries/purchases";
 import { recomputeStock } from "../../lib/domain/stock";
 import { recomputeStockUpStatus } from "../../lib/domain/recomputeStockUpStatus";
 import {
@@ -36,13 +40,17 @@ import {
 import { Button } from "../../lib/ui/Button";
 import { Card } from "../../lib/ui/Card";
 import { Pill } from "../../lib/ui/Pill";
-import { PurchaseRow } from "../../lib/ui/PurchaseRow";
+import { ItemRow } from "../../lib/ui/ItemRow";
+import { PartPicker } from "../../lib/ui/PartPicker";
 import colors from "../../lib/ui/colors";
 import { useTranslation } from "react-i18next";
 import { rowLabels } from "../../lib/i18n/labels";
 
+/** Only `gramsText` matters here; the rest is what draftGrams expects. */
+const BLANK_DRAFT = emptyDraft();
+
 export default function StockUpDetail() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const rows = rowLabels(t);
   const { id } = useLocalSearchParams<{ id: string }>();
   const planId = Number(id);
@@ -61,6 +69,10 @@ export default function StockUpDetail() {
     queryFn: () => purchaseTotalsForStockUp(planId),
     enabled: Number.isFinite(planId),
   });
+
+  /** Weights being typed, by purchase id; absent means "as stored". */
+  const [weights, setWeights] = useState<Record<number, string>>({});
+  const [picking, setPicking] = useState<number | null>(null);
 
   const purchases = useQuery({
     queryKey: ["stock-up-purchases", planId],
@@ -203,6 +215,61 @@ export default function StockUpDetail() {
     );
   };
 
+  /** Writes a row's weight once the field is done, and re-splits it. */
+  const saveWeight = async (purchaseId: number) => {
+    const row = purchases.data?.find((p) => p.id === purchaseId);
+    const typed = weights[purchaseId];
+    if (!row || typed == null) return;
+    const grams = draftGrams({ ...BLANK_DRAFT, gramsText: typed });
+    if (grams == null || grams === row.grams) {
+      // Nothing usable typed: fall back to what is stored rather than wipe it.
+      setWeights((w) => {
+        const { [purchaseId]: _, ...rest } = w;
+        return rest;
+      });
+      return;
+    }
+    await savePurchaseFields(row.id, row.animalPartId, grams);
+  };
+
+  const pickProductFor = async (purchaseId: number, partId: string) => {
+    const row = purchases.data?.find((p) => p.id === purchaseId);
+    if (!row) return;
+    await savePurchaseFields(row.id, partId, row.grams);
+  };
+
+  /** One write for both edits, since each changes how the purchase splits. */
+  const savePurchaseFields = async (id: number, partId: string | null, grams: number) => {
+    const split = splitForPart(partId, grams);
+    await updatePurchase(id, {
+      grams,
+      animalPartId: partId,
+      meatG: split?.muscleG ?? null,
+      boneG: split?.boneG ?? null,
+      organsG: split?.organsG ?? null,
+      liverG: split?.liverG ?? null,
+      vegG: split?.vegG ?? null,
+      fruitsG: split?.fruitsG ?? null,
+    });
+    setWeights((w) => {
+      const { [id]: _, ...rest } = w;
+      return rest;
+    });
+    await recomputeStock(data.petId);
+    await recomputeStockUpStatus(data);
+    void qc.invalidateQueries();
+  };
+
+  const confirmRemovePurchase = (purchaseId: number) =>
+    Alert.alert(t("purchaseRow.deleteTitle"), t("purchaseRow.deleteBody"), [
+      { text: t("common.cancel"), style: "cancel" },
+      {
+        text: t("common.delete"),
+        style: "destructive",
+        onPress: () => void removePurchase(purchaseId),
+      },
+    ]);
+
   const removePurchase = async (purchaseId: number) => {
     await deletePurchase(purchaseId);
     await recomputeStock(data.petId);
@@ -313,22 +380,29 @@ export default function StockUpDetail() {
             )}
 
             {purchases.data && purchases.data.length > 0 && (
-              <Card className="gap-2">
+              <View style={{ gap: 8 }}>
                 <Text className="text-sm font-semibold text-ink">
                   {t("stockUp.purchasesTitle", { count: purchases.data.length })}
                 </Text>
                 <Text className="text-xs text-muted">{t("stockUp.purchasesHint")}</Text>
-                <View style={{ gap: 8, marginTop: 4 }}>
-                  {purchases.data.map((p) => (
-                    <PurchaseRow
+                {purchases.data.map((p) => {
+                  const part = p.animalPartId ? getAnimalPart(p.animalPartId) : null;
+                  const text = part ? partText(part, i18n.language) : null;
+                  return (
+                    <ItemRow
                       key={p.id}
-                      purchase={p}
-                      onEdit={() => router.push(`/purchase/new?purchaseId=${p.id}` as any)}
-                      onDelete={() => removePurchase(p.id)}
+                      label={text?.label ?? null}
+                      note={text?.note}
+                      placeholder={t("scanBatch.pickProduct")}
+                      gramsText={weights[p.id] ?? gramsToText(p.grams, i18n.language)}
+                      onPickProduct={() => setPicking(p.id)}
+                      onChangeWeight={(v) => setWeights((w) => ({ ...w, [p.id]: v }))}
+                      onFinishWeight={() => void saveWeight(p.id)}
+                      onRemove={() => confirmRemovePurchase(p.id)}
                     />
-                  ))}
-                </View>
-              </Card>
+                  );
+                })}
+              </View>
             )}
 
             {!data.archivedAt && totalCurrentG > 0 && (
@@ -355,6 +429,21 @@ export default function StockUpDetail() {
             <Button label={t("stockUp.deletePlan")} variant="danger" onPress={confirmDelete} />
           </View>
       </ScrollView>
+
+      <PartPicker
+        open={picking != null}
+        selectedId={
+          picking != null
+            ? (purchases.data?.find((p) => p.id === picking)?.animalPartId ?? null)
+            : null
+        }
+        allergens={[]}
+        onClose={() => setPicking(null)}
+        onPick={(part) => {
+          if (picking != null) void pickProductFor(picking, part.id);
+          setPicking(null);
+        }}
+      />
     </>
   );
 }

@@ -40,7 +40,7 @@ import { rowLabels } from "../../lib/i18n/labels";
 import { formatKg } from "../../lib/i18n/numbers";
 import { Button } from "../../lib/ui/Button";
 import { Card } from "../../lib/ui/Card";
-import { Input } from "../../lib/ui/Field";
+import { ItemRow } from "../../lib/ui/ItemRow";
 import { AllergyTag, PartPicker } from "../../lib/ui/PartPicker";
 import colors from "../../lib/ui/colors";
 import { useTranslation } from "react-i18next";
@@ -360,74 +360,16 @@ export default function AddPurchases() {
             const blank = isBlank(draft);
             const noWeight = !blank && draftGrams(draft) == null;
             return (
-              <Card key={draft.key} className="gap-2">
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                  {/* The product reads as a control, not a label: a wrong scan is
-                      corrected here, so it has to look like it can be. */}
-                  <TouchableOpacity
-                    activeOpacity={0.7}
-                    onPress={() => setPicking(draft.key)}
-                    accessibilityRole="button"
-                    accessibilityLabel={text ? text.label : t("scanBatch.pickProduct")}
-                    style={{
-                      flex: 1,
-                      height: 48,
-                      flexDirection: "row",
-                      alignItems: "center",
-                      justifyContent: "space-between",
-                      gap: 6,
-                      borderWidth: 1,
-                      borderColor: colors.border,
-                      borderRadius: 16,
-                      backgroundColor: colors.card,
-                      paddingHorizontal: 12,
-                    }}
-                  >
-                    <View style={{ flex: 1 }}>
-                      <Text
-                        numberOfLines={1}
-                        style={{
-                          fontSize: 15,
-                          fontWeight: "600",
-                          color: text ? colors.ink : colors.muted,
-                        }}
-                      >
-                        {text ? text.label : t("scanBatch.pickProduct")}
-                      </Text>
-                      {text?.note ? (
-                        <Text numberOfLines={1} style={{ fontSize: 11, color: colors.muted }}>
-                          {text.note}
-                        </Text>
-                      ) : null}
-                    </View>
-                    <FontAwesome6 name="chevron-down" size={12} color={colors.muted} />
-                  </TouchableOpacity>
-
-                  <View style={{ width: 96 }}>
-                    <Input
-                      value={draft.gramsText}
-                      onChangeText={(v) => patch(draft.key, { gramsText: v })}
-                      keyboardType="decimal-pad"
-                      placeholder={t("scanBatch.weightPlaceholder")}
-                      accessibilityLabel={t("scanBatch.weightLabel")}
-                    />
-                  </View>
-
-                  {blank ? (
-                    // Nothing to throw away yet; the gap keeps the rows aligned.
-                    <View style={{ width: 16 }} />
-                  ) : (
-                    <TouchableOpacity
-                      accessibilityLabel={t("scanBatch.removeRow")}
-                      onPress={() => remove(draft.key)}
-                      hitSlop={8}
-                      style={{ width: 16, alignItems: "center" }}
-                    >
-                      <FontAwesome6 name="xmark" size={15} color={colors.muted} />
-                    </TouchableOpacity>
-                  )}
-                </View>
-
+              <ItemRow
+                key={draft.key}
+                label={text?.label ?? null}
+                note={text?.note}
+                placeholder={t("scanBatch.pickProduct")}
+                gramsText={draft.gramsText}
+                onPickProduct={() => setPicking(draft.key)}
+                onChangeWeight={(v) => patch(draft.key, { gramsText: v })}
+                onRemove={blank ? undefined : () => remove(draft.key)}
+              >
                 {part && isAllergen(part, allergens) && (
                   <View style={{ flexDirection: "row" }}>
                     <AllergyTag label={t("allergy.flag")} />
@@ -443,7 +385,7 @@ export default function AddPurchases() {
                     {t("scanBatch.needsWeight")}
                   </Text>
                 )}
-              </Card>
+              </ItemRow>
             );
           })}
 
