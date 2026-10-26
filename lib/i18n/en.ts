@@ -25,6 +25,10 @@ const en = {
     profile: "Profile",
   },
   today: {
+    hasFood: "{{name}} has food for today!",
+    noFood: "{{name}} has no food for today",
+    daysOfStock_one: "{{count}} day of stock",
+    daysOfStock_other: "{{count}} days of stock",
     planStockUp: "Plan a stock up",
     dailyPortion: "Daily portion: {{grams}}g",
     daysLeft_one: "day left",

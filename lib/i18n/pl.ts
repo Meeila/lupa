@@ -21,6 +21,12 @@ const pl = {
     profile: "Profil",
   },
   today: {
+    hasFood: "{{name}} ma jedzenie na dzisiaj!",
+    noFood: "{{name}} nie ma jedzenia na dzisiaj",
+    daysOfStock_one: "{{count}} dzień zapasu",
+    daysOfStock_few: "{{count}} dni zapasu",
+    daysOfStock_many: "{{count}} dni zapasu",
+    daysOfStock_other: "{{count}} dnia zapasu",
     planStockUp: "Zaplanuj zakupy",
     dailyPortion: "Dzienna porcja: {{grams}} g",
     // Reads next to a large number: "7 dni zapasu". Phrasing it this way

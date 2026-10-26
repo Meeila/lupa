@@ -155,7 +155,11 @@ export default function EditPet() {
     await replaceAllergies(petId, allergens);
     await recomputeStock(petId);
     void qc.invalidateQueries();
-    router.back();
+    // Opened from the pet page there is somewhere to go back to; reached
+    // straight (a deep link, or a tab restored onto this screen) there is not,
+    // and Save would otherwise look like it did nothing.
+    if (router.canGoBack()) router.back();
+    else router.replace(`/(tabs)/pets/${petId}` as any);
   };
 
   return (

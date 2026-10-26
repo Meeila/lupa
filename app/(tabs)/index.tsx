@@ -26,7 +26,7 @@ import { Button } from "../../lib/ui/Button";
 import { PhotoAvatar } from "../../lib/ui/PhotoAvatar";
 import {
   markOutline,
-  markRange,
+  markStocked,
   markRangeOutline,
   PlanCalendar,
   toISODate,
@@ -37,14 +37,6 @@ import colors from "../../lib/ui/colors";
 const INK = colors.ink;
 const MUTED = colors.muted;
 const TODAY_OUTLINE = colors.warn;
-
-/** Green when comfortable, amber at 2-3 days, red-orange at ≤1 (per design states). */
-function stateColor(daysLeft: number | null): string {
-  if (daysLeft == null) return MUTED;
-  if (daysLeft <= 1) return colors.brand;
-  if (daysLeft <= 3) return colors.warn;
-  return colors.good;
-}
 
 export default function Today() {
   const { t } = useTranslation();
@@ -130,6 +122,7 @@ export default function Today() {
       <PetSwitcher pets={pets.data ?? []} activeId={activeId.data ?? null} />
 
       <ScheduleCard
+        petName={activePet.name}
         daysLeft={stock.data?.daysLeft ?? null}
         startedAt={currentPlan.data?.startedAt ?? null}
         targetDays={currentPlan.data?.targetDays ?? null}
@@ -228,12 +221,14 @@ function sumTotals(t: StockUpTotals): number {
 }
 
 function ScheduleCard({
+  petName,
   daysLeft: stockDaysLeft,
   startedAt,
   targetDays,
   dailyGramsSnapshot,
   purchasedG,
 }: {
+  petName: string;
   daysLeft: number | null;
   startedAt: Date | null;
   targetDays: number | null;
@@ -266,27 +261,44 @@ function ScheduleCard({
     stockDaysLeft,
     today,
   );
-  const color = stateColor(daysLeft);
+  // One day left still means there is something in the bowl today.
+  const fedToday = (daysLeft ?? 0) > 0;
 
   const markedDates: Marked = {};
   // Outline the plan first so the days it covers are visible even with nothing
   // bought, then fill the stretch the purchases actually pay for.
   const planned = hasPlan ? planWindow(startedAt, targetDays, today) : null;
   if (planned) markRangeOutline(planned.from, planned.to, colors.border, markedDates);
-  if (window) markRange(window.from, window.to, color, markedDates);
+  if (window) markStocked(window.from, window.to, markedDates);
   // Today keeps its outline even when it falls inside the covered stretch.
   markOutline(markedDates, today, TODAY_OUTLINE);
 
   return (
     <View style={{ gap: 0 }}>
-      <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 4 }}>
-        <Text style={{ fontSize: 72, fontWeight: "800", color, lineHeight: 76 }}>
-          {daysLeft != null ? daysLeft : "—"}
-        </Text>
-        <Text style={{ fontSize: 16, color: MUTED, paddingBottom: 12 }}>
-          {t("today.daysLeft", { count: daysLeft ?? 0 })}
+      {/* The question on opening the app is "is there food today?", so that is
+          the sentence; the count is the detail underneath it. */}
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+        <View
+          style={{
+            width: 26,
+            height: 26,
+            borderRadius: 13,
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: fedToday ? colors.good : colors.brand,
+          }}
+        >
+          <FontAwesome6 name={fedToday ? "check" : "exclamation"} size={13} color="#ffffff" />
+        </View>
+        <Text
+          style={{ flex: 1, fontSize: 20, fontWeight: "700", color: fedToday ? colors.good : colors.brand }}
+        >
+          {fedToday ? t("today.hasFood", { name: petName }) : t("today.noFood", { name: petName })}
         </Text>
       </View>
+      <Text style={{ fontSize: 15, color: MUTED, marginTop: 4 }}>
+        {t("today.daysOfStock", { count: daysLeft ?? 0 })}
+      </Text>
       {schedule?.status === "scheduled" && startedAt != null && (
         // Without this the count reads as if feeding had already begun.
         <Text style={{ fontSize: 14, color: MUTED, marginBottom: 12 }}>

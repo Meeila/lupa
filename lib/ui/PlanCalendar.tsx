@@ -1,62 +1,64 @@
 import { addDays, differenceInCalendarDays, format } from "date-fns";
 
 import { formatDate } from "../i18n/dates";
-import { Text, View } from "react-native";
+import { FontAwesome6 } from "@expo/vector-icons";
+import { Pressable, Text, View } from "react-native";
 import { Calendar, type DateData } from "react-native-calendars";
 
 import colors from "./colors";
 
-export type Marked = Record<string, any>;
+export type DayKind = "stocked" | "selected" | "planned";
+
+export type DayMark = {
+  kind?: DayKind;
+  /** The colour a "selected" tile is filled with. */
+  color?: string;
+  /** Today keeps its ring whatever else it carries. */
+  today?: boolean;
+};
+
+export type Marked = Record<string, DayMark>;
 
 export function toISODate(d: Date): string {
   return format(d, "yyyy-MM-dd");
 }
 
-/** Fill [from, to] inclusive with solid tiles. */
-export function markRange(from: Date, to: Date, color: string, into: Marked = {}): Marked {
+function eachDay(from: Date, to: Date, apply: (iso: string) => void) {
   const span = Math.min(differenceInCalendarDays(to, from), 365);
-  for (let i = 0; i <= span; i++) {
-    into[toISODate(addDays(from, i))] = {
-      customStyles: {
-        container: { backgroundColor: color, borderRadius: 10 },
-        text: { color: "#ffffff" },
-      },
-    };
-  }
+  for (let i = 0; i <= span; i++) apply(toISODate(addDays(from, i)));
+}
+
+/** Days the food on hand actually covers — drawn as bones. */
+export function markStocked(from: Date, to: Date, into: Marked = {}): Marked {
+  eachDay(from, to, (iso) => {
+    into[iso] = { ...into[iso], kind: "stocked" };
+  });
   return into;
 }
 
-/** Outline a day, keeping any fill it already has. */
+/** A solid tile: the stretch being picked in the plan calendar. */
+export function markRange(from: Date, to: Date, color: string, into: Marked = {}): Marked {
+  eachDay(from, to, (iso) => {
+    into[iso] = { ...into[iso], kind: "selected", color };
+  });
+  return into;
+}
+
 /**
  * Outlines a stretch of days without filling them: the plan is for these days,
  * but the food has not been bought yet.
  */
-export function markRangeOutline(from: Date, to: Date, color: string, into: Marked = {}): Marked {
-  const span = Math.min(differenceInCalendarDays(to, from), 365);
-  for (let i = 0; i <= span; i++) {
-    into[toISODate(addDays(from, i))] = {
-      customStyles: {
-        container: { borderWidth: 1, borderColor: color, borderRadius: 10 },
-        text: { color: colors.muted },
-      },
-    };
-  }
+export function markRangeOutline(from: Date, to: Date, _color: string, into: Marked = {}): Marked {
+  eachDay(from, to, (iso) => {
+    into[iso] = { ...into[iso], kind: into[iso]?.kind ?? "planned" };
+  });
   return into;
 }
 
-export function markOutline(into: Marked, day: Date, color: string): Marked {
+/** Today's ring, kept whatever fill the day already has. */
+export function markOutline(into: Marked, day: Date, _color: string): Marked {
   const iso = toISODate(day);
-  into[iso] = {
-    customStyles: {
-      container: {
-        ...(into[iso]?.customStyles?.container ?? {}),
-        borderWidth: 1,
-        borderColor: color,
-        borderRadius: 10,
-      },
-      text: into[iso]?.customStyles?.text ?? { color: colors.ink },
-    },
-  };
+  into[iso] = { ...into[iso], today: true };
   return into;
 }
 
@@ -82,8 +84,16 @@ export function PlanCalendar({
         minDate={minDate}
         enableSwipeMonths
         markingType="custom"
-        markedDates={markedDates}
+        markedDates={markedDates as any}
         onDayPress={onDayPress}
+        dayComponent={(props: any) => (
+          <DayCell
+            day={props.date}
+            state={props.state}
+            mark={(props.marking ?? {}) as DayMark}
+            onPress={onDayPress}
+          />
+        )}
         disableAllTouchEventsForDisabledDays
         // No flex here: the header sits between the two arrows in a
         // space-between row, and stretching it pushes the right arrow past the
@@ -112,5 +122,77 @@ export function PlanCalendar({
         }}
       />
     </View>
+  );
+}
+
+/** A day of stock reads as a bone, tipped like the one in the app's mark. */
+const BONE_TINT = "#ffb27a";
+
+/**
+ * One day in the grid.
+ *
+ * Drawn by hand because the library can only style a container and its text,
+ * and a day of food is an icon rather than a coloured box.
+ */
+function DayCell({
+  day,
+  state,
+  mark,
+  onPress,
+}: {
+  day?: { dateString: string; day: number };
+  state?: string;
+  mark: DayMark;
+  onPress?: (day: DateData) => void;
+}) {
+  if (!day) return <View style={{ width: 38, height: 38 }} />;
+  const disabled = state === "disabled";
+  const stocked = mark.kind === "stocked";
+  const selected = mark.kind === "selected";
+  const planned = mark.kind === "planned";
+
+  return (
+    <Pressable
+      disabled={disabled || !onPress}
+      onPress={() => onPress?.(day as DateData)}
+      style={{ width: 38, height: 38, alignItems: "center", justifyContent: "center" }}
+    >
+      {stocked && (
+        <FontAwesome6
+          name="bone"
+          size={30}
+          color={BONE_TINT}
+          style={{ position: "absolute", transform: [{ rotate: "-45deg" }] }}
+        />
+      )}
+      <View
+        style={{
+          width: 34,
+          height: 34,
+          borderRadius: 10,
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundColor: selected ? (mark.color ?? colors.brand) : "transparent",
+          borderWidth: mark.today || planned ? 1 : 0,
+          borderColor: mark.today ? colors.warn : colors.border,
+        }}
+      >
+        <Text
+          style={{
+            fontSize: 18,
+            fontWeight: stocked || selected ? "700" : "400",
+            color: disabled
+              ? "#e0c39f"
+              : selected
+                ? "#ffffff"
+                : planned
+                  ? colors.muted
+                  : colors.ink,
+          }}
+        >
+          {day.day}
+        </Text>
+      </View>
+    </Pressable>
   );
 }
