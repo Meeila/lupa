@@ -1,5 +1,6 @@
 import type { ScanResult } from "../ai/onDeviceScan";
 import { getAnimalPart, splitForPart, type GramSplit } from "./animalParts";
+import { ROW_ORDER, type RowKey, type StockUpTotals, type Targets } from "./stockUp";
 
 /**
  * A row in the batch-scan list: one photograph, not yet a purchase.
@@ -79,6 +80,16 @@ export function draftSplit(draft: ScanDraft): GramSplit | null {
   return splitForPart(draft.partId, grams);
 }
 
+/**
+ * A row nobody has filled in yet.
+ *
+ * The list always ends with one of these, waiting for the next photo or a
+ * product picked by hand, so it must not count as an unfinished purchase.
+ */
+export function isBlank(draft: ScanDraft): boolean {
+  return !draft.partId && draft.gramsText.trim() === "";
+}
+
 export type DraftStatus = {
   /** Rows that would be written. */
   ready: ScanDraft[];
@@ -94,7 +105,7 @@ export type DraftStatus = {
  *
  * A row without a weight cannot become a purchase, so it blocks; a row without
  * a product can, exactly as a hand-typed purchase can, and only costs the
- * split into meat and bone.
+ * split into meat and bone. The trailing blank row is neither.
  */
 export function statusOf(drafts: ScanDraft[]): DraftStatus {
   const ready: ScanDraft[] = [];
@@ -103,6 +114,7 @@ export function statusOf(drafts: ScanDraft[]): DraftStatus {
   let totalGrams = 0;
 
   for (const d of drafts) {
+    if (isBlank(d)) continue;
     const grams = draftGrams(d);
     if (grams == null) {
       missingWeight.push(d);
@@ -114,4 +126,44 @@ export function statusOf(drafts: ScanDraft[]): DraftStatus {
   }
 
   return { ready, missingWeight, missingProduct, totalGrams };
+}
+
+export type RowPreview = {
+  key: RowKey;
+  /** Already bought and saved. */
+  savedG: number;
+  /** What the rows on screen would add. */
+  addingG: number;
+  targetG: number;
+  /** savedG + addingG, which is what the plan would read after saving. */
+  totalG: number;
+  /** True once the target is met — or when there is no target to meet. */
+  done: boolean;
+};
+
+/**
+ * What the plan's targets would look like if this list were saved.
+ *
+ * Shown while shopping, so the answer to "do I still need bone?" is on the
+ * same screen as the trolley, rather than one save and two taps away.
+ */
+export function previewTargets(
+  drafts: ScanDraft[],
+  saved: StockUpTotals,
+  targets: Targets,
+): RowPreview[] {
+  const adding: StockUpTotals = { muscleG: 0, boneG: 0, organsG: 0, liverG: 0, vegG: 0, fruitsG: 0 };
+  for (const draft of drafts) {
+    const split = draftSplit(draft);
+    if (!split) continue;
+    for (const key of ROW_ORDER) adding[key] += split[key];
+  }
+
+  return ROW_ORDER.map((key) => {
+    const savedG = saved[key];
+    const addingG = adding[key];
+    const targetG = targets[key];
+    const totalG = savedG + addingG;
+    return { key, savedG, addingG, targetG, totalG, done: targetG <= 0 || totalG >= targetG };
+  });
 }

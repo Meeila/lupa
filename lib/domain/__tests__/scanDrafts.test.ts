@@ -1,4 +1,12 @@
-import { draftFromScan, draftGrams, draftSplit, gramsToText, statusOf } from "../scanDrafts";
+import {
+  draftFromScan,
+  draftGrams,
+  draftSplit,
+  gramsToText,
+  isBlank,
+  previewTargets,
+  statusOf,
+} from "../scanDrafts";
 
 const scan = (
   partId: string | null,
@@ -122,5 +130,67 @@ describe("statusOf", () => {
       missingProduct: [],
       totalGrams: 0,
     });
+  });
+});
+
+describe("the row waiting to be filled in", () => {
+  const blank = () => ({ ...scan(null, null), gramsText: "" });
+
+  it("is blank until it holds a product or a weight", () => {
+    expect(isBlank(blank())).toBe(true);
+    expect(isBlank({ ...blank(), partId: "beef_liver" })).toBe(false);
+    expect(isBlank({ ...blank(), gramsText: "300" })).toBe(false);
+    expect(isBlank({ ...blank(), gramsText: "  " })).toBe(true);
+  });
+
+  it("neither saves nor blocks the save", () => {
+    const s = statusOf([scan("beef_liver", 300), blank()]);
+    expect(s.ready).toHaveLength(1);
+    expect(s.missingWeight).toHaveLength(0);
+    expect(s.totalGrams).toBe(300);
+  });
+
+  it("a half-filled row still blocks", () => {
+    const s = statusOf([{ ...blank(), partId: "beef_liver" }]);
+    expect(s.ready).toHaveLength(0);
+    expect(s.missingWeight).toHaveLength(1);
+  });
+});
+
+describe("previewTargets", () => {
+  const saved = { muscleG: 1000, boneG: 200, organsG: 0, liverG: 0, vegG: 0, fruitsG: 0 };
+  const targets = { muscleG: 3465, boneG: 630, organsG: 315, liverG: 315, vegG: 1260, fruitsG: 315 };
+  const row = (rows: ReturnType<typeof previewTargets>, key: string) =>
+    rows.find((r) => r.key === key)!;
+
+  it("adds what the list would contribute to what is already bought", () => {
+    // A bone-in chicken thigh is roughly four-fifths meat, one-fifth bone.
+    const rows = previewTargets([scan("chicken_thigh", 1000)], saved, targets);
+    expect(row(rows, "muscleG").savedG).toBe(1000);
+    expect(row(rows, "muscleG").addingG).toBeGreaterThan(700);
+    expect(row(rows, "muscleG").totalG).toBe(
+      row(rows, "muscleG").savedG + row(rows, "muscleG").addingG,
+    );
+    expect(row(rows, "boneG").addingG).toBeGreaterThan(0);
+  });
+
+  it("marks a row done once the target is reached", () => {
+    const rows = previewTargets([scan("beef_liver", 400)], saved, targets);
+    expect(row(rows, "liverG").done).toBe(true);
+    expect(row(rows, "muscleG").done).toBe(false);
+  });
+
+  it("counts a target of zero as nothing left to buy", () => {
+    const rows = previewTargets([], saved, { ...targets, fruitsG: 0 });
+    expect(row(rows, "fruitsG").done).toBe(true);
+  });
+
+  it("ignores rows that cannot be saved yet", () => {
+    const rows = previewTargets([scan("chicken_thigh", null)], saved, targets);
+    expect(row(rows, "muscleG").addingG).toBe(0);
+  });
+
+  it("covers every row the plan tracks", () => {
+    expect(previewTargets([], saved, targets)).toHaveLength(6);
   });
 });

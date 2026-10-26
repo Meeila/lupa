@@ -6,7 +6,6 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ActivityIndicator,
   Alert,
-  Image,
   KeyboardAvoidingView,
   Linking,
   Platform,
@@ -19,21 +18,25 @@ import {
 import { pickFromLibrary, scanImage, scanSupported } from "../../lib/ai/onDeviceScan";
 import { insertPurchase } from "../../lib/db/queries/purchases";
 import { listAllergies } from "../../lib/db/queries/pets";
-import { getStockUp, listStockUps } from "../../lib/db/queries/stockUp";
+import { getStockUp, listStockUps, purchaseTotalsForStockUp } from "../../lib/db/queries/stockUp";
 import { isAllergen, parseAllergens } from "../../lib/domain/allergies";
 import { getAnimalPart, splitForPart } from "../../lib/domain/animalParts";
 import { recomputeStock } from "../../lib/domain/stock";
-import { activePlan, isPlanArchived } from "../../lib/domain/stockUp";
+import { activePlan, isPlanArchived, ROW_COLOR } from "../../lib/domain/stockUp";
 import {
   draftFromScan,
   draftGrams,
   emptyDraft,
+  isBlank,
+  previewTargets,
   statusOf,
+  type RowPreview,
   type ScanDraft,
 } from "../../lib/domain/scanDrafts";
 import { useActivePetId } from "../../lib/hooks/useActivePet";
 import { ensureNotificationPermission } from "../../lib/notifications/permissions";
 import { partText } from "../../lib/i18n/catalogue";
+import { rowLabels } from "../../lib/i18n/labels";
 import { formatKg } from "../../lib/i18n/numbers";
 import { Button } from "../../lib/ui/Button";
 import { Card } from "../../lib/ui/Card";
@@ -52,6 +55,7 @@ import { useTranslation } from "react-i18next";
  */
 export default function AddPurchases() {
   const { t, i18n } = useTranslation();
+  const rows = rowLabels(t);
   const qc = useQueryClient();
   const { petId: petIdParam, stockUpId: stockUpIdParam } = useLocalSearchParams<{
     petId?: string;
@@ -63,10 +67,28 @@ export default function AddPurchases() {
 
   const [permission, requestPermission] = useCameraPermissions();
   const camera = useRef<CameraView | null>(null);
-  const [drafts, setDrafts] = useState<ScanDraft[]>([]);
+  // The list opens with a row ready to fill in, and keeps one at the end: the
+  // product is a picker and the weight a field, so a purchase can be entered
+  // without the camera and a mis-scanned one corrected in place.
+  const [drafts, setDrafts] = useState<ScanDraft[]>(() => [emptyDraft()]);
   const [busy, setBusy] = useState(false);
   const [saving, setSaving] = useState(false);
   const [picking, setPicking] = useState<string | null>(null);
+
+  // Which plan this trip fills: the one passed in, else the pet's current one.
+  const plan = useQuery({
+    queryKey: ["add-plan", petId, stockUpId],
+    queryFn: async () => {
+      if (stockUpId != null) return getStockUp(stockUpId);
+      return activePlan(await listStockUps(petId!));
+    },
+    enabled: petId != null,
+  });
+  const planTotals = useQuery({
+    queryKey: ["stock-up-totals", plan.data?.id],
+    queryFn: () => purchaseTotalsForStockUp(plan.data!.id),
+    enabled: plan.data != null,
+  });
 
   const storedAllergies = useQuery({
     queryKey: ["allergies", petId],
@@ -76,14 +98,17 @@ export default function AddPurchases() {
   const allergens = parseAllergens((storedAllergies.data ?? []).map((r) => r.ingredient));
   const status = statusOf(drafts);
 
+  /** Fills the waiting row, then opens another under it. */
   const addFromPhoto = async (uri: string) => {
     const outcome = await scanImage(uri);
-    setDrafts((d) => [
-      ...d,
-      outcome.ok
-        ? { ...draftFromScan(outcome.result, i18n.language), photoUri: uri }
-        : { ...emptyDraft(), photoUri: uri, reason: "no_text" as const },
-    ]);
+    const scanned = outcome.ok
+      ? draftFromScan(outcome.result, i18n.language)
+      : { ...emptyDraft(), confidence: "low" as const, reason: "no_text" as const };
+    setDrafts((d) => {
+      const last = d[d.length - 1];
+      const filled = last && isBlank(last) ? [...d.slice(0, -1), scanned] : [...d, scanned];
+      return withTrailingBlank(filled);
+    });
   };
 
   const shoot = async () => {
@@ -111,12 +136,15 @@ export default function AddPurchases() {
   };
 
   const patch = (key: string, change: Partial<ScanDraft>) =>
-    setDrafts((d) => d.map((row) => (row.key === key ? { ...row, ...change } : row)));
+    setDrafts((d) =>
+      withTrailingBlank(d.map((row) => (row.key === key ? { ...row, ...change } : row))),
+    );
 
-  const remove = (key: string) => setDrafts((d) => d.filter((row) => row.key !== key));
+  const remove = (key: string) =>
+    setDrafts((d) => withTrailingBlank(d.filter((row) => row.key !== key)));
 
   const leave = () => {
-    if (!drafts.length) {
+    if (drafts.every(isBlank)) {
       router.back();
       return;
     }
@@ -183,6 +211,18 @@ export default function AddPurchases() {
   };
 
   const cameraReady = scanSupported && permission?.granted;
+  const preview =
+    plan.data && planTotals.data
+      ? previewTargets(drafts, planTotals.data, {
+          muscleG: plan.data.targetMuscleG,
+          boneG: plan.data.targetBoneG,
+          organsG: plan.data.targetOrgansG,
+          liverG: plan.data.targetLiverG,
+          vegG: plan.data.targetVegG,
+          fruitsG: plan.data.targetFruitsG,
+        })
+      : null;
+  const canSave = status.ready.length > 0 && !saving && status.missingWeight.length === 0;
 
   return (
     <>
@@ -192,6 +232,28 @@ export default function AddPurchases() {
           headerLeft: () => (
             <TouchableOpacity onPress={leave} activeOpacity={0.7} hitSlop={8}>
               <Text style={{ fontSize: 16, color: colors.muted }}>{t("common.cancel")}</Text>
+            </TouchableOpacity>
+          ),
+          // Saving ends the whole trip, so it sits where a modal's commit
+          // belongs rather than below a list that keeps growing.
+          headerRight: () => (
+            <TouchableOpacity
+              onPress={() => void saveAll()}
+              activeOpacity={0.7}
+              hitSlop={8}
+              disabled={!canSave}
+            >
+              <Text
+                style={{
+                  fontSize: 16,
+                  fontWeight: "700",
+                  color: canSave ? colors.brand : colors.border,
+                }}
+              >
+                {status.ready.length
+                  ? t("addPurchases.saveCount", { count: status.ready.length })
+                  : t("common.save")}
+              </Text>
             </TouchableOpacity>
           ),
         }}
@@ -262,92 +324,86 @@ export default function AddPurchases() {
               {busy ? <ActivityIndicator color="#fff" /> : <FontAwesome6 name="camera" size={20} color="#fff" />}
             </TouchableOpacity>
 
-            <TouchableOpacity
-              accessibilityLabel={t("addPurchases.addByHand")}
-              onPress={() => setDrafts((d) => [...d, emptyDraft()])}
-              hitSlop={10}
-              style={roundButton}
-            >
-              <FontAwesome6 name="pen" size={16} color="#fff" />
-            </TouchableOpacity>
           </View>
         </View>
 
-        {/* ── The shots so far ───────────────────────────────────────── */}
-        {drafts.some((d) => d.photoUri) && (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={{ maxHeight: 76 }}
-            contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingVertical: 10 }}
-          >
-            {drafts.map((d, i) =>
-              d.photoUri ? (
-                <Image
-                  key={d.key}
-                  source={{ uri: d.photoUri }}
-                  accessibilityLabel={t("addPurchases.shotNumber", { number: i + 1 })}
-                  style={{
-                    width: 52,
-                    height: 52,
-                    borderRadius: 10,
-                    borderWidth: 1,
-                    borderColor: colors.border,
-                  }}
-                />
-              ) : null,
-            )}
-          </ScrollView>
-        )}
-
         {/* ── What will be saved ─────────────────────────────────────── */}
         <ScrollView
-          contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 40 }}
+          contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: 40 }}
           keyboardShouldPersistTaps="handled"
         >
-          {drafts.length === 0 ? (
-            <Card>
-              <Text className="text-sm text-muted">{t("addPurchases.empty")}</Text>
+          {preview && (
+            <Card className="gap-2">
+              <Text className="text-xs uppercase tracking-wider text-muted">
+                {t("addPurchases.planFill")}
+              </Text>
+              {preview.map((row) => (
+                <TargetBar
+                  key={row.key}
+                  label={rows[row.key]}
+                  color={ROW_COLOR[row.key]}
+                  row={row}
+                />
+              ))}
             </Card>
-          ) : (
-            <Text className="text-xs text-muted">
-              {t("scanBatch.count", { count: drafts.length })} ·{" "}
-              {t("scanBatch.total", { kg: formatKg(status.totalGrams) })}
-            </Text>
           )}
+
+          <Text className="text-xs text-muted">
+            {status.ready.length
+              ? `${t("scanBatch.count", { count: status.ready.length })} · ${t("scanBatch.total", { kg: formatKg(status.totalGrams) })}`
+              : t("addPurchases.empty")}
+          </Text>
 
           {drafts.map((draft) => {
             const part = draft.partId ? getAnimalPart(draft.partId) : null;
-            const noWeight = draftGrams(draft) == null;
+            const text = part ? partText(part, i18n.language) : null;
+            const blank = isBlank(draft);
+            const noWeight = !blank && draftGrams(draft) == null;
             return (
               <Card key={draft.key} className="gap-2">
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                  {/* The product reads as a control, not a label: a wrong scan is
+                      corrected here, so it has to look like it can be. */}
                   <TouchableOpacity
                     activeOpacity={0.7}
                     onPress={() => setPicking(draft.key)}
-                    style={{ flex: 1 }}
+                    accessibilityRole="button"
+                    accessibilityLabel={text ? text.label : t("scanBatch.pickProduct")}
+                    style={{
+                      flex: 1,
+                      height: 48,
+                      flexDirection: "row",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: 6,
+                      borderWidth: 1,
+                      borderColor: colors.border,
+                      borderRadius: 16,
+                      backgroundColor: colors.card,
+                      paddingHorizontal: 12,
+                    }}
                   >
-                    <Text
-                      className={part ? "text-sm font-semibold text-ink" : "text-sm font-semibold text-brand"}
-                    >
-                      {part ? partText(part, i18n.language).label : t("scanBatch.pickProduct")}
-                    </Text>
-                    {part && partText(part, i18n.language).note ? (
-                      <Text className="text-xs text-muted">{partText(part, i18n.language).note}</Text>
-                    ) : null}
+                    <View style={{ flex: 1 }}>
+                      <Text
+                        numberOfLines={1}
+                        style={{
+                          fontSize: 15,
+                          fontWeight: "600",
+                          color: text ? colors.ink : colors.muted,
+                        }}
+                      >
+                        {text ? text.label : t("scanBatch.pickProduct")}
+                      </Text>
+                      {text?.note ? (
+                        <Text numberOfLines={1} style={{ fontSize: 11, color: colors.muted }}>
+                          {text.note}
+                        </Text>
+                      ) : null}
+                    </View>
+                    <FontAwesome6 name="chevron-down" size={12} color={colors.muted} />
                   </TouchableOpacity>
-                  {part && isAllergen(part, allergens) && <AllergyTag label={t("allergy.flag")} />}
-                  <TouchableOpacity
-                    accessibilityLabel={t("scanBatch.removeRow")}
-                    onPress={() => remove(draft.key)}
-                    hitSlop={8}
-                  >
-                    <FontAwesome6 name="xmark" size={16} color={colors.muted} />
-                  </TouchableOpacity>
-                </View>
 
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                  <View style={{ flex: 1 }}>
+                  <View style={{ width: 96 }}>
                     <Input
                       value={draft.gramsText}
                       onChangeText={(v) => patch(draft.key, { gramsText: v })}
@@ -356,11 +412,27 @@ export default function AddPurchases() {
                       accessibilityLabel={t("scanBatch.weightLabel")}
                     />
                   </View>
-                  <Text className="text-xs text-muted" style={{ width: 96 }}>
-                    {t("scanBatch.weightHint")}
-                  </Text>
+
+                  {blank ? (
+                    // Nothing to throw away yet; the gap keeps the rows aligned.
+                    <View style={{ width: 16 }} />
+                  ) : (
+                    <TouchableOpacity
+                      accessibilityLabel={t("scanBatch.removeRow")}
+                      onPress={() => remove(draft.key)}
+                      hitSlop={8}
+                      style={{ width: 16, alignItems: "center" }}
+                    >
+                      <FontAwesome6 name="xmark" size={15} color={colors.muted} />
+                    </TouchableOpacity>
+                  )}
                 </View>
 
+                {part && isAllergen(part, allergens) && (
+                  <View style={{ flexDirection: "row" }}>
+                    <AllergyTag label={t("allergy.flag")} />
+                  </View>
+                )}
                 {draft.confidence === "low" && draft.reason && (
                   <Text className="text-xs" style={{ color: colors.warn }}>
                     {t(`scan.reason.${draft.reason}`)}
@@ -375,15 +447,7 @@ export default function AddPurchases() {
             );
           })}
 
-          <Button
-            label={
-              status.ready.length
-                ? t("scanBatch.saveAll", { count: status.ready.length })
-                : t("scanBatch.saveNothing")
-            }
-            disabled={!status.ready.length || saving || status.missingWeight.length > 0}
-            onPress={() => void saveAll()}
-          />
+          <Text className="text-center text-xs text-muted">{t("scanBatch.weightHint")}</Text>
           {status.missingWeight.length > 0 && (
             <Text className="text-center text-xs" style={{ color: colors.danger }}>
               {t("scanBatch.blocked", { count: status.missingWeight.length })}
@@ -404,6 +468,58 @@ export default function AddPurchases() {
       />
     </>
   );
+}
+
+/**
+ * One component of the plan: what is already bought, and what this trolley
+ * would add on top of it, against the target.
+ */
+function TargetBar({
+  label,
+  color,
+  row,
+}: {
+  label: string;
+  color: string;
+  row: RowPreview;
+}) {
+  const target = row.targetG > 0 ? row.targetG : 1;
+  const savedPct = Math.min(1, row.savedG / target);
+  // The pending share sits beside the saved one, never pushing past the end.
+  const addingPct = Math.min(1 - savedPct, row.addingG / target);
+  return (
+    <View style={{ gap: 3 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color }} />
+          <Text style={{ fontSize: 12, color: colors.ink }}>{label}</Text>
+        </View>
+        <Text style={{ fontSize: 12, color: row.done ? colors.good : colors.muted }}>
+          {row.totalG} / {row.targetG} g
+          {row.addingG > 0 ? ` (+${row.addingG})` : ""}
+          {row.done ? " ✓" : ""}
+        </Text>
+      </View>
+      <View
+        style={{
+          height: 5,
+          borderRadius: 3,
+          backgroundColor: "#ffecd2",
+          overflow: "hidden",
+          flexDirection: "row",
+        }}
+      >
+        <View style={{ width: `${savedPct * 100}%`, backgroundColor: color }} />
+        <View style={{ width: `${addingPct * 100}%`, backgroundColor: color, opacity: 0.45 }} />
+      </View>
+    </View>
+  );
+}
+
+/** The list always offers one empty row, so there is never a step before typing. */
+function withTrailingBlank(drafts: ScanDraft[]): ScanDraft[] {
+  const last = drafts[drafts.length - 1];
+  return last && isBlank(last) ? drafts : [...drafts, emptyDraft()];
 }
 
 const roundButton = {
