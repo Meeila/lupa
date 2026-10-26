@@ -92,6 +92,20 @@
       "when": 1789746833814,
       "tag": "0012_split_weight_goal",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1789746834814,
+      "tag": "0013_adopt_orphan_purchases",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "6",
+      "when": 1793037326833,
+      "tag": "0014_add_target_weight",
+      "breakpoints": true
     }
   ]
 }

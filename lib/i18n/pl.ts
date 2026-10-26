@@ -255,6 +255,9 @@ const pl = {
     deleteBody: "Plan zostanie usunięty. Powiązane zakupy zostaną w historii, ale stracą powiązanie z planem.",
   },
   pet: {
+    targetWeight: "Waga docelowa (kg)",
+    targetWeightHint: "Porcja liczona jest dla tej wagi, tak jak robi to weterynarz. Bezpieczna zmiana to 1-2% masy ciała tygodniowo.",
+    targetWeightPlaceholder: "np. 20",
     name: "Imię",
     namePlaceholder: "np. Lupa",
     weightKg: "Waga (kg)",

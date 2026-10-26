@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Switch, Text, View } from "react-native";
 
 import { createPetWithProfile } from "../../../lib/db/queries/pets";
@@ -189,6 +189,18 @@ function AgeStep({ onNext }: { onNext: () => void }) {
   const pet = useOnboardingStore((s) => s.pet);
   const setPet = useOnboardingStore((s) => s.setPet);
   const [error, setError] = useState<string | undefined>();
+  const [targetText, setTargetText] = useState(() =>
+    pet.targetWeightG ? String(pet.targetWeightG / 1000) : "",
+  );
+
+  // Kept as kilograms while typing; stored in grams like every other weight.
+  useEffect(() => {
+    const kg = parseFloat(targetText.replace(",", "."));
+    const grams = Number.isFinite(kg) && kg > 0 ? Math.round(kg * 1000) : null;
+    if (grams !== (pet.targetWeightG ?? null)) setPet({ targetWeightG: grams });
+    // setPet is stable; pet.targetWeightG is what this writes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [targetText]);
 
   return (
     <View className="gap-6">
@@ -236,6 +248,18 @@ function AgeStep({ onNext }: { onNext: () => void }) {
           ]}
         />
       </Field>
+      {/* The portion is a percentage of this weight, so a goal without it
+          changes nothing — which is why it is asked for right here. */}
+      {pet.weightGoal && pet.weightGoal !== "maintain" && (
+        <Field label={t("pet.targetWeight")} hint={t("pet.targetWeightHint")}>
+          <Input
+            value={targetText}
+            onChangeText={setTargetText}
+            keyboardType="decimal-pad"
+            placeholder={t("pet.targetWeightPlaceholder")}
+          />
+        </Field>
+      )}
       <View className="flex-1" />
       <Button
         label={t("wizard.continue")}
@@ -316,6 +340,7 @@ function ReviewStep() {
       birthdate: draft.pet.birthdate,
       activityLevel: draft.pet.activityLevel ?? "moderate",
       weightGoal: draft.pet.weightGoal ?? "maintain",
+      targetWeightG: draft.pet.targetWeightG ?? null,
       feedsBones: draft.profile.feedsBones ?? true,
       hasVeggies: draft.profile.hasVeggies ?? true,
       percentOverride: draft.profile.percentOverride,
@@ -359,6 +384,7 @@ function ReviewStep() {
           birthdate: draft.pet.birthdate,
           activityLevel: draft.pet.activityLevel ?? "moderate",
           weightGoal: draft.pet.weightGoal ?? "maintain",
+          targetWeightG: draft.pet.targetWeightG ?? null,
           neutered: draft.pet.neutered ?? false,
           photoUri: draft.pet.photoUri ?? null,
         },

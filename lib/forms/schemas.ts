@@ -16,6 +16,7 @@ export const petSchema = z.object({
   weightUnit: weightUnitSchema,
   activityLevel: activityLevelSchema,
   weightGoal: weightGoalSchema,
+  targetWeightG: z.number().int().positive().max(150_000).nullable().optional(),
   neutered: z.boolean(),
   photoUri: z.string().nullable().optional(),
 });

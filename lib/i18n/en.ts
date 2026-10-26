@@ -246,6 +246,9 @@ const en = {
     deleteBody: "The plan is removed. Linked purchases stay in your history but lose the plan link.",
   },
   pet: {
+    targetWeight: "Target weight (kg)",
+    targetWeightHint: "The portion is worked out for this weight, the way a vet sizes a diet. Safe change is 1-2% of bodyweight a week.",
+    targetWeightPlaceholder: "e.g. 20",
     name: "Name",
     namePlaceholder: "e.g. Misty",
     weightKg: "Weight (kg)",

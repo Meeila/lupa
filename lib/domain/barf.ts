@@ -19,6 +19,12 @@ export type CalcInput = {
   activityLevel: ActivityLevel;
   /** Adults only — puppies and kittens are fed for growth whatever the goal. */
   weightGoal?: WeightGoal;
+  /**
+   * The weight being fed towards, when a goal is set. The portion is a
+   * percentage of this rather than of the current weight, which is how
+   * veterinary practice sizes a reducing or gaining diet.
+   */
+  targetWeightG?: number | null;
   feedsBones: boolean;
   hasVeggies: boolean;
   /** Manual gram override — takes precedence over everything else. */
@@ -104,34 +110,43 @@ export function dailyPercentFor(input: Omit<CalcInput, "feedsBones" | "hasVeggie
 }
 
 /**
- * Adult daily share of bodyweight: activity sets the base, the weight goal
- * shifts it. The shifts are the ones moderate activity has always used
- * (dog 2.5% → 1.5% / 4%, cat 3% → 2% / 4%), applied to every activity level
- * and held inside the recommended adult band, so a low-activity dog on a diet
- * never drops below 1.5%.
+ * Adult daily share of bodyweight, by activity alone.
+ *
+ * The weight goal used to cut or raise this percentage, which no source we
+ * could find supports. Veterinary guidance (Cornell, VCA, UC Davis) sizes a
+ * reducing diet from the weight the animal should be, and raw-feeding
+ * convention does the same: the normal maintenance percentage, taken of the
+ * target weight. So the goal moves the weight the percentage applies to —
+ * see `feedingWeightG` — and this table stays about activity.
  */
 const ADULT_BASE: Record<Species, Record<ActivityLevel, number>> = {
   dog: { sedentary: 0.02, moderate: 0.025, active: 0.03 },
   cat: { sedentary: 0.02, moderate: 0.03, active: 0.04 },
-};
-const GOAL_SHIFT: Record<Species, Record<WeightGoal, number>> = {
-  dog: { maintain: 0, weight_loss: -0.01, weight_gain: 0.015 },
-  cat: { maintain: 0, weight_loss: -0.01, weight_gain: 0.01 },
 };
 const ADULT_BAND: Record<Species, { min: number; max: number }> = {
   dog: { min: 0.015, max: 0.04 },
   cat: { min: 0.02, max: 0.04 },
 };
 
-function adultPercent(
-  species: Species,
-  input: { activityLevel: ActivityLevel; weightGoal?: WeightGoal },
+function adultPercent(species: Species, input: { activityLevel: ActivityLevel }): number {
+  return ADULT_BASE[species][input.activityLevel];
+}
+
+/**
+ * The weight the portion is a percentage of.
+ *
+ * A target weight only counts for an adult with a goal set: a growing puppy
+ * is fed for the weight it has, and a target left blank means we have not
+ * been told one yet, so the current weight is all there is to go on.
+ */
+export function feedingWeightG(
+  input: Pick<CalcInput, "weightG" | "weightGoal" | "targetWeightG">,
+  isPuppy: boolean,
 ): number {
-  const raw =
-    ADULT_BASE[species][input.activityLevel] + GOAL_SHIFT[species][input.weightGoal ?? "maintain"];
-  const { min, max } = ADULT_BAND[species];
-  // Rounded so 0.025 - 0.01 reads as 0.015, not 0.015000000000000001.
-  return Math.round(Math.min(max, Math.max(min, raw)) * 10000) / 10000;
+  if (isPuppy) return input.weightG;
+  if (!input.weightGoal || input.weightGoal === "maintain") return input.weightG;
+  const target = input.targetWeightG;
+  return target && target > 0 ? target : input.weightG;
 }
 
 export function compositionFor(
@@ -189,10 +204,11 @@ export function calculateBarf(input: CalcInput): CalcResult {
     input.percentOverride && input.percentOverride > 0
       ? input.percentOverride
       : bandPercent;
-  const calculated = Math.round(input.weightG * effectivePercent);
+  const basisG = feedingWeightG(input, isPuppy);
+  const calculated = Math.round(basisG * effectivePercent);
   const dailyGrams = input.override && input.override > 0 ? input.override : calculated;
-  const percent = input.override && input.override > 0 && input.weightG > 0
-    ? input.override / input.weightG
+  const percent = input.override && input.override > 0 && basisG > 0
+    ? input.override / basisG
     : effectivePercent;
 
   const ratios = input.compositionOverride

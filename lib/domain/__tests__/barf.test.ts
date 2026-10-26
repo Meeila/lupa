@@ -30,65 +30,67 @@ describe("dailyPercent — adult dog activity bands", () => {
     expect(r.dailyGrams).toBe(600);
   });
 
-  it("moderate + weight loss keeps the old 1.5%", () => {
+  it("a goal without a target weight changes nothing yet", () => {
+    // Nothing to feed towards until the owner says what the target is.
     const r = calculateBarf({ ...base, activityLevel: "moderate", weightGoal: "weight_loss" });
-    expect(r.dailyGrams).toBe(300);
-  });
-
-  it("moderate + weight gain keeps the old 4%", () => {
-    const r = calculateBarf({ ...base, activityLevel: "moderate", weightGoal: "weight_gain" });
-    expect(r.dailyGrams).toBe(800);
+    expect(r.dailyGrams).toBe(500);
   });
 });
 
-describe("dailyPercent — activity and weight goal combine", () => {
+describe("feeding for the weight the animal should be", () => {
+  // Veterinary guidance sizes a reducing diet from the ideal weight, not the
+  // current one: the maintenance percentage, taken of the target.
   const dog = {
     species: "dog" as const,
-    weightG: 20_000,
+    weightG: 24_000,
     birthdate: "2020-01-01",
     feedsBones: true,
     hasVeggies: true,
     now: TODAY,
+    activityLevel: "moderate" as const,
   };
-  const cat = { ...dog, species: "cat" as const, weightG: 4_000 };
 
-  it("low activity + weight loss is allowed, and floors at 1.5% for dogs", () => {
-    const r = calculateBarf({ ...dog, activityLevel: "sedentary", weightGoal: "weight_loss" });
-    expect(r.percent).toBe(0.015);
+  it("takes the normal percentage of the target weight when slimming", () => {
+    const r = calculateBarf({ ...dog, weightGoal: "weight_loss", targetWeightG: 20_000 });
+    // 2.5% of 20 kg, not of 24 kg.
+    expect(r.dailyGrams).toBe(500);
+    expect(r.percent).toBeCloseTo(0.025);
   });
 
-  it("high activity + weight loss still eats less than high activity alone", () => {
-    const loss = calculateBarf({ ...dog, activityLevel: "active", weightGoal: "weight_loss" });
-    const keep = calculateBarf({ ...dog, activityLevel: "active" });
-    expect(loss.percent).toBe(0.02);
-    expect(loss.dailyGrams).toBeLessThan(keep.dailyGrams);
+  it("feeds towards a heavier target when gaining", () => {
+    const r = calculateBarf({ ...dog, weightG: 18_000, weightGoal: "weight_gain", targetWeightG: 22_000 });
+    expect(r.dailyGrams).toBe(550);
   });
 
-  it("gain shifts up and caps at 4% for dogs", () => {
+  it("keeps activity as the thing that sets the percentage", () => {
+    const low = calculateBarf({ ...dog, activityLevel: "sedentary", weightGoal: "weight_loss", targetWeightG: 20_000 });
+    const high = calculateBarf({ ...dog, activityLevel: "active", weightGoal: "weight_loss", targetWeightG: 20_000 });
+    expect(low.dailyGrams).toBe(400); // 2% of 20 kg
+    expect(high.dailyGrams).toBe(600); // 3% of 20 kg
+  });
+
+  it("ignores a target weight once the goal is to maintain", () => {
+    const r = calculateBarf({ ...dog, weightGoal: "maintain", targetWeightG: 20_000 });
+    expect(r.dailyGrams).toBe(600); // 2.5% of the 24 kg it has
+  });
+
+  it("falls back to the current weight when no target is set", () => {
+    expect(calculateBarf({ ...dog, weightGoal: "weight_loss" }).dailyGrams).toBe(600);
     expect(
-      calculateBarf({ ...dog, activityLevel: "sedentary", weightGoal: "weight_gain" }).percent,
-    ).toBe(0.035);
-    expect(
-      calculateBarf({ ...dog, activityLevel: "active", weightGoal: "weight_gain" }).percent,
-    ).toBe(0.04);
+      calculateBarf({ ...dog, weightGoal: "weight_loss", targetWeightG: 0 }).dailyGrams,
+    ).toBe(600);
   });
 
-  it("cats never drop below 2% on a diet", () => {
-    expect(
-      calculateBarf({ ...cat, activityLevel: "sedentary", weightGoal: "weight_loss" }).percent,
-    ).toBe(0.02);
-    expect(
-      calculateBarf({ ...cat, activityLevel: "active", weightGoal: "weight_loss" }).percent,
-    ).toBe(0.03);
+  it("feeds a puppy for the weight it has, whatever the goal says", () => {
+    const pup = { ...dog, weightG: 5_000, birthdate: "2026-02-15" };
+    const r = calculateBarf({ ...pup, weightGoal: "weight_gain", targetWeightG: 20_000 });
+    expect(r.dailyGrams).toBe(450); // 9% of 5 kg
   });
 
-  it("missing goal means maintain", () => {
-    expect(calculateBarf({ ...dog, activityLevel: "active" }).percent).toBe(0.03);
-  });
-
-  it("puppies ignore the goal", () => {
-    const pup = { ...dog, birthdate: "2026-02-15", activityLevel: "moderate" as const };
-    expect(calculateBarf({ ...pup, weightGoal: "weight_loss" }).percent).toBeCloseTo(0.09);
+  it("a cat slims on its own maintenance rate", () => {
+    const cat = { ...dog, species: "cat" as const, weightG: 6_000 };
+    const r = calculateBarf({ ...cat, weightGoal: "weight_loss", targetWeightG: 4_500 });
+    expect(r.dailyGrams).toBe(135); // 3% of 4.5 kg
   });
 });
 

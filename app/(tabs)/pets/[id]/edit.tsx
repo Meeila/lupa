@@ -44,6 +44,7 @@ export default function EditPet() {
   const [birthdate, setBirthdate] = useState<string>("");
   const [activity, setActivity] = useState<Activity>("moderate");
   const [goal, setGoal] = useState<WeightGoal>("maintain");
+  const [targetText, setTargetText] = useState("");
   const [feedsBones, setFeedsBones] = useState(true);
   const [hasVeggies, setHasVeggies] = useState(true);
   const [photoUri, setPhotoUri] = useState<string | null>(null);
@@ -68,11 +69,19 @@ export default function EditPet() {
     setBirthdate(pet.data.birthdate);
     setActivity(pet.data.activityLevel);
     setGoal(pet.data.weightGoal);
+    setTargetText(pet.data.targetWeightG ? String(pet.data.targetWeightG / 1000) : "");
     setFeedsBones(pet.data.profile.feedsBones);
     setHasVeggies(pet.data.profile.hasVeggies);
     setPhotoUri(pet.data.photoUri ?? null);
     setPercentOverride(pet.data.profile.percentOverride);
   }, [pet.data]);
+
+  /** Kilograms while typing, grams in the database, null when blank or not wanted. */
+  const targetWeightG = (() => {
+    if (goal === "maintain") return null;
+    const kg = parseFloat(targetText.replace(",", "."));
+    return Number.isFinite(kg) && kg > 0 ? Math.round(kg * 1000) : null;
+  })();
 
   // Live preview reacts to all the form fields so the slider's recommended
   // band updates if activity / goal / age changes.
@@ -86,12 +95,13 @@ export default function EditPet() {
       birthdate,
       activityLevel: activity,
       weightGoal: goal,
+      targetWeightG,
       feedsBones,
       hasVeggies,
       percentOverride,
       compositionOverride: parseCompositionOverride(pet.data.profile.compositionOverride),
     });
-  }, [pet.data, birthdate, weightText, activity, goal, feedsBones, hasVeggies, percentOverride]);
+  }, [pet.data, birthdate, weightText, activity, goal, targetWeightG, feedsBones, hasVeggies, percentOverride]);
 
   const sliderConfig = useMemo(() => {
     if (!pet.data || !birthdate || !previewCalc) return null;
@@ -129,6 +139,7 @@ export default function EditPet() {
       birthdate,
       activityLevel: activity,
       weightGoal: goal,
+      targetWeightG,
       photoUri,
     });
     await updatePetProfile(petId, {
@@ -202,6 +213,17 @@ export default function EditPet() {
               ]}
             />
           </Field>
+          {/* The portion is a percentage of this weight once a goal is set. */}
+          {goal !== "maintain" && (
+            <Field label={t("pet.targetWeight")} hint={t("pet.targetWeightHint")}>
+              <Input
+                value={targetText}
+                onChangeText={setTargetText}
+                keyboardType="decimal-pad"
+                placeholder={t("pet.targetWeightPlaceholder")}
+              />
+            </Field>
+          )}
         </Card>
 
         <Card className="gap-3">

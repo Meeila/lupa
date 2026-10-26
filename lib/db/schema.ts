@@ -15,6 +15,15 @@ export const pets = sqliteTable("pets", {
   weightGoal: text("weight_goal", { enum: ["maintain", "weight_loss", "weight_gain"] })
     .notNull()
     .default("maintain"),
+  /**
+   * The weight being fed towards, when that isn't the current one.
+   *
+   * Veterinary practice sizes a diet from the weight the animal should be,
+   * not the one it has — so this, not weightG, is what the portion is a
+   * percentage of once a goal is set. Null while no goal is set, or before
+   * the owner has told us the target.
+   */
+  targetWeightG: integer("target_weight_g"),
   neutered: integer("neutered", { mode: "boolean" }).notNull().default(false),
   photoUri: text("photo_uri"),
   createdAt: integer("created_at", { mode: "timestamp_ms" })
