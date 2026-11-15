@@ -43,6 +43,9 @@ Podaj wagę, wiek i poziom aktywności zwierzaka, a Lupa wyliczy dzienną porcj�
 ZAPLANUJ ZAKUPY
 Zaznacz na kalendarzu okres, a Lupa policzy całe zakupy: ile kilogramów każdego składnika potrzebujesz, żeby przez ten czas przejść. Odhaczaj zakupy i patrz, jak plan się wypełnia.
 
+FOTOGRAFUJ ETYKIETY ZAMIAST PRZEPISYWAĆ
+Dodawanie zakupów to jeden ekran z aparatem: robisz zdjęcie po zdjęciu, a produkty i wagi pojawiają się na liście, którą poprawisz przed zapisaniem. Tekst rozpoznaje sam telefon — zdjęcie nigdzie nie jest wysyłane ani zapisywane.
+
 WIEDZ, KIEDY ZAPAS SIĘ SKOŃCZY
 Ekran Dziś pokazuje, ile dni zostało i jaki okres pokrywa obecna partia. Ustaw przypomnienie, a Lupa da znać, zanim jedzenie się skończy — nie po fakcie.
 
@@ -92,6 +95,9 @@ Tell it your pet's weight, age and activity level, and it calculates a daily por
 
 PLAN A BATCH
 Pick a stretch of days on the calendar and Lupa sizes the whole shop: how many kilos of each component you need to get through it. Tick purchases off as you make them and watch the plan fill up.
+
+PHOTOGRAPH LABELS INSTEAD OF TYPING THEM
+Adding purchases is one screen with the camera on it: shoot label after label and the products and weights appear in a list you fix before saving. The phone itself recognises the text — the photo is never uploaded or kept.
 
 KNOW WHEN YOU'LL RUN OUT
 The Today screen shows the days you have left and the range your current batch covers. Set a reminder and Lupa tells you before the food runs out, not after.
@@ -181,11 +187,15 @@ Apple scales these down for smaller devices, so this is the only set needed
 per language. Capture two sets — Polish for the Polish listing, English for
 the English one — by switching Profile -> Language between runs.
 
-Suggested shots, in order:
-1. **Today** — days left, with the calendar range highlighted
-2. **Stock** — a stock-up plan part-way through, progress bars filled
-3. **Plan a stock-up** — the calendar day picker with a range selected
-4. **Purchase** — logging a purchase against a plan
-5. **Profile** — pets, default weight, reminders
+Taken, in `design/screenshots/{pl,en}`, in this order:
+1. **Today** — "Lupa has food for today!", days of stock, bones on the covered days
+2. **Stock** — the plan part-way through, progress bar filled
+3. **Plan** — component targets and the editable list of purchases
+4. **Daily portion** — the percentage slider inside its recommended band
+5. **Profile** — pets, language, reminders
 
-Seed a pet and several purchases first so nothing is in an empty state.
+Retake with `design/seed-screenshots.sh <udid> <pl|en>`, which seeds the demo
+data they show. The camera screen is deliberately not among them: a simulator
+has no camera, so it photographs as a black panel.
+
+A shot of the camera screen would have to come from a real phone.
