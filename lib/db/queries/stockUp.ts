@@ -58,7 +58,9 @@ export async function getStockUpPurchases(stockUpId: number): Promise<Purchase[]
     .select()
     .from(purchases)
     .where(eq(purchases.stockUpId, stockUpId))
-    .orderBy(desc(purchases.purchasedAt));
+    // A trip saved in one go shares a timestamp, so the id settles the order:
+    // the last one added is first, here as on the screen it was added from.
+    .orderBy(desc(purchases.purchasedAt), desc(purchases.id));
 }
 
 export type StockUpTotals = {

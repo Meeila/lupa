@@ -67,9 +67,11 @@ export default function AddPurchases() {
 
   const [permission, requestPermission] = useCameraPermissions();
   const camera = useRef<CameraView | null>(null);
-  // The list opens with a row ready to fill in, and keeps one at the end: the
+  // The list opens with a row ready to fill in, and keeps one at the top: the
   // product is a picker and the weight a field, so a purchase can be entered
-  // without the camera and a mis-scanned one corrected in place.
+  // without the camera and a mis-scanned one corrected in place. Newest first,
+  // because the row just photographed is the one to check, and it must not
+  // land below the fold of a list that grows with every label.
   const [drafts, setDrafts] = useState<ScanDraft[]>(() => [emptyDraft()]);
   const [busy, setBusy] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -98,16 +100,16 @@ export default function AddPurchases() {
   const allergens = parseAllergens((storedAllergies.data ?? []).map((r) => r.ingredient));
   const status = statusOf(drafts);
 
-  /** Fills the waiting row, then opens another under it. */
+  /** Fills the waiting row at the top, then opens another above it. */
   const addFromPhoto = async (uri: string) => {
     const outcome = await scanImage(uri);
     const scanned = outcome.ok
       ? draftFromScan(outcome.result, i18n.language)
       : { ...emptyDraft(), confidence: "low" as const, reason: "no_text" as const };
     setDrafts((d) => {
-      const last = d[d.length - 1];
-      const filled = last && isBlank(last) ? [...d.slice(0, -1), scanned] : [...d, scanned];
-      return withTrailingBlank(filled);
+      const first = d[0];
+      const filled = first && isBlank(first) ? [scanned, ...d.slice(1)] : [scanned, ...d];
+      return withLeadingBlank(filled);
     });
   };
 
@@ -137,11 +139,11 @@ export default function AddPurchases() {
 
   const patch = (key: string, change: Partial<ScanDraft>) =>
     setDrafts((d) =>
-      withTrailingBlank(d.map((row) => (row.key === key ? { ...row, ...change } : row))),
+      withLeadingBlank(d.map((row) => (row.key === key ? { ...row, ...change } : row))),
     );
 
   const remove = (key: string) =>
-    setDrafts((d) => withTrailingBlank(d.filter((row) => row.key !== key)));
+    setDrafts((d) => withLeadingBlank(d.filter((row) => row.key !== key)));
 
   const leave = () => {
     if (drafts.every(isBlank)) {
@@ -177,8 +179,10 @@ export default function AddPurchases() {
       }
 
       const now = new Date();
+      // Written oldest first: the rows share a timestamp, and the saved list
+      // orders by id within it, so the last label scanned stays on top there too.
       await insertPurchases(
-        status.ready.map((draft) => {
+        [...status.ready].reverse().map((draft) => {
           const grams = draftGrams(draft)!;
           const split = splitForPart(draft.partId, grams);
           return {
@@ -469,10 +473,10 @@ function TargetBar({
   );
 }
 
-/** The list always offers one empty row, so there is never a step before typing. */
-function withTrailingBlank(drafts: ScanDraft[]): ScanDraft[] {
-  const last = drafts[drafts.length - 1];
-  return last && isBlank(last) ? drafts : [...drafts, emptyDraft()];
+/** The list always offers one empty row, first, so there is never a step before typing. */
+function withLeadingBlank(drafts: ScanDraft[]): ScanDraft[] {
+  const first = drafts[0];
+  return first && isBlank(first) ? drafts : [emptyDraft(), ...drafts];
 }
 
 const roundButton = {

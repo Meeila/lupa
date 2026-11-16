@@ -7,7 +7,7 @@ export async function listPurchases(petId: number): Promise<Purchase[]> {
     .select()
     .from(purchases)
     .where(eq(purchases.petId, petId))
-    .orderBy(desc(purchases.purchasedAt));
+    .orderBy(desc(purchases.purchasedAt), desc(purchases.id));
 }
 
 export async function getLatestPurchase(petId: number): Promise<Purchase | null> {
