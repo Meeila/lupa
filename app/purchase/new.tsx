@@ -166,14 +166,20 @@ export default function PurchaseForm() {
           purchasedAt: new Date(),
           stockUpId: planId ?? null,
         });
-        await ensureNotificationPermission();
       }
-      await recomputeStock(petId);
-      // If this purchase is part of a plan, refresh its completion status.
-      if (planId) {
-        const { recomputeStockUpStatus } = await import("../../lib/domain/recomputeStockUpStatus");
-        const plan = await getStockUp(planId);
-        if (plan) await recomputeStockUpStatus(plan);
+      // The write is done; what follows only refreshes figures derived from it,
+      // and must not turn a saved purchase into a "couldn't save".
+      try {
+        if (!isEditing) await ensureNotificationPermission();
+        await recomputeStock(petId);
+        // If this purchase is part of a plan, refresh its completion status.
+        if (planId) {
+          const { recomputeStockUpStatus } = await import("../../lib/domain/recomputeStockUpStatus");
+          const plan = await getStockUp(planId);
+          if (plan) await recomputeStockUpStatus(plan);
+        }
+      } catch {
+        // Recomputed again on the next foreground and on every later change.
       }
       void qc.invalidateQueries();
       router.back();

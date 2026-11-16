@@ -80,7 +80,9 @@ export async function recomputeStock(petId: number, now: Date = new Date()): Pro
       const target = scheduledTriggerFor(runoutDate, settings.notifLeadDays, settings.notifHour);
       if (target.getTime() > now.getTime()) {
         notifId = await scheduleStockNotif(petId, pet.name, runoutDate, target);
-        notifScheduledFor = target;
+        // Null when notifications are off: record no reminder rather than one
+        // that was never set.
+        notifScheduledFor = notifId ? target : null;
       }
     }
   }

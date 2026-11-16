@@ -26,6 +26,18 @@ export async function insertPurchase(p: NewPurchase): Promise<number> {
   return inserted[0].id;
 }
 
+/**
+ * Inserts a whole shopping trip in one statement.
+ *
+ * One statement is all-or-nothing in SQLite, which is the point: a trip saved
+ * row by row can stop half-way, and the retry then doubles the half that made
+ * it in.
+ */
+export async function insertPurchases(rows: NewPurchase[]): Promise<void> {
+  if (rows.length === 0) return;
+  await db.insert(purchases).values(rows);
+}
+
 export async function updatePurchaseRunout(id: number, runoutDate: Date, coversDays: number) {
   await db
     .update(purchases)

@@ -16,7 +16,7 @@ import {
 } from "react-native";
 
 import { pickFromLibrary, scanImage, scanSupported } from "../../lib/ai/onDeviceScan";
-import { insertPurchase } from "../../lib/db/queries/purchases";
+import { insertPurchases } from "../../lib/db/queries/purchases";
 import { listAllergies } from "../../lib/db/queries/pets";
 import { getStockUp, listStockUps, purchaseTotalsForStockUp } from "../../lib/db/queries/stockUp";
 import { isAllergen, parseAllergens } from "../../lib/domain/allergies";
@@ -177,29 +177,40 @@ export default function AddPurchases() {
       }
 
       const now = new Date();
-      for (const draft of status.ready) {
-        const grams = draftGrams(draft)!;
-        const split = splitForPart(draft.partId, grams);
-        await insertPurchase({
-          petId,
-          purchasedAt: now,
-          grams,
-          animalPartId: draft.partId,
-          meatG: split?.muscleG ?? null,
-          boneG: split?.boneG ?? null,
-          organsG: split?.organsG ?? null,
-          liverG: split?.liverG ?? null,
-          vegG: split?.vegG ?? null,
-          fruitsG: split?.fruitsG ?? null,
-          stockUpId: planId ?? null,
-        });
-      }
-      await ensureNotificationPermission();
-      await recomputeStock(petId);
-      if (planId) {
-        const { recomputeStockUpStatus } = await import("../../lib/domain/recomputeStockUpStatus");
-        const plan = await getStockUp(planId);
-        if (plan) await recomputeStockUpStatus(plan);
+      await insertPurchases(
+        status.ready.map((draft) => {
+          const grams = draftGrams(draft)!;
+          const split = splitForPart(draft.partId, grams);
+          return {
+            petId,
+            purchasedAt: now,
+            grams,
+            animalPartId: draft.partId,
+            meatG: split?.muscleG ?? null,
+            boneG: split?.boneG ?? null,
+            organsG: split?.organsG ?? null,
+            liverG: split?.liverG ?? null,
+            vegG: split?.vegG ?? null,
+            fruitsG: split?.fruitsG ?? null,
+            stockUpId: planId ?? null,
+          };
+        }),
+      );
+
+      // The purchases are in. Everything from here refreshes figures derived
+      // from them, and a failure in any of it must not be reported as a failed
+      // save: the screen would stay open and the next tap would save the trip
+      // a second time.
+      try {
+        await ensureNotificationPermission();
+        await recomputeStock(petId);
+        if (planId) {
+          const { recomputeStockUpStatus } = await import("../../lib/domain/recomputeStockUpStatus");
+          const plan = await getStockUp(planId);
+          if (plan) await recomputeStockUpStatus(plan);
+        }
+      } catch {
+        // Recomputed again on the next foreground and on every later change.
       }
       void qc.invalidateQueries();
       router.back();
