@@ -351,7 +351,7 @@ const en = {
     failedTitle: "Couldn't scan that",
     failed: "The label couldn't be read. Try a sharper, closer photo, or enter it by hand.",
     reason: {
-      no_text: "No text found on the label — try a closer, sharper photo.",
+      no_text: "Couldn't read any text — hold the phone about 20 cm away so the label is sharp, and take the photo again.",
       unrecognised: "Couldn't tell what this is — pick the product below.",
       animal_only: "Read the animal but not the cut — pick the product below.",
       part_only: "Read the cut but not the animal — pick the product below.",

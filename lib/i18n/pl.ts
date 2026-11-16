@@ -362,7 +362,7 @@ const pl = {
     failedTitle: "Nie udało się zeskanować",
     failed: "Nie udało się odczytać etykiety. Spróbuj ostrzejszego zdjęcia z bliska albo dodaj zakup ręcznie.",
     reason: {
-      no_text: "Na etykiecie nie ma tekstu — spróbuj ostrzejszego zdjęcia z bliska.",
+      no_text: "Nie udało się odczytać tekstu — odsuń telefon na około 20 cm, żeby etykieta była ostra, i zrób zdjęcie jeszcze raz.",
       unrecognised: "Nie wiemy, co to za produkt — wybierz go poniżej.",
       animal_only: "Odczytaliśmy zwierzę, ale nie element — wybierz produkt poniżej.",
       part_only: "Odczytaliśmy element, ale nie zwierzę — wybierz produkt poniżej.",

@@ -85,8 +85,13 @@ export const ANIMAL_PARTS: AnimalPart[] = [
   { id: "chicken_leg_quarter", animal: "chicken", category: "raw_meaty_bone", label: "Chicken Leg Quarter",                                          composition: RMB(0.70, 0.30), calciumPer100g: 0.88 },
   { id: "chicken_leg",         animal: "chicken", category: "raw_meaty_bone", label: "Chicken Leg",                                                  composition: RMB(0.73, 0.27) },
   { id: "chicken_thigh",       animal: "chicken", category: "raw_meaty_bone", label: "Chicken Thigh",          note: "bone-in",                    composition: RMB(0.79, 0.21) },
+  // Not in the source chart. USDA's refuse figure for a raw drumstick is 33%,
+  // which is also what the chart's own leg (27%) and thigh (21%) imply for the
+  // other half of the leg.
+  { id: "chicken_drumstick",   animal: "chicken", category: "raw_meaty_bone", label: "Chicken Drumstick",      note: "bone-in",                    composition: RMB(0.67, 0.33) },
   { id: "chicken_breast_boneless", animal: "chicken", category: "boneless_meat", label: "Chicken Breast",      note: "boneless",                   composition: MUSCLE },
   { id: "chicken_thigh_boneless",  animal: "chicken", category: "boneless_meat", label: "Chicken Thigh",       note: "boneless",                   composition: MUSCLE },
+  { id: "chicken_drumstick_boneless", animal: "chicken", category: "boneless_meat", label: "Chicken Drumstick", note: "boneless",                   composition: MUSCLE },
   { id: "chicken_heart",       animal: "chicken", category: "muscle_organ",   label: "Chicken Heart",                                                composition: ORGAN },
   { id: "chicken_gizzard",     animal: "chicken", category: "muscle_organ",   label: "Chicken Gizzard",                                              composition: ORGAN },
   { id: "chicken_liver",       animal: "chicken", category: "liver",          label: "Chicken Liver",                                                composition: LIVER_COMP },
@@ -113,6 +118,10 @@ export const ANIMAL_PARTS: AnimalPart[] = [
   { id: "duck_neck",           animal: "duck",    category: "raw_meaty_bone", label: "Duck Neck",                                                    composition: RMB(0.50, 0.50) },
   { id: "duck_wing",           animal: "duck",    category: "raw_meaty_bone", label: "Duck Wing",                                                    composition: RMB(0.61, 0.39) },
   { id: "duck_foot",           animal: "duck",    category: "raw_meaty_bone", label: "Duck Foot",                                                    composition: RMB(0.40, 0.60) },
+  // An estimate: no raw-feeding chart we found lists a duck leg. USDA gives
+  // 34% refuse for a cooked bone-in leg, and cooking shrinks the meat but not
+  // the bone, which puts the raw leg near the chicken leg's 27%.
+  { id: "duck_leg",            animal: "duck",    category: "raw_meaty_bone", label: "Duck Leg",               note: "thigh and drumstick",        composition: RMB(0.73, 0.27) },
   { id: "duck_breast_boneless", animal: "duck",   category: "boneless_meat",  label: "Duck Breast",            note: "skinless, boneless",         composition: MUSCLE },
   { id: "duck_heart",          animal: "duck",    category: "muscle_organ",   label: "Duck Heart",                                                   composition: ORGAN },
   { id: "duck_liver",          animal: "duck",    category: "liver",          label: "Duck Liver",                                                   composition: LIVER_COMP },
