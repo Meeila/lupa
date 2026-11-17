@@ -21,6 +21,7 @@ import { listAllergies } from "../../lib/db/queries/pets";
 import { getStockUp, listStockUps, purchaseTotalsForStockUp } from "../../lib/db/queries/stockUp";
 import { isAllergen, parseAllergens } from "../../lib/domain/allergies";
 import { getAnimalPart, splitForPart } from "../../lib/domain/animalParts";
+import { listPausedDays } from "../../lib/db/queries/pauses";
 import { recomputeStock } from "../../lib/domain/stock";
 import { activePlan, isPlanArchived, ROW_COLOR } from "../../lib/domain/stockUp";
 import {
@@ -82,7 +83,7 @@ export default function AddPurchases() {
     queryKey: ["add-plan", petId, stockUpId],
     queryFn: async () => {
       if (stockUpId != null) return getStockUp(stockUpId);
-      return activePlan(await listStockUps(petId!));
+      return activePlan(await listStockUps(petId!), new Date(), await listPausedDays(petId!));
     },
     enabled: petId != null,
   });
@@ -170,12 +171,12 @@ export default function AddPurchases() {
       let planId = stockUpId;
       if (planId != null) {
         const plan = await getStockUp(planId);
-        if (plan && isPlanArchived(plan)) {
+        if (plan && isPlanArchived(plan, new Date(), await listPausedDays(plan.petId))) {
           Alert.alert(t("purchase.planClosedTitle"), t("purchase.planClosedBody"));
           return;
         }
       } else {
-        planId = activePlan(await listStockUps(petId))?.id ?? null;
+        planId = activePlan(await listStockUps(petId), new Date(), await listPausedDays(petId))?.id ?? null;
       }
 
       const now = new Date();

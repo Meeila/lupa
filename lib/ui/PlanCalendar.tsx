@@ -1,3 +1,4 @@
+import { FontAwesome6 } from "@expo/vector-icons";
 import { addDays, differenceInCalendarDays, format } from "date-fns";
 
 import { formatDate } from "../i18n/dates";
@@ -7,7 +8,7 @@ import { Calendar, type DateData } from "react-native-calendars";
 import { BoneMark } from "./BoneMark";
 import colors from "./colors";
 
-export type DayKind = "stocked" | "selected" | "planned";
+export type DayKind = "stocked" | "selected" | "planned" | "paused";
 
 export type DayMark = {
   kind?: DayKind;
@@ -52,6 +53,30 @@ export function markRangeOutline(from: Date, to: Date, _color: string, into: Mar
   eachDay(from, to, (iso) => {
     into[iso] = { ...into[iso], kind: into[iso]?.kind ?? "planned" };
   });
+  return into;
+}
+
+/** Bones on the days the food will be eaten — a list, because a pause leaves gaps in it. */
+export function markStockedDays(days: Date[], into: Marked = {}): Marked {
+  for (const day of days) {
+    const iso = toISODate(day);
+    into[iso] = { ...into[iso], kind: "stocked" };
+  }
+  return into;
+}
+
+/** Outlines on the days a plan is for but that nothing has been bought for yet. */
+export function markPlannedDays(days: Date[], into: Marked = {}): Marked {
+  for (const day of days) {
+    const iso = toISODate(day);
+    into[iso] = { ...into[iso], kind: into[iso]?.kind ?? "planned" };
+  }
+  return into;
+}
+
+/** Days the diet is on hold. Marked last: a paused day is nothing else. */
+export function markPaused(days: Iterable<string>, into: Marked = {}): Marked {
+  for (const iso of days) into[iso] = { ...into[iso], kind: "paused" };
   return into;
 }
 
@@ -150,6 +175,7 @@ function DayCell({
   const stocked = mark.kind === "stocked";
   const selected = mark.kind === "selected";
   const planned = mark.kind === "planned";
+  const paused = mark.kind === "paused";
 
   return (
     <Pressable
@@ -176,7 +202,7 @@ function DayCell({
           borderRadius: 10,
           alignItems: "center",
           justifyContent: "center",
-          backgroundColor: selected ? (mark.color ?? colors.brand) : "transparent",
+          backgroundColor: selected ? (mark.color ?? colors.brand) : paused ? colors.brandSoft : "transparent",
           borderWidth: mark.today || planned ? 1 : 0,
           borderColor: mark.today ? colors.warn : colors.border,
         }}
@@ -189,13 +215,20 @@ function DayCell({
               ? "#e0c39f"
               : selected
                 ? "#ffffff"
-                : planned
+                : planned || paused
                   ? colors.muted
                   : colors.ink,
+            // Lifted a little to leave room for the pause mark underneath.
+            marginTop: paused ? -7 : 0,
           }}
         >
           {day.day}
         </Text>
+        {paused && (
+          <View style={{ position: "absolute", bottom: 3 }}>
+            <FontAwesome6 name="pause" size={8} color={colors.muted} />
+          </View>
+        )}
       </View>
     </Pressable>
   );

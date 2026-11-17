@@ -170,27 +170,27 @@ describe("planSchedule", () => {
 
   it("a future start date is scheduled, at full length", () => {
     const r = planSchedule(at(NOW, 3), 7, NOW);
-    expect(r).toEqual({ status: "scheduled", daysUntilStart: 3, dayNumber: 0, daysLeft: 7 });
+    expect(r).toMatchObject({ status: "scheduled", daysUntilStart: 3, dayNumber: 0, daysLeft: 7 });
   });
 
   it("start today is day 1 with the full length remaining", () => {
     const r = planSchedule(at(NOW, 0), 7, NOW);
-    expect(r).toEqual({ status: "active", daysUntilStart: 0, dayNumber: 1, daysLeft: 7 });
+    expect(r).toMatchObject({ status: "active", daysUntilStart: 0, dayNumber: 1, daysLeft: 7 });
   });
 
   it("counts down mid-plan", () => {
     const r = planSchedule(at(NOW, -3), 7, NOW);
-    expect(r).toEqual({ status: "active", daysUntilStart: 0, dayNumber: 4, daysLeft: 4 });
+    expect(r).toMatchObject({ status: "active", daysUntilStart: 0, dayNumber: 4, daysLeft: 4 });
   });
 
   it("the last day has one day left", () => {
     const r = planSchedule(at(NOW, -6), 7, NOW);
-    expect(r).toEqual({ status: "active", daysUntilStart: 0, dayNumber: 7, daysLeft: 1 });
+    expect(r).toMatchObject({ status: "active", daysUntilStart: 0, dayNumber: 7, daysLeft: 1 });
   });
 
   it("past the end is ended with zero left", () => {
     const r = planSchedule(at(NOW, -7), 7, NOW);
-    expect(r).toEqual({ status: "ended", daysUntilStart: 0, dayNumber: 7, daysLeft: 0 });
+    expect(r).toMatchObject({ status: "ended", daysUntilStart: 0, dayNumber: 7, daysLeft: 0 });
     const r2 = planSchedule(at(NOW, -20), 7, NOW);
     expect(r2.status).toBe("ended");
     expect(r2.daysLeft).toBe(0);

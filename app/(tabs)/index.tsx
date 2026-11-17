@@ -1,7 +1,7 @@
 import { FontAwesome6, MaterialCommunityIcons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { router } from "expo-router";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { ActivityIndicator, RefreshControl, ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { addDays } from "date-fns";
@@ -10,24 +10,29 @@ import { useTranslation } from "react-i18next";
 import { formatDate } from "../../lib/i18n/dates";
 
 import { calculateBarf, parseCompositionOverride } from "../../lib/domain/barf";
+import { feedingDays, type PausedDays } from "../../lib/domain/pauses";
 import {
   activePlan,
+  planDays,
   planSchedule,
   daysOfFoodLeft,
-  planWindow,
-  stockedWindow,
+  stockedDays,
 } from "../../lib/domain/stockUp";
+import { listPausedDays, pauseDays, resumeDays } from "../../lib/db/queries/pauses";
 import { listStockUps, purchaseTotalsForStockUp } from "../../lib/db/queries/stockUp";
 import type { StockUpTotals } from "../../lib/domain/stockUp";
 import { useActivePetId } from "../../lib/hooks/useActivePet";
+import { usePausedDays } from "../../lib/hooks/usePausedDays";
 import { usePet, usePets } from "../../lib/hooks/usePets";
 import { useStock } from "../../lib/hooks/useStock";
 import { Button } from "../../lib/ui/Button";
+import { PauseSheet } from "../../lib/ui/PauseSheet";
 import { PhotoAvatar } from "../../lib/ui/PhotoAvatar";
 import {
   markOutline,
-  markStocked,
-  markRangeOutline,
+  markPaused,
+  markPlannedDays,
+  markStockedDays,
   PlanCalendar,
   toISODate,
   type Marked,
@@ -46,12 +51,21 @@ export default function Today() {
   const activeId = useActivePetId();
   const pet = usePet(activeId.data ?? null);
   const stock = useStock(activeId.data ?? null);
+  const paused = usePausedDays(activeId.data ?? null);
+  /** The calendar day whose pause sheet is open, as "2026-11-21". */
+  const [sheetDay, setSheetDay] = useState<string | null>(null);
 
   const currentPlan = useQuery({
     queryKey: ["active-plan", activeId.data],
     queryFn: async () => {
       if (!activeId.data) return null;
-      return activePlan(await listStockUps(activeId.data));
+      // A plan on hold runs past its original last day, so the pauses decide
+      // whether it is still the one being fed.
+      return activePlan(
+        await listStockUps(activeId.data),
+        new Date(),
+        await listPausedDays(activeId.data),
+      );
     },
     enabled: activeId.data != null,
   });
@@ -108,6 +122,21 @@ export default function Today() {
   }
   const activePet = pet.data;
 
+  // Days back to the start of the plan can be paused after the fact — a
+  // weekend away that nobody logged — but not days before any plan existed.
+  const todayKey = toISODate(new Date());
+  const planStartKey = currentPlan.data?.startedAt ? toISODate(currentPlan.data.startedAt) : null;
+  const earliestKey = planStartKey != null && planStartKey < todayKey ? planStartKey : todayKey;
+  const openDay = (key: string) => {
+    if (key >= earliestKey || paused.has(key)) setSheetDay(key);
+  };
+  // Everything that counts days reads the pauses, so everything is refetched:
+  // the plan, the stock, and through it the low-stock reminder's date.
+  const changePauses = async (work: Promise<void>) => {
+    await work;
+    await qc.invalidateQueries();
+  };
+
   return (
     <ScrollView
       className="bg-bg"
@@ -128,6 +157,8 @@ export default function Today() {
         targetDays={currentPlan.data?.targetDays ?? null}
         dailyGramsSnapshot={currentPlan.data?.dailyGramsSnapshot ?? null}
         purchasedG={planTotals.data ? sumTotals(planTotals.data) : 0}
+        paused={paused}
+        onDayPress={openDay}
       />
 
       {/* An unfinished plan needs shopping, not another plan. The purchase has
@@ -176,6 +207,15 @@ export default function Today() {
           )}
         </View>
       </View>
+
+      <PauseSheet
+        day={sheetDay}
+        petName={activePet.name}
+        paused={paused}
+        onPause={(days) => changePauses(pauseDays(activePet.id, days))}
+        onResume={(days) => changePauses(resumeDays(activePet.id, days))}
+        onClose={() => setSheetDay(null)}
+      />
     </ScrollView>
   );
 }
@@ -227,6 +267,8 @@ function ScheduleCard({
   targetDays,
   dailyGramsSnapshot,
   purchasedG,
+  paused,
+  onDayPress,
 }: {
   petName: string;
   daysLeft: number | null;
@@ -234,6 +276,8 @@ function ScheduleCard({
   targetDays: number | null;
   dailyGramsSnapshot: number | null;
   purchasedG: number;
+  paused: PausedDays;
+  onDayPress: (day: string) => void;
 }) {
   const { t } = useTranslation();
   const today = new Date();
@@ -242,16 +286,17 @@ function ScheduleCard({
   // A plan with a start day drives the countdown; otherwise fall back to plain
   // stock tracking, which covers the days between tomorrow and the runout date.
   const hasPlan = startedAt != null && targetDays != null;
-  const schedule = hasPlan ? planSchedule(startedAt, targetDays, today) : null;
+  const schedule = hasPlan ? planSchedule(startedAt, targetDays, today, paused) : null;
   // Only the days actually bought get filled, so the calendar never promises
-  // meals that haven't been purchased.
-  const window = hasPlan
+  // meals that haven't been purchased. Days on hold are stepped over: the
+  // portion that was due moves to the next day that is not.
+  const stocked = hasPlan
     ? dailyGramsSnapshot != null
-      ? stockedWindow(startedAt, targetDays, dailyGramsSnapshot, purchasedG, today)
-      : null
+      ? stockedDays(startedAt, targetDays, dailyGramsSnapshot, purchasedG, today, paused)
+      : []
     : stockDaysLeft != null && stockDaysLeft > 0
-      ? { from: addDays(today, 1), to: addDays(today, stockDaysLeft) }
-      : null;
+      ? feedingDays(addDays(today, 1), stockDaysLeft, paused)
+      : [];
 
   // With a plan, days left means days of food bought for it — not how much of
   // the plan's window is still ahead. A plan with an empty fridge is zero days.
@@ -260,16 +305,19 @@ function ScheduleCard({
     purchasedG,
     stockDaysLeft,
     today,
+    paused,
   );
   // One day left still means there is something in the bowl today.
   const fedToday = (daysLeft ?? 0) > 0;
+  // On hold today: neither "has food" nor "has none" is the point.
+  const pausedToday = paused.has(todayISO);
 
   const markedDates: Marked = {};
   // Outline the plan first so the days it covers are visible even with nothing
   // bought, then fill the stretch the purchases actually pay for.
-  const planned = hasPlan ? planWindow(startedAt, targetDays, today) : null;
-  if (planned) markRangeOutline(planned.from, planned.to, colors.border, markedDates);
-  if (window) markStocked(window.from, window.to, markedDates);
+  if (hasPlan) markPlannedDays(planDays(startedAt, targetDays, today, paused), markedDates);
+  markStockedDays(stocked, markedDates);
+  markPaused(paused, markedDates);
   // Today keeps its outline even when it falls inside the covered stretch.
   markOutline(markedDates, today, TODAY_OUTLINE);
 
@@ -285,15 +333,28 @@ function ScheduleCard({
             borderRadius: 13,
             alignItems: "center",
             justifyContent: "center",
-            backgroundColor: fedToday ? colors.good : colors.brand,
+            backgroundColor: pausedToday ? colors.muted : fedToday ? colors.good : colors.brand,
           }}
         >
-          <FontAwesome6 name={fedToday ? "check" : "exclamation"} size={13} color="#ffffff" />
+          <FontAwesome6
+            name={pausedToday ? "pause" : fedToday ? "check" : "exclamation"}
+            size={pausedToday ? 11 : 13}
+            color="#ffffff"
+          />
         </View>
         <Text
-          style={{ flex: 1, fontSize: 20, fontWeight: "700", color: fedToday ? colors.good : colors.brand }}
+          style={{
+            flex: 1,
+            fontSize: 20,
+            fontWeight: "700",
+            color: pausedToday ? colors.muted : fedToday ? colors.good : colors.brand,
+          }}
         >
-          {fedToday ? t("today.hasFood", { name: petName }) : t("today.noFood", { name: petName })}
+          {pausedToday
+            ? t("today.pausedToday")
+            : fedToday
+              ? t("today.hasFood", { name: petName })
+              : t("today.noFood", { name: petName })}
         </Text>
       </View>
       <Text style={{ fontSize: 15, color: MUTED, marginTop: 4 }}>
@@ -307,7 +368,13 @@ function ScheduleCard({
         </Text>
       )}
 
-      <PlanCalendar initialDate={todayISO} markedDates={markedDates} />
+      <PlanCalendar
+        initialDate={todayISO}
+        markedDates={markedDates}
+        onDayPress={(day) => onDayPress(day.dateString)}
+      />
+      {/* Nothing about a calendar says its days can be tapped, so this does. */}
+      <Text style={{ fontSize: 13, color: MUTED, marginTop: 8 }}>{t("today.pauseHint")}</Text>
     </View>
   );
 }

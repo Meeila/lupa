@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { integer, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { integer, primaryKey, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 export const pets = sqliteTable("pets", {
   id: integer("id").primaryKey({ autoIncrement: true }),
@@ -201,3 +201,23 @@ export const carryover = sqliteTable("carryover", {
 });
 
 export type CarryoverRow = typeof carryover.$inferSelect;
+
+/**
+ * Days the diet is on hold — a holiday, a stay at the kennels — when the pet
+ * eats something else and the portions stay in the freezer.
+ *
+ * One row per day rather than a from–to range, so a single day can be put back
+ * without splitting anything. The day is a local calendar date ("2026-11-21"),
+ * not an instant: a pause is about the day on the wall calendar, wherever the
+ * phone's clock happens to be.
+ */
+export const dietPauses = sqliteTable(
+  "diet_pauses",
+  {
+    petId: integer("pet_id")
+      .notNull()
+      .references(() => pets.id, { onDelete: "cascade" }),
+    day: text("day").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.petId, t.day] })],
+);

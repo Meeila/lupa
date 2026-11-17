@@ -1,4 +1,5 @@
 import { getLatestPurchase, updatePurchaseRunout } from "../db/queries/purchases";
+import { listPausedDays } from "../db/queries/pauses";
 import { getPet } from "../db/queries/pets";
 import { getSettings } from "../db/queries/settings";
 import { getStockState, upsertStockState } from "../db/queries/stock";
@@ -7,8 +8,6 @@ import { calculateBarf, parseCompositionOverride } from "./barf";
 import { scheduledTriggerFor, snapshotFromInputs } from "./runout";
 
 export { scheduledTriggerFor, snapshotFromInputs } from "./runout";
-
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 export type StockSnapshot = {
   petId: number;
@@ -56,15 +55,19 @@ export async function recomputeStock(petId: number, now: Date = new Date()): Pro
 
   let currentGrams = 0;
   let runoutDate: Date | null = null;
+  let daysLeft: number | null = null;
   if (lastPurchase) {
     const snap = snapshotFromInputs({
       dailyGrams,
       purchaseGrams: lastPurchase.grams,
       purchasedAt: lastPurchase.purchasedAt,
       now,
+      // Days on hold push the run-out — and with it the reminder — later.
+      paused: await listPausedDays(petId),
     });
     currentGrams = snap.currentGrams;
     runoutDate = snap.runoutDate;
+    daysLeft = snap.daysLeft;
     const totalDays = lastPurchase.grams / dailyGrams;
     await updatePurchaseRunout(lastPurchase.id, runoutDate, totalDays);
   }
@@ -92,8 +95,7 @@ export async function recomputeStock(petId: number, now: Date = new Date()): Pro
     dailyGrams,
     currentGrams,
     runoutDate,
-    daysLeft:
-      runoutDate != null ? Math.max(0, Math.ceil((runoutDate.getTime() - now.getTime()) / MS_PER_DAY)) : null,
+    daysLeft,
   };
 
   await upsertStockState({

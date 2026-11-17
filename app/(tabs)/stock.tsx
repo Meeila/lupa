@@ -20,7 +20,9 @@ import {
 import colors from "../../lib/ui/colors";
 import { useTranslation } from "react-i18next";
 import { useActivePetId } from "../../lib/hooks/useActivePet";
+import { usePausedDays } from "../../lib/hooks/usePausedDays";
 import { usePet } from "../../lib/hooks/usePets";
+import type { PausedDays } from "../../lib/domain/pauses";
 import { Button } from "../../lib/ui/Button";
 import { Card } from "../../lib/ui/Card";
 import { Pill } from "../../lib/ui/Pill";
@@ -44,8 +46,10 @@ export default function Stock() {
     enabled: activeId.data != null,
   });
 
+  // A plan put on hold runs past its original last day, and is not over until then.
+  const paused = usePausedDays(activeId.data ?? null);
   const planList = plans.data ?? [];
-  const shown = planList.filter((p) => isPlanArchived(p) === (tab === "archived"));
+  const shown = planList.filter((p) => isPlanArchived(p, new Date(), paused) === (tab === "archived"));
 
   const planTotalsQueries = useQueries({
     queries: shown.map((p) => ({
@@ -98,6 +102,7 @@ export default function Stock() {
           plan={item}
           totals={planTotalsQueries[index]?.data}
           archived={tab === "archived"}
+          paused={paused}
         />
       )}
       ListEmptyComponent={
@@ -115,14 +120,16 @@ function PlanCard({
   plan,
   totals,
   archived,
+  paused,
 }: {
   plan: StockUpPlan;
   totals: StockUpTotals | undefined;
   archived: boolean;
+  paused: PausedDays;
 }) {
   const { t } = useTranslation();
   const progress = totals ? planProgress(plan, totals) : null;
-  const range = plan.startedAt ? planRange(plan.startedAt, plan.targetDays) : null;
+  const range = plan.startedAt ? planRange(plan.startedAt, plan.targetDays, paused) : null;
 
   const totalTarget =
     plan.targetMuscleG +

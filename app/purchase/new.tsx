@@ -25,6 +25,7 @@ import { isAllergen, parseAllergens } from "../../lib/domain/allergies";
 import { PartPicker } from "../../lib/ui/PartPicker";
 import { listAllergies } from "../../lib/db/queries/pets";
 import { getStockUp, listStockUps } from "../../lib/db/queries/stockUp";
+import { listPausedDays } from "../../lib/db/queries/pauses";
 import { recomputeStock } from "../../lib/domain/stock";
 import { activePlan, isPlanArchived } from "../../lib/domain/stockUp";
 import { useActivePetId } from "../../lib/hooks/useActivePet";
@@ -137,12 +138,12 @@ export default function PurchaseForm() {
     if (!isEditing) {
       if (planId != null) {
         const plan = await getStockUp(planId);
-        if (plan && isPlanArchived(plan)) {
+        if (plan && isPlanArchived(plan, new Date(), await listPausedDays(plan.petId))) {
           Alert.alert(t("purchase.planClosedTitle"), t("purchase.planClosedBody"));
           return;
         }
       } else {
-        planId = activePlan(await listStockUps(petId))?.id ?? null;
+        planId = activePlan(await listStockUps(petId), new Date(), await listPausedDays(petId))?.id ?? null;
       }
     }
     setSubmitting(true);

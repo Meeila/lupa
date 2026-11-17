@@ -1,6 +1,7 @@
 import type { Breakdown } from "./barf";
 import type { StockUpPlan } from "../db/schema";
 import colors from "../ui/colors";
+import { feedingDays, feedingDaysBetween, isPaused, NO_PAUSES, type PausedDays } from "./pauses";
 
 /** Shape mirrors the totals returned by purchaseTotalsForStockUp — kept local to avoid a DB import. */
 export type StockUpTotals = {
@@ -94,63 +95,92 @@ export type PlanSchedule = {
   dayNumber: number;
   /** targetDays while scheduled; counts down when active; 0 when ended. */
   daysLeft: number;
+  /** True when today is on hold: nothing is eaten, and nothing counts down. */
+  pausedToday: boolean;
 };
 
 /**
  * Where a plan sits relative to today. A plan whose start day hasn't arrived
  * still has all its days ahead — a 10-day plan starting July 26 reads as 10
  * days left, not as 10 minus the wait.
+ *
+ * A plan is a number of days fed, not a stretch of the calendar: days on hold
+ * are not counted, so a ten-day plan paused for a week ends a week later with
+ * the same ten portions eaten.
  */
 export function planSchedule(
   startedAt: Date,
   targetDays: number,
   now: Date = new Date(),
+  paused: PausedDays = NO_PAUSES,
 ): PlanSchedule {
+  const pausedToday = isPaused(now, paused);
   // Rounding absorbs DST-shortened days.
-  const elapsed = Math.round(
+  const sinceStart = Math.round(
     (startOfDay(now).getTime() - startOfDay(startedAt).getTime()) / MS_PER_DAY,
   );
-  if (elapsed < 0) {
-    return { status: "scheduled", daysUntilStart: -elapsed, dayNumber: 0, daysLeft: targetDays };
+  if (sinceStart < 0) {
+    return { status: "scheduled", daysUntilStart: -sinceStart, dayNumber: 0, daysLeft: targetDays, pausedToday };
   }
-  if (elapsed < targetDays) {
+  // Days fed before today — today's own portion is still ahead.
+  const fed = feedingDaysBetween(startedAt, now, paused);
+  if (fed < targetDays) {
     return {
       status: "active",
       daysUntilStart: 0,
-      dayNumber: elapsed + 1,
-      daysLeft: targetDays - elapsed,
+      dayNumber: fed + 1,
+      daysLeft: targetDays - fed,
+      pausedToday,
     };
   }
-  return { status: "ended", daysUntilStart: 0, dayNumber: targetDays, daysLeft: 0 };
+  return { status: "ended", daysUntilStart: 0, dayNumber: targetDays, daysLeft: 0, pausedToday };
 }
 
 /**
  * The days a plan still covers on a calendar: from its start day (or today, once
  * underway) through its final day. The span always holds `daysLeft` days, so the
  * highlighted stretch matches the number on screen.
+ *
+ * With days on hold the span is longer than `daysLeft`: it runs to the last
+ * day fed, and the paused days sit inside it. `planDays` lists the fed ones.
  */
 export function planWindow(
   startedAt: Date,
   targetDays: number,
   now: Date = new Date(),
+  paused: PausedDays = NO_PAUSES,
 ): { from: Date; to: Date } | null {
-  const sched = planSchedule(startedAt, targetDays, now);
-  if (sched.daysLeft <= 0) return null;
-  const start = startOfDay(startedAt);
-  const from = sched.status === "scheduled" ? start : startOfDay(now);
+  const days = planDays(startedAt, targetDays, now, paused);
+  if (days.length === 0) return null;
+  const sched = planSchedule(startedAt, targetDays, now, paused);
   return {
-    from,
-    to: new Date(from.getFullYear(), from.getMonth(), from.getDate() + sched.daysLeft - 1),
+    from: sched.status === "scheduled" ? startOfDay(startedAt) : startOfDay(now),
+    to: days[days.length - 1],
   };
 }
 
+/** The days a plan still has to feed, one by one, stepping over any on hold. */
+export function planDays(
+  startedAt: Date,
+  targetDays: number,
+  now: Date = new Date(),
+  paused: PausedDays = NO_PAUSES,
+): Date[] {
+  const sched = planSchedule(startedAt, targetDays, now, paused);
+  if (sched.daysLeft <= 0) return [];
+  const from = sched.status === "scheduled" ? startOfDay(startedAt) : startOfDay(now);
+  return feedingDays(from, sched.daysLeft, paused);
+}
+
 /** A plan's full span, start to last day — unlike planWindow, which only returns what's left. */
-export function planRange(startedAt: Date, targetDays: number): { from: Date; to: Date } {
+export function planRange(
+  startedAt: Date,
+  targetDays: number,
+  paused: PausedDays = NO_PAUSES,
+): { from: Date; to: Date } {
   const from = startOfDay(startedAt);
-  return {
-    from,
-    to: new Date(from.getFullYear(), from.getMonth(), from.getDate() + Math.max(1, targetDays) - 1),
-  };
+  const days = feedingDays(from, Math.max(1, targetDays), paused);
+  return { from, to: days[days.length - 1] ?? from };
 }
 
 /**
@@ -174,10 +204,11 @@ export function stockedDaysLeft(
   dailyGramsSnapshot: number,
   purchasedG: number,
   now: Date = new Date(),
+  paused: PausedDays = NO_PAUSES,
 ): number {
   if (dailyGramsSnapshot <= 0) return 0;
   const boughtDays = Math.min(Math.floor(purchasedG / dailyGramsSnapshot), targetDays);
-  const sched = planSchedule(startedAt, targetDays, now);
+  const sched = planSchedule(startedAt, targetDays, now, paused);
   // Days already fed have eaten into the stock.
   const eaten = sched.status === "active" ? sched.dayNumber - 1 : 0;
   return Math.max(0, Math.min(boughtDays - eaten, sched.daysLeft));
@@ -197,9 +228,10 @@ export function daysOfFoodLeft(
   purchasedG: number,
   stockDaysLeft: number | null,
   now: Date = new Date(),
+  paused: PausedDays = NO_PAUSES,
 ): number | null {
   if (plan?.startedAt) {
-    return stockedDaysLeft(plan.startedAt, plan.targetDays, plan.dailyGramsSnapshot, purchasedG, now);
+    return stockedDaysLeft(plan.startedAt, plan.targetDays, plan.dailyGramsSnapshot, purchasedG, now, paused);
   }
   return stockDaysLeft;
 }
@@ -210,18 +242,24 @@ export function stockedWindow(
   dailyGramsSnapshot: number,
   purchasedG: number,
   now: Date = new Date(),
+  paused: PausedDays = NO_PAUSES,
 ): { from: Date; to: Date } | null {
-  const window = planWindow(startedAt, targetDays, now);
-  if (!window || dailyGramsSnapshot <= 0) return null;
+  const days = stockedDays(startedAt, targetDays, dailyGramsSnapshot, purchasedG, now, paused);
+  if (days.length === 0) return null;
+  return { from: planWindow(startedAt, targetDays, now, paused)!.from, to: days[days.length - 1] };
+}
 
-  const covered = stockedDaysLeft(startedAt, targetDays, dailyGramsSnapshot, purchasedG, now);
-  if (covered <= 0) return null;
-
-  const { from } = window;
-  return {
-    from,
-    to: new Date(from.getFullYear(), from.getMonth(), from.getDate() + covered - 1),
-  };
+/** The days the food bought will actually be eaten on — `stockedWindow`, day by day. */
+export function stockedDays(
+  startedAt: Date,
+  targetDays: number,
+  dailyGramsSnapshot: number,
+  purchasedG: number,
+  now: Date = new Date(),
+  paused: PausedDays = NO_PAUSES,
+): Date[] {
+  const covered = stockedDaysLeft(startedAt, targetDays, dailyGramsSnapshot, purchasedG, now, paused);
+  return planDays(startedAt, targetDays, now, paused).slice(0, Math.max(0, covered));
 }
 
 /**
@@ -231,10 +269,11 @@ export function stockedWindow(
 export function isPlanArchived(
   plan: Pick<StockUpPlan, "startedAt" | "targetDays" | "archivedAt">,
   now: Date = new Date(),
+  paused: PausedDays = NO_PAUSES,
 ): boolean {
   if (plan.archivedAt != null) return true;
   if (plan.startedAt == null) return false;
-  return planSchedule(plan.startedAt, plan.targetDays, now).status === "ended";
+  return planSchedule(plan.startedAt, plan.targetDays, now, paused).status === "ended";
 }
 
 /**
@@ -245,10 +284,11 @@ export function isPlanArchived(
 export function activePlan<T extends Pick<StockUpPlan, "startedAt" | "targetDays" | "archivedAt">>(
   plans: T[],
   now: Date = new Date(),
+  paused: PausedDays = NO_PAUSES,
 ): T | null {
   const live = plans
     .filter((p) => p.startedAt != null && p.archivedAt == null)
-    .filter((p) => planSchedule(p.startedAt!, p.targetDays, now).daysLeft > 0)
+    .filter((p) => planSchedule(p.startedAt!, p.targetDays, now, paused).daysLeft > 0)
     .sort((a, b) => a.startedAt!.getTime() - b.startedAt!.getTime());
   return live[0] ?? null;
 }

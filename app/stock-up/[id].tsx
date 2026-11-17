@@ -1,6 +1,7 @@
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { usePausedDays } from "../../lib/hooks/usePausedDays";
 import { usePet } from "../../lib/hooks/usePets";
 import { formatDate } from "../../lib/i18n/dates";
 import { partText } from "../../lib/i18n/catalogue";
@@ -63,6 +64,7 @@ export default function StockUpDetail() {
   });
 
   const pet = usePet(plan.data?.petId ?? null);
+  const paused = usePausedDays(plan.data?.petId ?? null);
 
   const totals = useQuery({
     queryKey: ["stock-up-totals", planId],
@@ -107,7 +109,7 @@ export default function StockUpDetail() {
     fruitsG: data.targetFruitsG,
   };
 
-  const range = data.startedAt ? planRange(data.startedAt, data.targetDays) : null;
+  const range = data.startedAt ? planRange(data.startedAt, data.targetDays, paused) : null;
 
   const totalTargetG = Object.values(targets).reduce((s, v) => s + v, 0);
   const totalCurrentG = Object.values(progress.totals).reduce((s, v) => s + v, 0);
@@ -372,7 +374,7 @@ export default function StockUpDetail() {
 
             {/* Shopping happens while the batch is being fed, not only before
                 it starts — a plan takes purchases until it is over. */}
-            {!isPlanArchived(data) && (
+            {!isPlanArchived(data, new Date(), paused) && (
               <Button
                 label={t("stockUp.logPurchase")}
                 onPress={() => router.push(`/purchase/add?stockUpId=${data.id}` as any)}
