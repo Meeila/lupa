@@ -63,6 +63,7 @@ export function PartPicker({
     turkey: false,
     duck: false,
     goose: false,
+    guineafowl: false,
     rabbit: false,
     lamb: false,
     pork: false,

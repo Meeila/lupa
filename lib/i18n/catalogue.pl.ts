@@ -60,6 +60,9 @@ export const CATALOGUE_PL: Record<string, { label: string; note?: string }> = {
   // --- goose ---
   goose_gizzard: { label: "Żołądki gęsie" },
 
+  // --- guineafowl ---
+  guineafowl_whole: { label: "Perliczka cała", note: "patroszona, bez podrobów" },
+
   // --- rabbit ---
   rabbit_whole: { label: "Królik cały", note: "bez podrobów i futra" },
   rabbit_whole_prey: { label: "Królik w całości", note: "z podrobami i futrem" },

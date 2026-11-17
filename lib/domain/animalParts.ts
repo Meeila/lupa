@@ -14,6 +14,7 @@ export type Animal =
   | "turkey"
   | "duck"
   | "goose"
+  | "guineafowl"
   | "rabbit"
   | "lamb"
   | "pork"
@@ -129,6 +130,11 @@ export const ANIMAL_PARTS: AnimalPart[] = [
   // ── Goose ──────────────────────────────────────────────────────────────
   { id: "goose_gizzard",       animal: "goose",   category: "muscle_organ",   label: "Goose Gizzard",                                                composition: ORGAN },
 
+  // ── Guineafowl ─────────────────────────────────────────────────────────
+  // Not on the source charts. USDA lists 17% bone as refuse for a ready-to-cook
+  // guinea hen, which is the bird as shops sell it: gutted, on the bone.
+  { id: "guineafowl_whole",    animal: "guineafowl", category: "raw_meaty_bone", label: "Whole Guineafowl",    note: "without organs and feathers", composition: RMB(0.83, 0.17) },
+
   // ── Rabbit ─────────────────────────────────────────────────────────────
   { id: "rabbit_whole",        animal: "rabbit",  category: "raw_meaty_bone", label: "Whole Rabbit",           note: "without organs and fur",     composition: RMB(0.72, 0.28), calciumPer100g: 0.65 },
   { id: "rabbit_whole_prey",   animal: "rabbit",  category: "raw_meaty_bone", label: "Whole Prey Rabbit",      note: "with organs and fur",        composition: RMB(0.90, 0.10) },
@@ -232,6 +238,7 @@ export const ANIMAL_LABELS: Record<Animal, string> = {
   turkey: "Turkey",
   duck: "Duck",
   goose: "Goose",
+  guineafowl: "Guineafowl",
   rabbit: "Rabbit",
   lamb: "Lamb",
   pork: "Pork",
@@ -257,6 +264,7 @@ export const ANIMAL_ORDER: Animal[] = [
   "turkey",
   "duck",
   "goose",
+  "guineafowl",
   "rabbit",
   "lamb",
   "pork",
@@ -283,6 +291,7 @@ export function partsByAnimal(): Record<Animal, AnimalPart[]> {
     turkey: [],
     duck: [],
     goose: [],
+    guineafowl: [],
     rabbit: [],
     lamb: [],
     pork: [],

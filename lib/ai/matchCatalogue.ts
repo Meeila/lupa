@@ -46,6 +46,7 @@ const ANIMAL_TERMS: Term<AnimalPart["animal"]>[] = [
   ["indyk", "turkey"], ["indycz", "turkey"], ["turkey", "turkey"],
   ["kacz", "duck"], ["duck", "duck"],
   ["ges$", "goose"], ["gesi", "goose"], ["goose", "goose"],
+  ["perlicz", "guineafowl"], ["perlik", "guineafowl"], ["guinea", "guineafowl"],
   ["krolik", "rabbit"], ["krolicz", "rabbit"], ["rabbit", "rabbit"],
   ["jagnie", "lamb"], ["baran", "lamb"], ["lamb", "lamb"],
   ["wieprz", "pork"], ["pork", "pork"],
@@ -68,7 +69,7 @@ const ANIMAL_TERMS: Term<AnimalPart["animal"]>[] = [
 const POULTRY_TERMS: Term<true>[] = [
   ["drobiow", true], ["drob$", true], ["drobiu$", true], ["poultry", true],
 ];
-const POULTRY: AnimalPart["animal"][] = ["chicken", "turkey", "duck", "goose"];
+const POULTRY: AnimalPart["animal"][] = ["chicken", "turkey", "duck", "goose", "guineafowl"];
 
 /**
  * Polish (and English) words → a word that appears in the catalogue label.
@@ -94,7 +95,8 @@ const PART_TERMS: Term<string>[] = [
   // calls it "Rib Cages" for chicken and "Frame" for duck.
   ["korpus", "frame"], ["korpus", "cages"], ["rosolow", "cages"], ["rosolow", "frame"],
   ["frame", "frame"],
-  ["tuszk", "whole"], ["caly$", "whole"], ["cala$", "whole"], ["cale$", "whole"], ["whole$", "whole"],
+  // "Patroszona" — gutted — is how a label says the bird is whole.
+  ["tuszk", "whole"], ["patroszon", "whole"], ["caly$", "whole"], ["cala$", "whole"], ["cale$", "whole"], ["whole$", "whole"],
   ["lapk", "foot"], ["lapy$", "foot"], ["nozk", "foot"], ["nozk", "feet"],
   ["foot$", "foot"], ["feet$", "feet"],
   ["glowa$", "head"], ["glowy$", "head"], ["glowk", "head"], ["head$", "head"], ["heads$", "head"],
@@ -434,11 +436,18 @@ export function matchCatalogue(text: string | string[]): CatalogueMatch {
     const settled = byBone(candidates, hayAll);
     if (settled) return { partId: settled.id, confidence: "high", reason: null, note: "" };
 
-    // Nothing on the label says which, so the row is flagged for a look. The
-    // starting guess is the form shops actually sell: breast comes boned,
-    // everything else on the bone.
-    const usual = part === "breast" ? "boneless_meat" : "raw_meaty_bone";
-    const guess = candidates.find((c) => c.category === usual) ?? candidates[0];
+    // Nothing on the label says which. For a leg, wing or any cut that grows
+    // on a bone, that silence is the answer: shops print "bez kości" or "filet"
+    // when they have taken the bone out, and say nothing when they have not.
+    // Flagging every plain "Podudzie z kurczaka" would be crying wolf.
+    if (part !== "breast") {
+      const boneIn = candidates.find((c) => c.category === "raw_meaty_bone");
+      if (boneIn) return { partId: boneIn.id, confidence: "high", reason: null, note: "" };
+    }
+
+    // Breast is the exception — sold both ways under the same plain name — so
+    // it starts from boneless, the commoner of the two, and asks for a look.
+    const guess = candidates.find((c) => c.category === "boneless_meat") ?? candidates[0];
     return {
       partId: guess.id,
       confidence: "low",

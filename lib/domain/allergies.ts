@@ -17,6 +17,7 @@ export const ALLERGEN_ANIMALS: Animal[] = [
   "turkey",
   "duck",
   "goose",
+  "guineafowl",
   "rabbit",
   "lamb",
   "pork",

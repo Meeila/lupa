@@ -69,9 +69,14 @@ describe("bone-in or boneless, from the label's own words", () => {
     expect(matchCatalogue("Filet z piersi kurczaka").partId).toBe("chicken_breast_boneless");
   });
 
-  it("still asks when the label doesn't say", () => {
+  it("reads a plain leg cut as bone-in, since only a missing bone gets printed", () => {
     const m = matchCatalogue("Udo z kurczaka");
-    expect(m.confidence).toBe("low");
+    expect(m.partId).toBe("chicken_thigh");
+    expect(m.confidence).toBe("high");
+  });
+
+  it("still asks about breast, which is sold both ways under one name", () => {
+    expect(matchCatalogue("Pierś z kurczaka").confidence).toBe("low");
   });
 
   it("stays confident when the result is settled", () => {

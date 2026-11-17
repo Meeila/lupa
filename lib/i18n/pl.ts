@@ -125,6 +125,7 @@ const pl = {
     turkey: "Indyk",
     duck: "Kaczka",
     goose: "Gęś",
+    guineafowl: "Perliczka",
     rabbit: "Królik",
     lamb: "Jagnięcina",
     pork: "Wieprzowina",

@@ -85,14 +85,15 @@ describe("when the label does not say bone-in or boneless", () => {
     expect(match.reason).toBe("ambiguous");
   });
 
-  it("starts from bone-in for a leg cut, and flags it", () => {
+  it("takes a leg cut as bone-in without fuss — shops only remark on a missing bone", () => {
     const match = matchCatalogue(["Podudzie z kurczaka"]);
     expect(match.partId).toBe("chicken_drumstick");
-    expect(match.confidence).toBe("low");
+    expect(match.confidence).toBe("high");
+    expect(matchCatalogue(["Udo z kurczaka", "500 g"]).partId).toBe("chicken_thigh");
   });
 
   it("is sure once the label says", () => {
-    expect(matchCatalogue(["Podudzie z kurczaka", "z kością"]).confidence).toBe("high");
+    expect(matchCatalogue(["Pierś z kurczaka", "z kością"]).confidence).toBe("high");
     expect(matchCatalogue(["Podudzie z kurczaka b/k"]).partId).toBe("chicken_drumstick_boneless");
   });
 });

@@ -120,6 +120,7 @@ const en = {
     turkey: "Turkey",
     duck: "Duck",
     goose: "Goose",
+    guineafowl: "Guineafowl",
     rabbit: "Rabbit",
     lamb: "Lamb",
     pork: "Pork",

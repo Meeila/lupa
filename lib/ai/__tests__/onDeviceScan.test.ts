@@ -23,7 +23,7 @@ describe("resultFromLines", () => {
   });
 
   it("carries a translatable reason when unsure, and none when sure", () => {
-    expect(resultFromLines(["Udo z kurczaka", "500 g"]).reason).toBe("ambiguous");
+    expect(resultFromLines(["Pierś z kurczaka", "500 g"]).reason).toBe("ambiguous");
     expect(resultFromLines(["Wątróbka drobiowa", "0,5 kg"]).reason).toBeNull();
   });
 
