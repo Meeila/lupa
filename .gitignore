@@ -44,3 +44,6 @@ app-example
 
 # Claude Code session data and worktrees — never part of the app
 .claude/
+
+# Real label photos for checking the scanner — kept off the public repo
+etykiety-testowe/
