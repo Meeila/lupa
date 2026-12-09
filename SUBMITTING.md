@@ -36,9 +36,9 @@ Three bilingual pages are written, in `docs/`:
 To look at them before they are hosted, run the `docs-site` preview
 (`.claude/launch.json`) or any static server over `docs/`.
 
-**Before publishing, replace `ADRES@EMAIL`** — five places across the three
-files — with an address you will actually read. Apple checks that support
-contact works.
+The contact address on all three pages is **kontakt@lupabarf.com** (mailbox at
+OVH, where the domain is registered). Apple checks that support contact works,
+so send a test message to it before submitting.
 
 The landing page's screenshots live in `docs/screens/pl` and `docs/screens/en`;
 `design/seed-screenshots.sh` seeds the simulator with the demo data they show,
@@ -56,6 +56,32 @@ The URLs are then:
 - Landing page: `https://<user>.github.io/<repo>/`
 - Support: `https://<user>.github.io/<repo>/support.html`
 - Privacy: `https://<user>.github.io/<repo>/privacy.html`
+
+### Serving them from lupabarf.com instead
+
+The domain is already owned, and the pages read better under it. In the OVH DNS
+zone, replace the `A` record for the apex with GitHub's four addresses, and
+point `www` at the Pages host:
+
+```
+@    A      185.199.108.153
+@    A      185.199.109.153
+@    A      185.199.110.153
+@    A      185.199.111.153
+www  CNAME  <user>.github.io.
+```
+
+Leave the `MX` and SPF records alone — they carry the mail for
+kontakt@lupabarf.com and have nothing to do with the website.
+
+Then Settings → Pages → **Custom domain** → `lupabarf.com`. GitHub writes the
+`docs/CNAME` file itself once it has checked the DNS; adding that file by hand
+beforehand only takes the site offline, because Pages then redirects the
+github.io address to a domain that does not point at it yet. Tick **Enforce
+HTTPS** once the certificate is issued (up to an hour).
+
+The URLs for the listing become `https://lupabarf.com/`,
+`https://lupabarf.com/support.html` and `https://lupabarf.com/privacy.html`.
 
 The landing page is also the **Marketing URL** for the listing.
 
