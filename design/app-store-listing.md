@@ -180,14 +180,18 @@ Lupa is a raw-feeding calculator for pets. It works entirely offline.
 
 ## Screenshots
 
-Required: **6.9-inch iPhone, portrait, 1320x2868** (1290x2796 and 1260x2736
-also accepted). iPad is not needed — `supportsTablet` is `false`.
+App Store Connect asks by display class. The iPhone slot is **"iPhone with
+Dynamic Island (medium display)"**, which takes **1206x2622** (6.3") or
+1179x2556 (6.1"); "iPhone Duo" is the foldable and iPad is not needed —
+`supportsTablet` is `false`.
 
-Apple scales these down for smaller devices, so this is the only set needed
-per language. Capture two sets — Polish for the Polish listing, English for
-the English one — by switching Profile -> Language between runs.
+Apple scales these down for smaller devices, so one set per language is enough.
+Capture two sets — Polish for the Polish listing, English for the English one —
+by switching Profile -> Language between runs. See `SUBMITTING.md` for how.
 
-Taken, in `design/screenshots/{pl,en}`, in this order:
+Taken, in `design/screenshots/6.3/{pl,en}` (and at 1320x2868 in
+`design/screenshots/{pl,en}`, for the larger slot if it appears), in this
+order:
 1. **Today** — "Lupa has food for today!", days of stock, bones on the covered days
 2. **Stock** — the plan part-way through, progress bar filled
 3. **Plan** — component targets and the editable list of purchases
