@@ -150,8 +150,24 @@ since 28 April 2026, and Expo SDK 54 already builds with Xcode 26 by default.
 
 ## 4. Screenshots
 
-Needed before the listing can be submitted: **6.9-inch iPhone, portrait,
-1320x2868**. iPad is not required — `supportsTablet` is `false`.
+App Store Connect groups these by display class, not by inches. The tab to use
+is **"iPhone with Dynamic Island (medium display)"**, which takes **1206x2622**
+(6.3", iPhone 17 Pro) or 1179x2556 (6.1"). "iPhone Duo" is the foldable and
+"iPad 13-inch" does not apply — `supportsTablet` is `false`.
+
+Two sets are captured, five screens each:
+
+- `design/screenshots/6.3/{pl,en}` — 1206x2622, the ones to upload
+- `design/screenshots/{pl,en}` — 1320x2868 (6.9"), kept for the larger slot if
+  App Store Connect offers it
+
+To retake the 1206x2622 set: boot the **iPhone 17 Pro** simulator, install the
+Release build from DerivedData, run `design/seed-screenshots.sh <udid> <pl|en>`,
+and capture with `xcrun simctl io <udid> screenshot` — the MCP simulator tool
+downscales, so its images are the wrong size. The portion screen has no link
+pointing at it; open it with `xcrun simctl openurl <udid> "lupa:///portion/1"`.
+The weight-unit card is deliberately absent in Polish, so the two sets differ
+by one card on the profile screen.
 
 Two sets are needed, one per listing language. Switch with Profile ->
 Language between runs.
