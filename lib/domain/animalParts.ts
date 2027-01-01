@@ -6,7 +6,10 @@
  * (heart, gizzard, tongue — tracked under organs in this app), liver, other
  * secreting organs, vegetables, and fruits.
  *
- * Raw meaty bone ratios extracted from assets/bone contents/*.png.
+ * Raw meaty bone ratios were read off published bone-content charts, one per
+ * species, and checked against USDA refuse percentages where an entry exists.
+ * The charts themselves are somebody else's and are not kept in this repo;
+ * the numbers they gave are in the table below, each with its own note.
  */
 
 export type Animal =
