@@ -156,27 +156,109 @@ defines "collect" as transmitting data off the device, and nothing is.
 Connect will not ask.
 
 ## App Review notes
-```
-Lupa is a raw-feeding calculator for pets. It works entirely offline.
 
-- The app is available in Polish and English. It follows the device
-  language; to review it in English, set the phone to English, or change it
-  in the app under Profile -> Language.
-- No account or sign-in is required, and there is nothing to log into.
-- On first launch the app goes straight into onboarding, which creates your
-  first pet (name, weight, age, diet preferences). The Today tab shows a
-  calculated daily portion immediately afterwards — no further setup needed.
-- Camera and photo library permissions serve two optional features: a profile
-  photo for the pet, and reading product labels when adding purchases (Add a
-  purchase opens a viewfinder; the photo strip and the list below it are the
-  scanned items). Label text is read on the device with Apple's Vision
-  framework; nothing is uploaded, and the photos are not stored. Every
-  purchase can also be typed in by hand — the pen icon beside the shutter
-  adds an empty row — so the app is fully usable if you decline.
-- Notification permission is requested after the first purchase is logged,
-  and is used only for local low-stock reminders. There is no push server.
-- The app makes no network requests.
+Apple asked for this under Guideline 2.1 (information needed) on 1 January 2027.
+The same text goes in the Resolution Center reply and in the Notes field of
+App Review Information, so later submissions carry it.
+
+A screen recording is asked for alongside it — see "Screen recording" below.
+
 ```
+Lupa is a raw-feeding calculator for dogs and cats. It works entirely
+offline. There is no account, no sign-in, no user-generated content, no
+in-app purchase and nothing to log into, so no demo credentials are needed.
+
+1. PURPOSE AND TARGET AUDIENCE
+
+Lupa answers the two arithmetic questions a raw diet creates every week:
+how much food this animal needs per day, split into muscle meat, raw meaty
+bone, organs, liver, vegetables and fruit; and how much to buy so the
+freezer covers a chosen number of days.
+
+Its audience is owners of dogs and cats fed a raw diet (commonly "BARF"),
+in Poland and in English-speaking markets. People normally do these sums on
+paper or in a spreadsheet, and usually notice the food has run out only
+when the bowl is empty. Lupa does the sums, records what was bought against
+a plan, and gives a local reminder before the stock runs out.
+
+2. SETTING UP AND ACCESSING THE MAIN FEATURES
+
+- On first launch the app opens onboarding, which creates the first pet
+  (name, species, weight, birth date, activity level, diet preferences).
+  It takes under a minute and needs nothing else.
+- The Today tab then shows the calculated daily portion and its breakdown.
+- Stock tab -> "Plan a stock-up": choose a number of days on the calendar
+  and the app computes the grams of each component to buy.
+- "Add a purchase" opens a camera viewfinder. Photograph a product label
+  and the product and weight are filled in automatically.
+  IMPORTANT FOR REVIEW: this needs a photograph of a real meat product
+  label, for example a supermarket tray of chicken with a printed net
+  weight. Pointing the camera at an arbitrary object will correctly report
+  that nothing was recognised; that is not a failure. The pen icon beside
+  the shutter adds an empty row for typing a purchase by hand, so the
+  feature works fully without the camera.
+- Today then shows the days of stock left and marks the covered days on the
+  calendar. Tapping a day pauses the diet, for a holiday, and moves the
+  remaining portions forward.
+- Language: Profile -> Language (Polski / English). Otherwise the app
+  follows the device language.
+- Notification permission is requested after the first purchase is saved
+  and is used only for a local low-stock reminder.
+
+3. EXTERNAL SERVICES, TOOLS OR PLATFORMS
+
+None. The app has no backend and makes no network requests of any kind.
+
+- Label text is read with Apple's on-device Vision framework. Photographs
+  are processed on the device, are not stored by the app, and are never
+  uploaded.
+- All data lives in a local SQLite database and is removed with the app.
+- Notifications are local. There is no push server and no push token is
+  ever requested.
+- No analytics, crash reporting, advertising, authentication, AI or
+  payment services are used. The privacy manifest declares
+  NSPrivacyCollectedDataTypes as empty and NSPrivacyTracking as false,
+  matching the "Data Not Collected" App Privacy answer.
+
+4. REGIONAL DIFFERENCES
+
+None. The app behaves identically in every region. The only variations are
+language (Polish and English) and the weight unit: kilograms everywhere,
+with an optional pounds setting offered in the English interface.
+
+5. REGULATED INDUSTRY AND THIRD-PARTY MATERIAL
+
+Neither applies. All text, icons and illustrations in the app are original.
+
+The portions follow generally published raw-feeding guidance: a percentage
+of bodyweight by species, age and activity, and standard ratios between
+components. The app states in the Profile tab, and in the App Store
+description, that this is not veterinary advice and that a vet should be
+consulted before changing an animal's diet.
+
+6. IN-APP PURCHASE
+
+None. The app is free, with no in-app purchases, subscriptions or paid
+content.
+```
+
+### Screen recording
+
+Apple wants it captured on a physical device on the current iOS, beginning
+with the app launching and following the typical user flow. Record from a
+fresh install so onboarding is visible, and show, in this order:
+
+1. launching the app and completing onboarding for one pet
+2. the Today tab with the daily portion and its breakdown
+3. planning a stock-up over a range of days on the calendar
+4. "Add a purchase" — photographing a real meat label, the row filling in,
+   the pen icon adding a row by hand, then saving
+5. Today again: days of stock and the covered days marked
+6. tapping a calendar day to pause the diet, and the portions moving on
+7. Profile: switching language
+
+Account, login, account-deletion, user-generated-content and paid-content
+flows are on Apple's list but do not exist in this app; the reply says so.
 
 ## Screenshots
 
